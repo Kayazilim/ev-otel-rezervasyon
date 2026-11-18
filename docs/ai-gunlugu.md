@@ -31,6 +31,7 @@ Aşağıdaki örnekler kayıtlardan derlendi. Her birinde yapay zekânın öneri
 | 08–12.11 | Yapay zekânın yazdığı ilan sahibi formları, fiyat kuralı servisi, parola değiştirme ve şikâyet servisi | Altı hata testlerden kaçmıştı: adresteki dizi değeri sayfaya dosya yoluyla PHP uyarısı basıyordu, takvimde geçersiz ay 500 veriyordu, aynı vergi iki kez eklenip iki kez alınıyordu, geçersiz seçim değeri sessizce varsayılana dönüyordu, parola değişince eski sıfırlama bağlantısı açık kalıyordu, şikâyette ilan ile rezervasyon uyuşmasa da kayıt açılıyordu. | 13.11'de dört rolle her sayfa ve form tuhaf girdilerle otomatik tarandı (8683 istek), kod okundu | Hepsi düzeltildi ve testi yazıldı (hata kayıtları H-05 – H-10). |
 | 14.11 | Lovable'dan istenen Airbnb/Booking tarzı yeniden tasarım (11 ekran) | Lovable işin yarısında durdu. Belirteçleri ve ilk üç sayfayı yazdı; ana sayfa, arama ve üst menü dosyalarında derleme hatası bıraktı, diğer ekranları hiç yapmadı. Yanıtının sonunda "kısmi kaldı" dedi. | Lovable'ın yanıtı ve değişiklik listesi okunurken | Hata düzeltmesi için ek kredi harcanmadı. Yalnızca tasarım belirteçleri alındı; bütün ekranlar PHP görünümlerinde ve Bootstrap ile elle uygulandı. |
 | 10.11 | Ekip deposu paketlerinde, ekip deposundaki eski `src/Model/Property.php` dosyasını silme adımı | O dosyanın yerine bizim sürümümüz yazılıyordu; silme adımı yeni dosyayı da silecekti. | Paket betiği çalıştırılmadan önce gözden geçirilirken | Adım kaldırıldı; paketler ekip deposunun kopyasına sırayla uygulanarak denendi. |
+| 16.11 | Form değerlerinin korunması (12.11 PR #87) ve test saat bağımlılığı | PR #87 sonrası yapılan denetimde `views/host/pricing.php` içinde `$old` dizisinin tanımlanıp hiç kullanılmadığı, `photos.php` oda seçimi ile `preview.php` onay kutusunun sıfırlandığı, `report.php` hatalı tarihte girdilerin ezildiği, yönetim satır içi formlarında `durum` alan hatasının basılmadığı ve `_calendar.php` / `_reservations_table.php` parçalarının `FrozenClock` yerine sistem saatini (`date()`, `new DateTimeImmutable('today')`) çağırdığı görüldü. | Aşama 2 ödev maddeleri (Bölüm 1–8) kod tabanında görünüm görünüm taranırken | Tüm eksik formlarda değer/alan hatası korundu; `Kernel` üzerinden `clockNow` paylaşılarak görünümler `ClockInterface`'e bağlandı ve `WebTest` doğrulamaları eklendi. |
 
 Reddedilen veya değiştirilen öneriler:
 
@@ -184,3 +185,36 @@ Reddedilen veya değiştirilen öneriler:
 | Doğrulama | Önce/sonra ekran görüntüleri alındı (müşteri, ilan sahibi, yönetici ve ziyaretçi olarak 20 sayfa). Tarayıcıda kontrol edilenler: canlı arama (8 → 2 sonuç), takvim ve bildirim sayacının kısmi yenilenmesi, oturum sayacı; konsolda hata yok. 375 px genişlikte yatay taşma yok. Renk kontrastları hesaplandı: metinler 4,6–7,7:1, form alanı kenarı 3,2:1. Ölçüm sırasında eski temadan kalan bir eksik bulundu ve düzeltildi: form alanı kenarı 1,6:1'di. Testler: JSON deposunda 254 test, PHPStan ve PHPCS hatasız, kural bozma deneyi 7/7. |
 | Değiştirilen / reddedilen | Lovable'ın React/Tailwind kodu kullanılmadı (framework yasağı); derleme hatası veren sayfaları düzeltmek için ek kredi harcanmadı. Rezervasyonda "Tamamlandı" rozeti mercan yerine mavi yapıldı, çünkü mercan uyarı gibi görünüyordu. `btn-success` düğmeleri de vurgu rengini aldı: eski temada iki renk zaten aynıydı ve "Kaydet/Filtrele" ana eylemdir. `DemoSeederTest` yer tutucu sınıfını tam metin olarak arıyordu; tür sınıfı eklendiği için sınama düzenli ifadeye çevrildi, testin amacı (fotoğrafı olmayan ilanda emoji) korundu. |
 | Dikkat edilecekler (14.11) | Bootstrap ve yazı tipi eskiden olduğu gibi CDN'den yüklenir. İnternet yoksa sayfa stilsiz görünür; sunumdan önce bağlantı kontrol edilmeli. Ekip deposu paketleri bu değişiklik için henüz yeniden üretilmedi. |
+
+### 16–17.11.2026 · Kaan Şahin · Aşama 2 ve Dönem Projesi şartları denetimi (form koruma, saat bağımlılığı, canlı arama parçaları ve belgeler)
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Aşama 2 ödev metninin (Bölüm 1–8) ve Dönem Projesi genel şartlarının (Bölüm 3 kısmi yenileme dahil) kod tabanında, görünümlerde, testlerde ve `paylasim/` paketlerinde doğrulanıp kalan eksiklerin giderilmesi. |
+| İstem özeti | Ödevin 1–8. bölümleri ile 2 Ekim Dönem Projesi şartlar belgesi `src/` + `views/` + `docs/` + `paylasim/` dosyalarıyla karşılaştırıldı. |
+| Çıktı | `views/host/pricing.php` (4 alt formda `$oldFor` ve `$unitSelect`), `HostController` + `views/host/photos.php` (seçili oda), `ReservationController` + `views/reservation/preview.php` (`kosullar` ve `odeme_sonucu`), `HostController` / `AdminController` + `views/reports/report.php` (hatalı tarih girdilerinin korunması), `views/admin/_users_table.php` + `views/admin/reviews.php` (`durum` alan hatası), `Kernel` + `views/property/_calendar.php` + `views/host/_reservations_table.php` (`clockNow` paylaşımı); ardından `PropertyController::searchFragment`, `ProfileController::toggleFavorite` ve `AdminController::usersFragment` içinde canlı arama parçalarının `donus` adresleri düzeltildi (`testLiveSearchFragmentsKeepPageReturnUrls`), Bootstrap 5.3.3 (`public/assets/bootstrap.min.css`, `public/assets/bootstrap.bundle.min.js`) yerel olarak projeye eklenerek dış CDN/font bağlantıları kaldırıldı (tamamen internetsiz çalışma), `docs/*` ve `paylasim/` paketleri güncellendi. |
+| Doğrulama | PHPUnit (`255 test / 1890 doğrulama`, MySQL'e özel 7 test JSON kipinde atlandı), PHPStan seviye 6 (`261 dosya`, 0 hata) ve PHPCS PSR-12 (`261 dosya`, 0 hata) çalıştırıldı. |
+
+### 16.11.2026 · Utku Camuzcu · Katman İncelemesi (`1-utku`: Altyapı, HTTP Çekirdeği, Container)
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Ekip deposuna yüklenecek altyapı ve HTTP çekirdeği paketinin (`1-utku`, 4 commit) okunması ve doğrulanması. |
+| İncelenen dosyalar | `composer.json`, `config/app.php`, `public/index.php`, `src/Support/` (`DateRange`, `Money`, `FrozenClock`), `src/Core/` (`Kernel`, `Router`, `Request`, `Response`, `Session`, `Csrf`, `Auth`, `View`, `Container`), `tests/Unit/ArchitectureTest.php`. |
+| Doğrulama ve notlar | Tek giriş noktası (`public/index.php`), PSR-4 yükleme, CSRF jetonu, rota bazlı erişim kontrolü (`Kernel::dispatch`), oturum zaman aşımı (`60 dk`) ve `Container::repository()` soyutlaması incelendi. `Kernel` içindeki arka plan isteklerinin (`/parca/` ve `GET /api/`) oturum süresini uzatmaması ve `clockNow` paylaşımının testlerde `FrozenClock` ile uyumu doğrulandı. |
+
+### 16.11.2026 · Onur Akbalık · Katman İncelemesi (`2-onur`: Modeller, Repository Arayüzleri, JSON Motoru)
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Ekip deposuna yüklenecek model, istisna, Repository arayüzleri, JSON deposu ve eşzamanlılık testleri paketinin (`2-onur`, 4 commit) okunması ve doğrulanması. |
+| İncelenen dosyalar | `src/Model/*`, `src/Exception/*`, `src/Repository/*Interface.php`, `src/Repository/Json/` (`JsonDatabase`, `JsonSchema`, `JsonReservationRepository`, `JsonTransactionManager`, `JsonDataSnapshot`), `tests/Support/InMemory/*`, `tests/Concurrency/ParallelReservationTest.php`, `tests/Integration/ReservationRepositoryContractTest.php`. |
+| Doğrulama ve notlar | `JsonDatabase::transaction` içinde `flock(LOCK_EX)` kilidi, `.tmp-` geçici dosya + `.journal.json` günlüğü + atomik `rename()`, `JsonReservationRepository::findOverlapping` içindeki yarı açık aralık kesişimi (`check_in < out && in < check_out`), `updateStatusIf` koşullu güncellemesi ve `UNIQUE(unit_id, night_date)` kısıtı incelenip testlerle doğrulandı. |
+
+### 16.11.2026 · İrem Ablak · Katman İncelemesi (`3-irem`: Çekirdek Servisler ve Birim Testleri)
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Ekip deposuna yüklenecek fiyatlandırma, iade, çakışma önleme ve rezervasyon yaşam döngüsü servislerinin (`3-irem`, 4 commit) okunması ve doğrulanması. |
+| İncelenen dosyalar | `src/Service/BookingConflictService.php`, `src/Service/ReservationService.php`, `src/Service/PricingService.php` (`Pricing/` stratejileri), `src/Service/RefundService.php` (`Refund/` stratejileri), `src/Service/ReservationStateMachine.php` (`State/` durumları), `src/Service/AuthService.php`, `src/Service/PhotoService.php`, `tests/Unit/Service/*`. |
+| Doğrulama ve notlar | Çakışma karar kuralının tek kopya olarak `BookingConflictService` içinde toplanması, süresi dolan bekletmelerin `isBlocking` ile anlık düşmesi (*lazy expiry*), Strategy desenli gecelik fiyat/iade hesabı ve State desenli durum geçişlerinde gecelerin aynı işlem içinde serbest bırakılması incelendi; sahte depolu birim testleri (`BookingConflictServiceTest`, `PricingServiceTest`) doğrulandı. |

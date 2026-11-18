@@ -6,12 +6,14 @@
  * @var App\Core\View $view
  * @var list<App\Service\Dto\ReservationView> $list
  * @var bool $compact
+ * @var DateTimeImmutable|null $clockNow
  */
 use App\Model\BookingMode;
 
 $compact ??= false;
+$now = ($clockNow ?? null) instanceof DateTimeImmutable ? $clockNow : new DateTimeImmutable();
 ?>
-<div class="d-flex justify-content-end"><span class="small text-body-secondary">⟳ <?= e(date('H:i:s')) ?></span></div>
+<div class="d-flex justify-content-end"><span class="small text-body-secondary">⟳ <?= e($now->format('H:i:s')) ?></span></div>
 <?php if ($list === []): ?>
     <p class="text-body-secondary small mb-0">Gösterilecek rezervasyon yok.</p>
 <?php else: ?>

@@ -6,15 +6,17 @@
  * @var App\Core\View $view
  * @var App\Service\Dto\MonthCalendar $calendar
  * @var bool $showPrices ilan sahibi görünümü (özel fiyat ve kilit işaretleri)
+ * @var DateTimeImmutable|null $clockNow
  */
 use App\Support\Dates;
 
 $showPrices ??= false;
-$today = (new DateTimeImmutable('today'))->format('Y-m-d');
+$now = ($clockNow ?? null) instanceof DateTimeImmutable ? $clockNow : new DateTimeImmutable();
+$today = $now->format('Y-m-d');
 ?>
 <div class="d-flex justify-content-between align-items-center mb-2">
     <strong><?= e($calendar->title) ?></strong>
-    <span class="small text-body-secondary" title="Bu bölüm kendiliğinden yenilenir">⟳ <?= e(date('H:i:s')) ?></span>
+    <span class="small text-body-secondary" title="Bu bölüm kendiliğinden yenilenir">⟳ <?= e($now->format('H:i:s')) ?></span>
 </div>
 <div class="takvim" role="grid" aria-label="<?= e($calendar->title) ?> müsaitlik takvimi">
     <?php foreach (Dates::shortDayNames() as $name): ?>

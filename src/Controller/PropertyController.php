@@ -52,6 +52,7 @@ final class PropertyController extends Controller
     {
         $criteria = $this->criteria($request);
         $this->session->close(); // oturum okundu; aynı oturumdaki diğer istekleri bekletme
+        $this->view->share('currentPath', '/ara');
 
         return $this->fragment('property/_results', ['result' => $this->properties->search($criteria), 'q' => $request->query]);
     }

@@ -80,6 +80,12 @@ final class WebTest extends AppTestCase
         self::assertSame(200, $response->status);
         self::assertStringContainsString('Konaklamanızı bulun', $response->body);
         self::assertStringContainsString('Öne çıkan konaklamalar', $response->body);
+        self::assertStringContainsString('/assets/bootstrap.min.css', $response->body);
+        self::assertStringContainsString('/assets/bootstrap.bundle.min.js', $response->body);
+        self::assertStringNotContainsString('https://cdn.jsdelivr.net', $response->body);
+        self::assertStringNotContainsString('https://fonts.googleapis.com', $response->body);
+        self::assertFileExists(dirname(__DIR__, 2) . '/public/assets/bootstrap.min.css');
+        self::assertFileExists(dirname(__DIR__, 2) . '/public/assets/bootstrap.bundle.min.js');
         self::assertGreaterThanOrEqual(10, count($this->c->units()->all()), 'AC-29: en az 10 birim');
     }
 
@@ -258,6 +264,8 @@ final class WebTest extends AppTestCase
         self::assertSame(200, $response->status);
         self::assertStringContainsString('class="takvim"', $response->body);
         self::assertStringNotContainsString('<html', $response->body, 'Parça tam sayfa değildir');
+        self::assertStringContainsString('⟳ 10:00:00', $response->body, 'Saat ClockInterface üzerinden gelir');
+        self::assertStringContainsString('bugun" role="gridcell" title="01.11.2026', $response->body);
     }
 
     #[Group('FR-06')]
@@ -387,6 +395,30 @@ final class WebTest extends AppTestCase
         self::assertStringContainsString($wasFavorite ? '♡ Favori' : '♥ Favoride', $response->body);
         self::assertStringContainsString('name="donus" value="/ilan/1"', $response->body, 'Yeni düğme de aynı sayfaya döner');
         self::assertSame(!$wasFavorite, in_array(1, $this->c->favoriteService()->propertyIds((int) $ali->id), true));
+    }
+
+    /** Canlı arama parçalarındaki formlar dönüş adresi olarak parça yolunu değil gerçek sayfa yolunu taşır. */
+    #[Group('FR-06')]
+    #[Group('FR-19')]
+    #[Group('FR-29')]
+    #[Group('NFR-06')]
+    public function testLiveSearchFragmentsKeepPageReturnUrls(): void
+    {
+        $this->loginAs('ali@evotel.test');
+        $searchFragment = $this->get('/parca/arama', ['konum' => 'Trabzon']);
+        self::assertSame(200, $searchFragment->status);
+        self::assertStringContainsString('name="donus" value="/ara"', $searchFragment->body);
+        self::assertStringNotContainsString('/parca/arama', $searchFragment->body);
+
+        $favoriteRedirect = $this->post('/favori/1', ['donus' => '/parca/arama?konum=Trabzon']);
+        self::assertSame(303, $favoriteRedirect->status);
+        self::assertSame('/favoriler', $favoriteRedirect->headers['Location']);
+
+        $this->loginAs('yonetici@evotel.test');
+        $usersFragment = $this->get('/parca/kullanicilar', ['q' => 'can']);
+        self::assertSame(200, $usersFragment->status);
+        self::assertStringContainsString('name="donus" value="/yonetim/kullanicilar?q=can"', $usersFragment->body);
+        self::assertStringNotContainsString('/parca/kullanicilar', $usersFragment->body);
     }
 
     /** Sayfa bölümü hatayı da bölüm olarak döndürür; tam hata sayfası (menü, alt bilgi) bölümün içine basılmaz. */
@@ -619,6 +651,59 @@ final class WebTest extends AppTestCase
         $profile = $this->post('/profil', ['ad' => 'Yeniad', 'soyad' => '']);
         self::assertSame(422, $profile->status);
         self::assertStringContainsString('value="Yeniad"', $profile->body, 'Geçerli girilen ad korunur');
+
+        $confirm = $this->post('/rezervasyon', [
+            'birim' => '1',
+            'giris' => '2027-06-01',
+            'cikis' => '2027-06-03',
+            'kisi' => '1',
+            'anahtar' => 'test-anahtar-123',
+            'beklenen_toplam' => '1980.00',
+            'iletisim_ad' => 'Ali Test',
+            'iletisim_telefon' => 'gecersiz',
+            'not' => 'Pencere kenarı olsun',
+            'odeme_sonucu' => 'basarisiz',
+            'kosullar' => '1',
+        ]);
+        self::assertSame(422, $confirm->status);
+        self::assertStringContainsString('value="Ali Test"', $confirm->body);
+        self::assertStringContainsString('value="Pencere kenarı olsun"', $confirm->body);
+        self::assertStringContainsString('<option value="basarisiz" selected>', $confirm->body);
+        self::assertStringContainsString('id="kosullar" name="kosullar" checked', $confirm->body);
+
+        $this->loginAs('ayse@evotel.test');
+        $host = $this->c->users()->findByEmail('ayse@evotel.test');
+        self::assertNotNull($host);
+        $property = array_values(array_filter($this->c->properties()->all(), static fn ($p): bool => $p->ownerId === $host->id))[0];
+        $units = $this->c->units()->findByProperty((int) $property->id);
+        $unitId = (string) $units[0]->id;
+
+        $pricing = $this->post('/panel/ilan/' . $property->id . '/fiyat', [
+            'islem' => 'sezon',
+            'ad' => 'Kış tatili',
+            'baslangic' => '2027-03-10',
+            'bitis' => '2027-03-01',
+            'yuzde' => '25',
+            'oncelik' => '3',
+            'birim' => $unitId,
+        ]);
+        self::assertSame(422, $pricing->status);
+        self::assertStringContainsString('value="Kış tatili"', $pricing->body);
+        self::assertStringContainsString('value="2027-03-10"', $pricing->body);
+        self::assertStringContainsString('value="2027-03-01"', $pricing->body);
+        self::assertStringContainsString('value="25"', $pricing->body);
+        self::assertStringContainsString('value="3"', $pricing->body);
+        self::assertStringContainsString('<option value="' . $unitId . '" selected>', $pricing->body);
+
+        $photo = $this->post('/panel/ilan/' . $property->id . '/fotograflar', ['islem' => 'yukle', 'birim' => $unitId]);
+        self::assertSame(422, $photo->status);
+        self::assertStringContainsString('<option value="' . $unitId . '" selected>', $photo->body);
+
+        $report = $this->get('/panel/rapor', ['baslangic' => '2026-11-20', 'bitis' => '2026-11-10']);
+        self::assertSame(200, $report->status);
+        self::assertStringContainsString('Bitiş tarihi başlangıçtan önce olamaz.', $report->body);
+        self::assertStringContainsString('value="2026-11-20"', $report->body);
+        self::assertStringContainsString('value="2026-11-10"', $report->body);
     }
 
     /**
@@ -650,6 +735,13 @@ final class WebTest extends AppTestCase
 
         $fragmentBack = $this->post('/yonetim/kullanici/' . $customer->id . '/durum', ['durum' => 'kisitli', 'neden' => 'kısa', 'donus' => '/parca/kullanicilar?q=can']);
         self::assertStringEndsWith('/yonetim/kullanicilar', $fragmentBack->headers['Location'], 'Parça adresi dönüş adresi olamaz');
+        $this->get('/yonetim/kullanicilar'); // oturumdaki tek seferlik form hatasını tüket
+
+        $invalidStatus = $this->post('/yonetim/kullanici/' . $customer->id . '/durum', ['durum' => 'yasakli', 'neden' => 'Geçerli bir neden', 'donus' => $back]);
+        self::assertSame(303, $invalidStatus->status);
+        $statusPage = $this->get('/yonetim/kullanicilar', ['q' => 'can'])->body;
+        self::assertStringContainsString('Geçersiz durum.', $statusPage);
+        self::assertStringContainsString('<select name="durum" class="form-select is-invalid"', $statusPage);
     }
 
     /** İptal nedeni hatalıysa iptal formuna dönülür ve yazılan neden korunur; rezervasyon iptal edilmez. */

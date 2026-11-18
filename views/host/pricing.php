@@ -30,10 +30,14 @@ $unitName = function (?int $unitId) use ($units): string {
 
     return 'Tüm odalar';
 };
-$unitSelect = function () use ($units, $view): string {
+$islem = is_string($old['islem'] ?? null) ? $old['islem'] : '';
+$oldFor = static fn (string $form, string $key, string $default = ''): string =>
+    $islem === $form && is_string($old[$key] ?? null) ? $old[$key] : $default;
+$unitSelect = function (string $form) use ($units, $view, $oldFor): string {
+    $selected = $oldFor($form, 'birim');
     $html = '<select class="form-select form-select-sm" name="birim"><option value="">Tüm odalar</option>';
     foreach ($units as $unit) {
-        $html .= '<option value="' . (int) $unit->id . '">' . e($unit->name) . '</option>';
+        $html .= '<option value="' . (int) $unit->id . '"' . $view->selected($selected, $unit->id) . '>' . e($unit->name) . '</option>';
     }
 
     return $html . '</select>';
@@ -95,12 +99,12 @@ $deleteForm = function (int $id, string $action) use ($view, $property): string 
                     <h2 class="h6 fw-bold">Sezon farkı</h2>
                     <?= $view->csrfField() ?><input type="hidden" name="islem" value="sezon">
                     <div class="row g-2">
-                        <div class="col-12"><input type="text" class="form-control form-control-sm" name="ad" placeholder="Ad (ör. Yaz sezonu)" aria-label="Kural adı" required></div>
-                        <div class="col-6"><label class="form-label small mb-0" for="s-bas">Başlangıç gecesi</label><input type="date" class="form-control form-control-sm" id="s-bas" name="baslangic" required></div>
-                        <div class="col-6"><label class="form-label small mb-0" for="s-bit">Bitiş gecesi (dahil)</label><input type="date" class="form-control form-control-sm" id="s-bit" name="bitis" required></div>
-                        <div class="col-4"><label class="form-label small mb-0" for="s-yuzde">Fark (%)</label><input type="number" step="0.01" class="form-control form-control-sm" id="s-yuzde" name="yuzde" placeholder="30" required></div>
-                        <div class="col-4"><label class="form-label small mb-0" for="s-onc">Öncelik</label><input type="number" min="1" max="100" class="form-control form-control-sm" id="s-onc" name="oncelik" value="1"></div>
-                        <div class="col-4"><label class="form-label small mb-0">Oda</label><?= $unitSelect() ?></div>
+                        <div class="col-12"><input type="text" class="form-control form-control-sm" name="ad" placeholder="Ad (ör. Yaz sezonu)" aria-label="Kural adı" value="<?= e($oldFor('sezon', 'ad')) ?>" required></div>
+                        <div class="col-6"><label class="form-label small mb-0" for="s-bas">Başlangıç gecesi</label><input type="date" class="form-control form-control-sm" id="s-bas" name="baslangic" value="<?= e($oldFor('sezon', 'baslangic')) ?>" required></div>
+                        <div class="col-6"><label class="form-label small mb-0" for="s-bit">Bitiş gecesi (dahil)</label><input type="date" class="form-control form-control-sm" id="s-bit" name="bitis" value="<?= e($oldFor('sezon', 'bitis')) ?>" required></div>
+                        <div class="col-4"><label class="form-label small mb-0" for="s-yuzde">Fark (%)</label><input type="number" step="0.01" class="form-control form-control-sm" id="s-yuzde" name="yuzde" placeholder="30" value="<?= e($oldFor('sezon', 'yuzde')) ?>" required></div>
+                        <div class="col-4"><label class="form-label small mb-0" for="s-onc">Öncelik</label><input type="number" min="1" max="100" class="form-control form-control-sm" id="s-onc" name="oncelik" value="<?= e($oldFor('sezon', 'oncelik', '1')) ?>"></div>
+                        <div class="col-4"><label class="form-label small mb-0">Oda</label><?= $unitSelect('sezon') ?></div>
                     </div>
                     <button type="submit" class="btn btn-success btn-sm mt-2">Sezon ekle</button>
                     <div class="form-text">Aynı geceyi kapsayan kurallardan önceliği yüksek olan uygulanır; eşit öncelik kabul edilmez.</div>
@@ -111,8 +115,8 @@ $deleteForm = function (int $id, string $action) use ($view, $property): string 
                     <h2 class="h6 fw-bold">Hafta sonu farkı (Cuma, Cumartesi geceleri)</h2>
                     <?= $view->csrfField() ?><input type="hidden" name="islem" value="hafta_sonu">
                     <div class="row g-2 align-items-end">
-                        <div class="col-5"><label class="form-label small mb-0" for="h-yuzde">Fark (%)</label><input type="number" step="0.01" class="form-control form-control-sm" id="h-yuzde" name="yuzde" placeholder="20" required></div>
-                        <div class="col-4"><label class="form-label small mb-0">Oda</label><?= $unitSelect() ?></div>
+                        <div class="col-5"><label class="form-label small mb-0" for="h-yuzde">Fark (%)</label><input type="number" step="0.01" class="form-control form-control-sm" id="h-yuzde" name="yuzde" placeholder="20" value="<?= e($oldFor('hafta_sonu', 'yuzde')) ?>" required></div>
+                        <div class="col-4"><label class="form-label small mb-0">Oda</label><?= $unitSelect('hafta_sonu') ?></div>
                         <div class="col-3"><button type="submit" class="btn btn-success btn-sm w-100">Kaydet</button></div>
                     </div>
                 </form>
@@ -120,11 +124,11 @@ $deleteForm = function (int $id, string $action) use ($view, $property): string 
                     <h2 class="h6 fw-bold">Uzun konaklama indirimi</h2>
                     <?= $view->csrfField() ?><input type="hidden" name="islem" value="uzun">
                     <div class="row g-2 align-items-end">
-                        <div class="col-4"><label class="form-label small mb-0" for="u-gece">En az gece</label><input type="number" min="2" max="30" class="form-control form-control-sm" id="u-gece" name="en_az_gece" placeholder="7" required></div>
-                        <div class="col-4"><label class="form-label small mb-0" for="u-deger">Değer</label><input type="number" step="0.01" class="form-control form-control-sm" id="u-deger" name="deger" placeholder="10" required></div>
+                        <div class="col-4"><label class="form-label small mb-0" for="u-gece">En az gece</label><input type="number" min="2" max="30" class="form-control form-control-sm" id="u-gece" name="en_az_gece" placeholder="7" value="<?= e($oldFor('uzun', 'en_az_gece')) ?>" required></div>
+                        <div class="col-4"><label class="form-label small mb-0" for="u-deger">Değer</label><input type="number" step="0.01" class="form-control form-control-sm" id="u-deger" name="deger" placeholder="10" value="<?= e($oldFor('uzun', 'deger')) ?>" required></div>
                         <div class="col-4"><label class="form-label small mb-0" for="u-tur">Tür</label>
-                            <select class="form-select form-select-sm" id="u-tur" name="deger_turu"><?php foreach ($valueTypes as $value => $label): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
-                        <div class="col-8"><label class="form-label small mb-0">Oda</label><?= $unitSelect() ?></div>
+                            <select class="form-select form-select-sm" id="u-tur" name="deger_turu"><?php foreach ($valueTypes as $value => $label): ?><option value="<?= e($value) ?>"<?= $view->selected($oldFor('uzun', 'deger_turu'), $value) ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
+                        <div class="col-8"><label class="form-label small mb-0">Oda</label><?= $unitSelect('uzun') ?></div>
                         <div class="col-4"><button type="submit" class="btn btn-success btn-sm w-100">Ekle</button></div>
                     </div>
                 </form>
@@ -134,10 +138,10 @@ $deleteForm = function (int $id, string $action) use ($view, $property): string 
                     <h2 class="h6 fw-bold">Vergi / ek ücret</h2>
                     <?= $view->csrfField() ?><input type="hidden" name="islem" value="vergi">
                     <div class="row g-2 align-items-end">
-                        <div class="col-12 col-md-3"><input type="text" class="form-control form-control-sm" name="ad" placeholder="Ad (ör. KDV, Temizlik ücreti)" aria-label="Kalem adı" required></div>
-                        <div class="col-6 col-md-2"><select class="form-select form-select-sm" name="tur" aria-label="Tür"><?php foreach ($pricingTypes as $value => $label): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
-                        <div class="col-6 col-md-4"><select class="form-select form-select-sm" name="hesap" aria-label="Hesaplama"><?php foreach ($calcMethods as $value => $label): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
-                        <div class="col-6 col-md-2"><input type="number" step="0.01" class="form-control form-control-sm" name="deger" placeholder="10" aria-label="Değer" required></div>
+                        <div class="col-12 col-md-3"><input type="text" class="form-control form-control-sm" name="ad" placeholder="Ad (ör. KDV, Temizlik ücreti)" aria-label="Kalem adı" value="<?= e($oldFor('vergi', 'ad')) ?>" required></div>
+                        <div class="col-6 col-md-2"><select class="form-select form-select-sm" name="tur" aria-label="Tür"><?php foreach ($pricingTypes as $value => $label): ?><option value="<?= e($value) ?>"<?= $view->selected($oldFor('vergi', 'tur'), $value) ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
+                        <div class="col-6 col-md-4"><select class="form-select form-select-sm" name="hesap" aria-label="Hesaplama"><?php foreach ($calcMethods as $value => $label): ?><option value="<?= e($value) ?>"<?= $view->selected($oldFor('vergi', 'hesap'), $value) ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
+                        <div class="col-6 col-md-2"><input type="number" step="0.01" class="form-control form-control-sm" name="deger" placeholder="10" aria-label="Değer" value="<?= e($oldFor('vergi', 'deger')) ?>" required></div>
                         <div class="col-6 col-md-1"><button type="submit" class="btn btn-success btn-sm w-100">Ekle</button></div>
                     </div>
                 </form>

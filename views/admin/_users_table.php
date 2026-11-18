@@ -26,13 +26,14 @@ use App\Model\Role;
                             <?= $view->csrfField() ?>
                             <input type="hidden" name="donus" value="<?= e($currentUrl ?? '') ?>">
                             <?php $form = 'kullanici-' . $u->id; $hatalar = $view->formErrors($form); $durum = $view->old($form, 'durum', $u->status->value); ?>
-                            <select name="durum" class="form-select" aria-label="Yeni durum">
+                            <select name="durum" class="form-select<?= $view->invalid($hatalar, 'durum') ?>" aria-label="Yeni durum">
                                 <option value="aktif"<?= $view->selected($durum, 'aktif') ?>>Aktif</option>
                                 <option value="kisitli"<?= $view->selected($durum, 'kisitli') ?>>Kısıtlı</option>
                             </select>
                             <input type="text" name="neden" class="form-control<?= $view->invalid($hatalar, 'neden') ?>" value="<?= e($view->old($form, 'neden')) ?>" placeholder="Neden" required minlength="5" aria-label="Neden">
                             <button type="submit" class="btn btn-outline-secondary">Kaydet</button>
                         </form>
+                        <?= $view->error($hatalar, 'durum') ?>
                         <?= $view->error($hatalar, 'neden') ?>
                     <?php else: ?>
                         <span class="small text-body-secondary">—</span>

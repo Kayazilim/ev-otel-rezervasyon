@@ -87,6 +87,8 @@ final class AdminController extends Controller
     public function usersFragment(Request $request): Response
     {
         $this->session->close();
+        $query = http_build_query($request->query);
+        $this->view->share('currentUrl', '/yonetim/kullanicilar' . ($query !== '' ? '?' . $query : ''));
 
         return $this->fragment('admin/_users_table', ['page' => $this->userPage($request), 'q' => $request->query]);
     }
@@ -217,6 +219,7 @@ final class AdminController extends Controller
             'title' => 'Doluluk ve gelir raporu',
             'report' => $report,
             'errors' => $errors,
+            'input' => ['baslangic' => $request->query('baslangic'), 'bitis' => $request->query('bitis')],
             'action' => '/yonetim/rapor',
             'scope' => 'Tüm ilanlar',
         ]);

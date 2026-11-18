@@ -244,6 +244,7 @@ final class HostController extends Controller
             'units' => $this->properties->unitsOf($this->userId(), (int) $id),
             'photos' => $this->photos->forProperty((int) $id),
             'errors' => [],
+            'old' => [],
         ]);
     }
 
@@ -266,6 +267,7 @@ final class HostController extends Controller
                 'units' => $this->properties->unitsOf($hostId, (int) $id),
                 'photos' => $this->photos->forProperty((int) $id),
                 'errors' => $e->errors(),
+                'old' => ['birim' => $request->input('birim')],
             ], 422);
         }
         $this->flash('success', $request->input('islem') === 'yukle' ? 'Fotoğraf yüklendi.' : 'Fotoğraflar güncellendi.');
@@ -369,6 +371,7 @@ final class HostController extends Controller
             'title' => 'Doluluk ve gelir raporu',
             'report' => $report,
             'errors' => $errors,
+            'input' => ['baslangic' => $request->query('baslangic'), 'bitis' => $request->query('bitis')],
             'action' => '/panel/rapor',
             'scope' => 'Yalnızca kendi ilanlarınız',
         ]);

@@ -122,12 +122,12 @@ $range = $preview->range;
                     <div class="mb-2">
                         <label for="odeme_sonucu" class="form-label small fw-semibold">Simüle ödeme sonucu (test)</label>
                         <select class="form-select form-select-sm" id="odeme_sonucu" name="odeme_sonucu">
-                            <option value="basarili">Başarılı</option>
-                            <option value="basarisiz">Başarısız (yeniden deneme senaryosu)</option>
+                            <option value="basarili"<?= $view->selected($old['odeme_sonucu'] ?? 'basarili', 'basarili') ?>>Başarılı</option>
+                            <option value="basarisiz"<?= $view->selected($old['odeme_sonucu'] ?? 'basarili', 'basarisiz') ?>>Başarısız (yeniden deneme senaryosu)</option>
                         </select>
                     </div>
                     <div class="form-check mb-3">
-                        <input class="form-check-input<?= $view->invalid($errors, 'kosullar') ?>" type="checkbox" value="1" id="kosullar" name="kosullar" required>
+                        <input class="form-check-input<?= $view->invalid($errors, 'kosullar') ?>" type="checkbox" value="1" id="kosullar" name="kosullar"<?= $view->checked(($old['kosullar'] ?? '') === '1') ?> required>
                         <label class="form-check-label" for="kosullar">İptal koşullarını okudum</label>
                         <?= $view->error($errors, 'kosullar') ?>
                     </div>

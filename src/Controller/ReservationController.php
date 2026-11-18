@@ -54,7 +54,7 @@ final class ReservationController extends Controller
             'preview' => $preview,
             'key' => $this->reservations->newIdempotencyKey(),
             'errors' => [],
-            'old' => ['iletisim_ad' => $this->user()->fullName(), 'iletisim_telefon' => '', 'not' => ''],
+            'old' => ['iletisim_ad' => $this->user()->fullName(), 'iletisim_telefon' => '', 'not' => '', 'odeme_sonucu' => 'basarili', 'kosullar' => ''],
             'conflict' => null,
             'notice' => null,
         ]);
@@ -73,6 +73,8 @@ final class ReservationController extends Controller
             'iletisim_ad' => $request->input('iletisim_ad'),
             'iletisim_telefon' => $request->input('iletisim_telefon'),
             'not' => $request->input('not'),
+            'odeme_sonucu' => $request->input('odeme_sonucu', 'basarili'),
+            'kosullar' => $request->input('kosullar'),
         ];
         try {
             $range = DateRange::fromStrings($request->input('giris'), $request->input('cikis'), $this->clock->today()->getTimezone());

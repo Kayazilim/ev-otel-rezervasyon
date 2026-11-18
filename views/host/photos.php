@@ -7,6 +7,7 @@
  * @var list<App\Model\Photo> $photos
  * @var list<App\Model\BookableUnit> $units
  * @var array<string, string> $errors
+ * @var array<string, string> $old
  */
 $action = $view->url('/panel/ilan/' . $property->id . '/fotograflar');
 $unitNames = [];
@@ -32,7 +33,7 @@ foreach ($units as $unit) {
             <select class="form-select<?= $view->invalid($errors, 'birim') ?>" id="birim" name="birim">
                 <option value="">İlanın geneli</option>
                 <?php foreach ($units as $unit): ?>
-                    <option value="<?= (int) $unit->id ?>"><?= e($unit->name . ' · ' . $unit->roomType->label()) ?></option>
+                    <option value="<?= (int) $unit->id ?>"<?= $view->selected($old['birim'] ?? '', $unit->id) ?>><?= e($unit->name . ' · ' . $unit->roomType->label()) ?></option>
                 <?php endforeach; ?>
             </select>
             <?= $view->error($errors, 'birim') ?>

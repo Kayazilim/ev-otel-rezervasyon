@@ -76,7 +76,8 @@ final class Kernel
         try {
             $this->ensureDemoData();
             $session->start($request->isHttps());
-            $now = $this->container->clock->now()->getTimestamp();
+            $nowDate = $this->container->clock->now();
+            $now = $nowDate->getTimestamp();
 
             // Bonus: uzun süre işlem yapılmayan oturum kapatılır.
             if ($auth->check() && $session->isTimedOut($now)) {
@@ -102,6 +103,7 @@ final class Kernel
             $view->share('currentUrl', $request->fullPath()); // satır içi formların dönüş adresi (donus)
             // Sayfanın altındaki oturum sayacı: bu istekten sonra oturumun kapanmasına kalan süre
             $view->share('sessionRemaining', $session->remainingSeconds($now));
+            $view->share('clockNow', $nowDate);
             $view->share('appName', $this->container->settings->appName);
             // FR-04: e-posta modu ve (yalnızca bu bilgisayardan) simüle posta kutusu bağlantısı
             $view->share('mailMode', $this->container->settings->mailDriver);

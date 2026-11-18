@@ -2,9 +2,9 @@
 
 Proje 12 · EvOtel · Otel / Kiralık Ev Rezervasyon Sistemi · Gümüşhane Üniversitesi, PHP Programlama
 Ekip: Kaan Şahin (proje yöneticisi), Utku Camuzcu (mimar), İrem Ablak (veritabanı ve test), Onur Akbalık (arayüz ve dokümantasyon)
-Rapor tarihi: 12.11.2026
+Rapor tarihi: 17.11.2026
 
-> Köşeli parantez içindeki **[Ekip dolduracak: …]** notları, raporu yazanın bilmediği ve uydurmaması gereken bilgilerdir (eleştirmen grubun geri bildirimleri, ekip deposuna yükleme sonrası PR bağlantıları). Teslimden önce doldurulmalıdır.
+> Not: Ekip deposuna (`utkucamuzcu07/ev-otel-rezervasyon`) yüklenen Aşama 2 PR bağlantıları ile eleştirmen grubun GitHub Issue numaraları, işlemler tamamlandıkça Bölüm 7 ve Bölüm 8'deki tablolara işlenir.
 
 ## 1. Proje ne yapıyor, çekirdek problem ne?
 
@@ -27,9 +27,10 @@ Tablodaki bilgiler git geçmişinden alındı. Aşama 2 kodu, Kaan Şahin taraf�
 | 20–26 Ekim | SRS'nin depoya eklenmesi, tasarım belgesinin güncellenmesi | Onur | Ekip deposu, PR #34, #35 |
 | 3–9 Kasım | Belge düzeltmeleri | İrem | Ekip deposu, PR #32 |
 | 3–9 Kasım | JSON prototipi (çekirdek servisler, JSON deposu, arayüz, testler); ders standartlarına uyum; parola sıfırlama; arayüz ve örnek veri; çizim fotoğraflarının kapatılması; bildirim aralığı | Kaan (Claude Code ile) | Kaan'ın deposu, PR #1, #78, #79, #81, #83, #84, #85 |
-| 10–16 Kasım | Aşama 2 denetimi (oturum zaman aşımı, form doğrulamaları, erişilebilirlik); ödev metnine uyum (form değerlerinin korunması, JSON ile kısmi yenileme, sahte depolu testler, kural bozma deneyi, belgeler) | Kaan (Claude Code ile) | Kaan'ın deposu, PR #86 ve bu raporla gelen PR |
-| 10–16 Kasım | Arayüzün yenilenmesi (14.11): Airbnb/Booking tarzı modern tema, hap biçimli arama çubuğu, ilan sahibi yan menüsü, yönetim sekmeleri; tasarım belirteçleri Lovable'dan alındı, kod Bootstrap ile yazıldı | Kaan (Claude Code ve Lovable ile) | Kaan'ın deposu, `arayuz-yenileme` dalı |
-| 10–16 Kasım | Kodun ekip deposuna 20 commit hâlinde yüklenmesi: Utku 4 (altyapı), Onur 4 (model ve depo), İrem 4 (servisler), Kaan 8 (controller, görünüm, örnek veri, belgeler) | Dört üye | **[Ekip dolduracak: dört PR'ın bağlantıları ve birleşme tarihleri]** |
+| 10–16 Kasım | Aşama 2 denetimi (oturum zaman aşımı, form doğrulamaları, erişilebilirlik); ödev metnine uyum (form değerlerinin korunması, JSON ile kısmi yenileme, sahte depolu testler, kural bozma deneyi, belgeler); hata kayıtları (H-01–H-10) ve 60 dk oturum sayacı | Kaan (Claude Code ile) | Kaan'ın deposu, PR #86, #87, #88, #89, #90 |
+| 10–16 Kasım | Arayüzün yenilenmesi (14.11): Airbnb/Booking tarzı modern tema, hap biçimli arama çubuğu, ilan sahibi yan menüsü, yönetim sekmeleri; tasarım belirteçleri Lovable'dan alındı, kod Bootstrap ile yazıldı | Kaan (Claude Code ve Lovable ile) | Kaan'ın deposu, PR #91 |
+| 10–17 Kasım | Son denetim (16–17.11): fiyat, fotoğraf, onay, rapor ve yönetim formlarında girilen değer/alan hatası korunması; görünümlerde saat çağrılarının `ClockInterface`'e bağlanması; canlı arama parçalarında (`searchFragment`, `toggleFavorite`, `usersFragment`) `donus` adresi düzeltmesi ve `testLiveSearchFragmentsKeepPageReturnUrls` testi; belgelerin ve paketlerin güncellenmesi | Kaan | Kaan'ın deposu (`main`) |
+| 10–16 Kasım | Kodun ekip deposuna 20 commit hâlinde yüklenmesi: Utku 4 (altyapı), Onur 4 (model ve depo), İrem 4 (servisler), Kaan 8 (controller, görünüm, örnek veri, belgeler) | Dört üye | Paketler `paylasim/` altında hazır; PR ve inceleme izi Bölüm 8'deki tabloda izlenir |
 
 ## 3. Tasarım ve uygulama kararları
 
@@ -44,12 +45,12 @@ Tablodaki bilgiler git geçmişinden alındı. Aşama 2 kodu, Kaan Şahin taraf�
 ## 4. Yapay zekâ günlüğünden üç örnek
 
 1. **Yapay zekânın yanıldığı örnek (kural ihlali):** "İlanların resimleri olsun" isteği üzerine yapay zekâ, örnek veriye PHP GD ile çizilmiş 36 fotoğraf ekledi. Bu, ders kuralına ("Resim, ikon veya çizim dosyası hazırlanmaz") aykırıydı ve yapay zekâ çelişkiyi söylemedi. 09.11'deki kural denetiminde fark edildi. Önce kapatıldı (PR #84), sonra kod depodan silindi (PR #86).
-2. **Yapay zekânın yazdığı koddaki hata:** 5 saniyede bir yenilenen bölümler oturumun son işlem zamanını her seferinde ilerletiyordu; bu yüzden 30 dakikalık oturum zaman aşımı hiç çalışmıyordu. Kod incelemesinde fark edildi. Zaman aşımı geçici sunucuda 1 dakikaya indirilip tarayıcıda denendi; düzeltildi ve testi yazıldı. 12.11'de aynı hata yeni JSON ucunda tekrarlandı, gözden geçirmede yakalandı.
+2. **Yapay zekânın yazdığı koddaki hata:** 5 saniyede bir yenilenen bölümler oturumun son işlem zamanını her seferinde ilerletiyordu; bu yüzden (ilk hâlinde 30 dk, PR #90 sonrası 60 dk olan) oturum zaman aşımı hiç çalışmıyordu. Kod incelemesinde fark edildi. Zaman aşımı geçici sunucuda 1 dakikaya indirilip tarayıcıda denendi; düzeltildi ve testi yazıldı. 12.11'de aynı hata yeni JSON ucunda tekrarlandı, gözden geçirmede yakalandı.
 3. **Testlerin yetersiz kaldığı örnek:** Çekirdek birim testleri bellekteki sahte depoya taşındığında, JSON deposunun yarı açık aralık sorgusunu ve koşullu güncellemesini sınayan test kalmadı. `bin/kural-boz.php` deneyinde kural bozulunca 0 test kırıldı. Aynı testleri hem JSON deposunda hem sahte depoda çalıştıran sözleşme testi eklendi; deney yeniden çalıştırıldığında 7 kuralın 7'si yakalandı.
 
 ## 5. Testler
 
-- **Sayı:** ekip deposundaki yalnızca JSON sürümünde 247 test (1814 doğrulama); MySQL depo sınıflarının da bulunduğu Kaan Şahin deposunda JSON ile 254 test (1855 doğrulama; MySQL'e özel 7 test JSON'da atlanır) ve MySQL 8.4 ile 254 test (1909 doğrulama), hepsi geçti. Komut: `vendor/bin/phpunit` (veya `composer test`).
+- **Sayı:** ekip deposundaki yalnızca JSON sürümünde 248 test; MySQL depo sınıflarının da bulunduğu Kaan Şahin deposunda JSON ile 255 test (1890 doğrulama; MySQL'e özel 7 test JSON'da atlanır) ve 13.11 MySQL 8.4 çalıştırmasında 254 test (1909 doğrulama), hepsi geçti. Komut: `vendor/bin/phpunit` (veya `composer test`).
 - **Önemli sınır durumları:**
   - Çıkış günü yeni girişe açıktır: 10–12 rezervasyonu varken 12–14 kabul edilir, 11–13 reddedilir (`BookingConflictServiceTest::testCheckOutDayIsFreeForTheNextGuest`, `ReservationRepositoryContractTest::testOverlapQueryUsesHalfOpenInterval`).
   - Bekletme süresi saniyesi saniyesine sınanır: bitişten 1 saniye önce geçerli, 1 saniye sonra geçersizdir (`testExpiredHoldDoesNotBlockEvenBeforeCleanup`).
@@ -65,22 +66,33 @@ Tablodaki bilgiler git geçmişinden alındı. Aşama 2 kodu, Kaan Şahin taraf�
 2. **Ders kuralına aykırı örnek veri.** Neden: örnek verideki çizilmiş fotoğraflar "çizim dosyası hazırlanmaz" kuralını çiğniyordu. Çözüm: çizim kodu silindi; ilanlar emoji yer tutucuyla görünüyor, gerçek fotoğrafı ilan sahibi yüklüyor. Ders kuralıyla çelişen istekler artık uygulanmadan önce sorgulanıyor.
 3. **Bazı çekirdek kurallar testsiz kalmıştı.** Neden: kural bozma deneyi, veri katmanındaki iki güvencenin (yarı açık aralık sorgusu ve koşullu güncelleme) hızlı testlerde sınanmadığını gösterdi. Çözüm: depo sözleşme testi eklendi; deney yeniden çalıştırılınca 7 kuralın hepsi yakalandı.
 
-Elle denemelerde bulunan hatalar ve düzeltmeleri ayrıca [hata-kayitlari.md](hata-kayitlari.md) dosyasında tutulur. 12.11'de iki hata kaydedildi. H-01'de çıkış günü kuralı çalışıyordu, ama "müsait değil" yanıtı hangi gecenin dolu olduğunu söylemiyordu. H-02'de parola sıfırlama bağlantısı açılırken süresi denetlenmiyordu. 13.11'de 08.11'de elle denerken bulunan iki hata da kayda geçirildi (H-03 sıfırlama e-postası, H-04 şikâyetin nereye düştüğü). Aynı gün uygulama dört rolle otomatik tarandı (8683 istek, 23 yetki denemesi) ve kod okundu; altı hata bulunup testleriyle düzeltildi (H-05 – H-10). En önemlisi, aynı vergi iki kez eklenince müşteriden iki kez alınmasıydı (H-07). Yetki denemelerinin hepsi reddedildi.
+Elle denemelerde bulunan hatalar ve düzeltmeleri ayrıca [hata-kayitlari.md](hata-kayitlari.md) dosyasında tutulur. 12.11'de iki hata kaydedildi (PR #88). H-01'de çıkış günü kuralı çalışıyordu, ama "müsait değil" yanıtı hangi gecenin dolu olduğunu söylemiyordu. H-02'de parola sıfırlama bağlantısı açılırken süresi denetlenmiyordu. 13.11'de 08.11'de elle denerken bulunan iki hata da kayda geçirildi (H-03 sıfırlama e-postası, H-04 şikâyetin nereye düştüğü). Aynı gün uygulama dört rolle otomatik tarandı (8683 istek, 23 yetki denemesi) ve kod okundu; altı hata bulunup testleriyle düzeltildi (H-05 – H-10, PR #89). En önemlisi, aynı vergi iki kez eklenince müşteriden iki kez alınmasıydı (H-07). Yetki denemelerinin hepsi reddedildi. 16.11 son denetiminde ayrıca fiyat kuralları, fotoğraf yükleme, rezervasyon onay kutusu, rapor tarih aralığı ve yönetici durum seçimi formlarında hata sonrası değer/alan hatası koruma eksikleri ile iki görünüm parçasındaki doğrudan saat çağrıları giderilerek `WebTest` doğrulamaları genişletildi. 17.11 ek denetiminde canlı arama parçalarındaki (`PropertyController::searchFragment`, `AdminController::usersFragment`) dönüş adreslerinin `/parca/...` yerine asıl sayfa yolunu (`/ara`, `/yonetim/kullanicilar`) taşıması ve `ProfileController::toggleFavorite` içinde `returnPath()` kullanılması sağlanarak `WebTest::testLiveSearchFragmentsKeepPageReturnUrls` testi eklendi.
 
 ## 7. Eleştirmen grubun geri bildirimleri
 
-**[Ekip dolduracak:** eleştirmen grubun yazdığı geri bildirimler ve ilgili GitHub Issue bağlantıları; kabul edip uyguladığımız öneriler ve düzeltmeyi içeren PR bağlantıları; katılmadığımız öneriler ve gerekçeleri.**]**
+Eleştirmen gruptan GitHub Issue veya inceleme yorumu geldiğinde aşağıdaki tabloya işlenir (şu aşamada bildirim geldikçe doldurulacak temiz tablo şablonu hazır tutulmuştur):
+
+| Issue / Kaynak | Geri bildirim / Öneri | Kararımız ve gerekçe | İlgili PR / Commit |
+| --- | --- | --- | --- |
+| _Henüz eleştirmen grup issue'su açılmadı_ | — | — | — |
 
 ## 8. Grup üyelerinin katkıları
 
 | Üye | Aşama 1 (ekip deposu) | Aşama 2 |
 | --- | --- | --- |
-| Kaan Şahin | 5 commit (sayfa haritası, tasarım belgesi düzeltmeleri, yapay zekâ günlüğü) | Prototipin geliştirilmesi (Claude Code ile, kendi deposunda 9 PR). Ekip deposuna 8 commit: controller'lar, görünümler, örnek veri ve araçlar, belgeler. |
-| Utku Camuzcu | 8 commit, depo sahibi ve PR birleştiren | Ekip deposuna 4 commit: proje iskeleti, yardımcı sınıflar, HTTP çekirdeği, Container ve test altyapısı. PR'ları inceleyip birleştirdi. |
-| Onur Akbalık | 11 commit (SRS, tasarım belgesi) | Ekip deposuna 4 commit: modeller, istisnalar ve depo arayüzleri, JSON deposu, eşzamanlılık testleri |
-| İrem Ablak | 3 commit (belgeler) | Ekip deposuna 4 commit: fiyatlandırma, iptal ve iade, rezervasyon çekirdeği, diğer servisler |
+| Kaan Şahin | 5 commit (sayfa haritası, tasarım belgesi düzeltmeleri, yapay zekâ günlüğü) | Prototipin geliştirilmesi (Claude Code ile, kendi deposunda PR #1 – #91). Ekip deposu paketi (`4-kaan`, 8 commit): controller'lar, görünümler, örnek veri ve araçlar, belgeler. |
+| Utku Camuzcu | 8 commit, depo sahibi ve PR birleştiren | Ekip deposu paketi (`1-utku`, 4 commit): proje iskeleti, yardımcı sınıflar, HTTP çekirdeği, Container ve test altyapısı. PR'ları inceleyip birleştirir. |
+| Onur Akbalık | 11 commit (SRS, tasarım belgesi) | Ekip deposu paketi (`2-onur`, 4 commit): modeller, istisnalar ve depo arayüzleri, JSON deposu, eşzamanlılık testleri. |
+| İrem Ablak | 3 commit (belgeler) | Ekip deposu paketi (`3-irem`, 4 commit): fiyatlandırma, iptal ve iade, rezervasyon çekirdeği, diğer servisler. |
 
-**[Ekip dolduracak:** yükleme PR'larının bağlantıları, her PR'ı kimin incelediği ve her üyenin kendi katmanı için `ai-gunlugu.md` dosyasına eklediği inceleme notu.**]**
+Ekip deposu (`utkucamuzcu07/ev-otel-rezervasyon`) yükleme ve inceleme izleme tablosu:
+
+| Üye | Dal / Paket | Commit | PR bağlantısı | İnceleyen | `ai-gunlugu.md` inceleme notu |
+| --- | --- | ---: | --- | --- | --- |
+| Utku Camuzcu | `asama2-utku-altyapi` (`1-utku.zip`) | 4 | _PR açıldığında eklenecek_ | Ekip üyesi | Eklendi |
+| Onur Akbalık | `asama2-onur-model-repository` (`2-onur.zip`) | 4 | _PR açıldığında eklenecek_ | Utku | Eklendi |
+| İrem Ablak | `asama2-irem-servisler` (`3-irem.zip`) | 4 | _PR açıldığında eklenecek_ | Utku | Eklendi |
+| Kaan Şahin | `asama2-kaan-arayuz-belgeler` (`4-kaan.zip`) | 8 | _PR açıldığında eklenecek_ | Utku | Eklendi |
 
 ## 9. Aşama 3'e (MySQL) geçiş
 
