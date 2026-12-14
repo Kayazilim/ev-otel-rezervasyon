@@ -114,7 +114,7 @@ $maxBar = max(1, ...array_values($detail->ratingDistribution));
                 <script>
                 async function takvimYenile() {
                     const kutu = document.getElementById('takvim-bolumu');
-                    const yanit = await bolumIstegi('<?= e($view->url('/parca/takvim', ['birim' => $selectedUnit->id, 'ay' => $ay])) ?>', kutu);
+                    const yanit = await bolumIstegi(<?= json_encode($view->url('/parca/takvim', ['birim' => $selectedUnit->id, 'ay' => $ay]), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>, kutu);
                     if (yanit !== null) {
                         kutu.innerHTML = await yanit.text();
                     }

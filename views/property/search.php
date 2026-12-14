@@ -18,7 +18,7 @@ $summary = ($c->city !== '' ? $c->city : 'Tüm şehirler')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 sayfa-baslik">
     <div>
         <h1>Arama sonuçları</h1>
-        <p><?= e($summary) ?></p>
+        <p id="arama-ozeti"><?= e($summary) ?></p>
     </div>
     <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#arama-formu" aria-expanded="false">Aramayı değiştir</button>
 </div>
@@ -100,7 +100,7 @@ $summary = ($c->city !== '' ? $c->city : 'Tüm şehirler')
                         <?php endforeach; ?>
                     </fieldset>
                     <button type="submit" class="btn btn-primary w-100">Filtreleri uygula</button>
-                    <a class="btn btn-link btn-sm w-100 mt-1" href="<?= e($view->url('/ara', ['konum' => $c->city, 'giris' => $c->checkIn, 'cikis' => $c->checkOut, 'kisi' => $c->guests])) ?>">Filtreleri temizle</a>
+                    <a id="filtre-temizle" class="btn btn-link btn-sm w-100 mt-1" href="<?= e($view->url('/ara', ['konum' => $c->city, 'giris' => $c->checkIn, 'cikis' => $c->checkOut, 'kisi' => $c->guests])) ?>">Filtreleri temizle</a>
                 </div>
             </div>
         </aside>
@@ -125,15 +125,54 @@ $summary = ($c->city !== '' ? $c->city : 'Tüm şehirler')
 <script>
 // Bonus: yazarken sonuç veren canlı arama. PHP listeyi üretir, JS yalnızca yerine koyar.
 const canliKutu = document.querySelector('[data-canli-arama]');
+const araAdresi = <?= json_encode($view->url('/ara'), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;
+const parcaAramaAdresi = <?= json_encode($view->url('/parca/arama'), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;
+function tarihBicimle(ymd) {
+    const p = ymd.split('-');
+    return p.length === 3 ? p[2] + '.' + p[1] + '.' + p[0] : '';
+}
 let canliZamanlayici = null;
 canliKutu.addEventListener('input', function () {
     clearTimeout(canliZamanlayici);
     canliZamanlayici = setTimeout(async function () {
-        const parametreler = new URLSearchParams(new FormData(document.getElementById('filtre-formu')));
+        const form = document.getElementById('filtre-formu');
+        const parametreler = new URLSearchParams(new FormData(form));
         const kutu = document.getElementById('sonuclar');
-        const yanit = await bolumIstegi('<?= e($view->url('/parca/arama')) ?>?' + parametreler.toString(), kutu);
+        const yanit = await bolumIstegi(parcaAramaAdresi + '?' + parametreler.toString(), kutu);
         if (yanit !== null) {
             kutu.innerHTML = await yanit.text();
+            const konum = (form.elements.konum?.value || '').trim();
+            const giris = (form.elements.giris?.value || '').trim();
+            const cikis = (form.elements.cikis?.value || '').trim();
+            const kisi = (form.elements.kisi?.value || '1').trim() || '1';
+            const turSecim = form.elements.tur;
+            const turMetni = turSecim && turSecim.selectedIndex >= 0 ? turSecim.options[turSecim.selectedIndex].text : 'Tümü';
+            const ozetParcalari = [konum !== '' ? konum : 'Tüm şehirler'];
+            if (giris !== '' && cikis !== '' && giris < cikis) {
+                ozetParcalari.push(tarihBicimle(giris) + ' – ' + tarihBicimle(cikis));
+            }
+            ozetParcalari.push(kisi + ' kişi', turMetni);
+            const ozet = document.getElementById('arama-ozeti');
+            if (ozet) {
+                ozet.textContent = ozetParcalari.join(' · ');
+            }
+            const temizle = document.getElementById('filtre-temizle');
+            if (temizle) {
+                const temel = new URLSearchParams();
+                if (konum !== '') {
+                    temel.set('konum', konum);
+                }
+                if (giris !== '') {
+                    temel.set('giris', giris);
+                }
+                if (cikis !== '') {
+                    temel.set('cikis', cikis);
+                }
+                temel.set('kisi', kisi);
+                temizle.setAttribute('href', araAdresi + '?' + temel.toString());
+            }
+            const yeniSorgu = parametreler.toString();
+            window.history.replaceState(null, '', araAdresi + (yeniSorgu !== '' ? '?' + yeniSorgu : ''));
         }
     }, 300);
 });
