@@ -357,6 +357,7 @@ Her varlık kendi tablosunda tutulmuş, tekrarlayan veriler (fotoğraf, olanak, 
 
 - Bir iş bitmeden: `composer test` (PHPUnit), `composer analiz` (PHPStan seviye 6), `composer stil` (PHPCS PSR-12) **0 hata**;
   MySQL'e dokunan değişiklikte `composer test:mysql` de. Çekirdek servislerde satır kapsamı ≥ %90.
+- MySQL testleri `tests/Integration/MySql/` ve `MySqlStorageTest` içindedir (`#[Group('mysql')]`, JSON kipinde atlanır). Ders veritabanı şartları VT-01 (bağlantı) · VT-02 (3NF/ER) · VT-03 (SQL dosyası) · VT-04 (örnek veri) · VT-05 (JOIN) · VT-06 (indeks) · VT-07 (koşullu UPDATE) · VT-08 (transaction + satır kilidi) kodlarıyla `#[Group('VT-0x')]` olarak bağlanır; `docs/izlenebilirlik-mysql.md` elle düzenlenmez. `MySqlSchemaErTest` ER diyagramını tasarim.md'den okuyup veritabanıyla karşılaştırır: ER değişirse bu test kırılır.
 - Testler SRS koduna `#[Group('FR-18')]` veya test adıyla bağlanır; `docs/izlenebilirlik.md` ve `docs/kural-bozma-deneyi.md`
   elle düzenlenmez (`composer izlenebilirlik`, `php bin/kural-boz.php`). Çekirdek kural değişince `php bin/kural-boz.php` 7/7 yakalamalı.
 - Çekirdek birim testleri `tests/Support/InMemory/` sahte depolarıyla; entegrasyon testleri `sys_get_temp_dir()` altında geçici depoyla.
@@ -388,6 +389,7 @@ Her varlık kendi tablosunda tutulmuş, tekrarlayan veriler (fotoğraf, olanak, 
 composer install | composer seed | composer serve (http://localhost:8000)
 composer migrate | composer migrate:fresh (siler + örnek veri) | php bin/migrate.php --fresh --seed
 composer test | composer test:hizli | composer test:mysql | composer kapsam | composer izlenebilirlik
+composer test:mysql:izlenebilirlik (MySQL testleri + docs/izlenebilirlik-mysql.md) | EVOTEL_TEST_STORAGE=mysql vendor/bin/phpunit --group VT-07
 composer analiz | composer stil | composer stil:duzelt | vendor/bin/phpunit --group FR-18
 php bin/gorev.php (dakikada bir: süre dolumu, tamamlama, günlük yedek) | php bin/yedek.php [--liste | --geri-yukle=<dosya> --evet]
 php bin/kural-boz.php [--deney=hafta-sonu] | php bin/eposta-dene.php --kontrol

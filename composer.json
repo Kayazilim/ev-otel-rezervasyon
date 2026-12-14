@@ -63,6 +63,12 @@
             "phpunit --log-junit storage/logs/test-sonuc.xml --coverage-clover storage/logs/kapsam.xml",
             "php bin/izlenebilirlik.php --sonuc=storage/logs/test-sonuc.xml --kapsam=storage/logs/kapsam.xml"
         ],
+        "test:mysql:izlenebilirlik": [
+            "Composer\\Config::disableProcessTimeout",
+            "@putenv EVOTEL_TEST_STORAGE=mysql",
+            "phpunit --log-junit storage/logs/test-sonuc-mysql.xml",
+            "php bin/izlenebilirlik-mysql.php --sonuc=storage/logs/test-sonuc-mysql.xml"
+        ],
         "analiz": "phpstan analyse --memory-limit=1G",
         "stil": "phpcs",
         "stil:duzelt": "phpcbf"

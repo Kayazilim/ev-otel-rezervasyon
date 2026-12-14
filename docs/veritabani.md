@@ -172,16 +172,18 @@ Yorum: birimsiz çağrıda `ix_reservations_hold (status, expires_at)` aralık t
 ### 5.3 Arama / ilan listesi: `findByStatus` (`MySqlPropertyRepository.php:25`)
 
 ```
-EXPLAIN SELECT * FROM properties WHERE status = 'yayinda' ORDER BY id;
+EXPLAIN SELECT * FROM properties WHERE status = 'aktif' ORDER BY id;
 
 | type | possible_keys             | key                       | key_len | ref   | rows | filtered | Extra          |
-| ref  | ix_properties_status_city | ix_properties_status_city | 1       | const |    1 |   100.00 | Using filesort |
+| ref  | ix_properties_status_city | ix_properties_status_city | 1       | const |    8 |   100.00 | Using filesort |
 
-EXPLAIN SELECT * FROM properties WHERE status = 'yayinda' AND city = 'Antalya';
+EXPLAIN SELECT * FROM properties WHERE status = 'aktif' AND city = 'Antalya';
 
 | type | possible_keys             | key                       | key_len | ref         | rows | filtered | Extra |
-| ref  | ix_properties_status_city | ix_properties_status_city | 243     | const,const |    1 |   100.00 | NULL  |
+| ref  | ix_properties_status_city | ix_properties_status_city | 243     | const,const |    2 |   100.00 | NULL  |
 ```
+
+(15.12.2026, WAMP MySQL 8.4.7, örnek veriyle: 8 aktif ilan.)
 
 Yorum: `type=ref`, durum ve şehir indekste kullanılır (`key_len` 1, sonra 243). Şehir ile birlikte iki sütun da kullanılır. Not: ilan araması uygulamada şehir/tarih/kapasite süzgeçlerini `PropertyService.php:100` içinde PHP'de uygular; SQL'e yalnızca `status` süzgeci iner (bkz. Öneriler).
 

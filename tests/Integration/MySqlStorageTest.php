@@ -40,6 +40,9 @@ final class MySqlStorageTest extends AppTestCase
         $this->unit = $this->unit((int) $this->property((int) $host->id)->id);
     }
 
+    #[Group('VT-01')]
+    #[Group('VT-02')]
+    #[Group('VT-03')]
     public function testMigrationsCreateEveryTableOnInnoDb(): void
     {
         $rows = $this->c->mysqlDatabase()->select(
@@ -56,6 +59,8 @@ final class MySqlStorageTest extends AppTestCase
     #[Group('FR-18')]
     #[Group('FR-33')]
     #[Group('NFR-05')]
+    #[Group('VT-02')]
+    #[Group('VT-08')]
     public function testUniqueUnitNightConstraintStopsDoubleBookingEvenWithoutAppRules(): void
     {
         // Uygulama kuralları atlanarak (depoya doğrudan) aynı gece iki kez yazılmaya çalışılır.
@@ -76,6 +81,7 @@ final class MySqlStorageTest extends AppTestCase
     }
 
     #[Group('BR-01')]
+    #[Group('VT-02')]
     public function testCheckConstraintRejectsCheckOutBeforeCheckIn(): void
     {
         $reservation = $this->reservation('RZ-3', 'k3');
@@ -88,6 +94,7 @@ final class MySqlStorageTest extends AppTestCase
     #[Group('FR-11')]
     #[Group('NFR-05')]
     #[Group('NFR-13')]
+    #[Group('VT-08')]
     public function testLockUnitHoldsARowLockUntilTheTransactionEnds(): void
     {
         $other = $this->secondConnection();
@@ -113,6 +120,7 @@ final class MySqlStorageTest extends AppTestCase
     #[Group('FR-33')]
     #[Group('NFR-06')]
     #[Group('NFR-13')]
+    #[Group('VT-08')]
     public function testLockWaitTimeoutIsRetriedTwiceThenReportedAsBusy(): void
     {
         $holder = $this->secondConnection();
@@ -138,6 +146,7 @@ final class MySqlStorageTest extends AppTestCase
     }
 
     #[Group('FR-33')]
+    #[Group('VT-08')]
     public function testLockUnitOutsideATransactionIsAProgrammingError(): void
     {
         $this->expectException(PersistenceException::class);
@@ -146,6 +155,7 @@ final class MySqlStorageTest extends AppTestCase
 
     #[Group('FR-15')]
     #[Group('NFR-05')]
+    #[Group('VT-07')]
     public function testConditionalUpdateLetsOnlyTheFirstOfTwoConnectionsWin(): void
     {
         $saved = $this->c->tx()->transactional(fn () => $this->c->reservations()->createWithNights($this->reservation('RZ-4', 'k4'), [], [$this->d('2026-11-10')]));

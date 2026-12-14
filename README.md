@@ -169,6 +169,7 @@ composer test
 | `composer test:hizli` | Eşzamanlılık testleri hariç |
 | `composer kapsam` | Satır kapsamı (Xdebug gerekir; HTML rapor `coverage/`) |
 | `composer izlenebilirlik` | Testleri koşar, kapsamı ölçer ve [izlenebilirlik tablosunu](docs/izlenebilirlik.md) (kullanıcı hikâyesi / gereksinim → test) üretir |
+| `composer test:mysql:izlenebilirlik` | Testleri MySQL'de koşar ve [MySQL izlenebilirlik tablosunu](docs/izlenebilirlik-mysql.md) üretir: ders veritabanı şartları VT-01…VT-08 (bağlantı, 3NF/ER, SQL dosyası, örnek veri, JOIN, indeks, koşullu UPDATE, transaction + satır kilidi) → test. Tek şart: `EVOTEL_TEST_STORAGE=mysql vendor/bin/phpunit --group VT-07` |
 | `php bin/kural-boz.php` | Kural bozma deneyi: önemli kuralları geçici olarak bozar, kırılan testleri [kural-bozma-deneyi.md](docs/kural-bozma-deneyi.md) dosyasına yazar, dosyaları geri yükler. Tek deney: `--deney=hafta-sonu` |
 | `composer analiz` | PHPStan statik analiz (seviye 6; `src`, `bin`, `config`, `tests`) |
 | `composer stil` / `composer stil:duzelt` | PSR-12 kod stili denetimi / otomatik düzeltme |
@@ -245,10 +246,10 @@ config/      app.php (süre, limit, oran, depo ve e-posta ayarları), routes.php
 src/         Core, Controller, Service, Repository (Json, MySql), Model, Support, Exception, Seed
 views/       Bootstrap görünümleri (her çıktı e() ile kaçışlanır)
 database/    schema.sql (birleşik şema), ornek-veri.sql (örnek veri), migrations/ (MySQL şeması, 3NF), sorgular/ (JOIN'li rapor sorgusu)
-bin/         seed.php, gorev.php, migrate.php, yedek.php, izlenebilirlik.php, kural-boz.php, eposta-dene.php
+bin/         seed.php, gorev.php, migrate.php, yedek.php, izlenebilirlik.php, izlenebilirlik-mysql.php, kural-boz.php, eposta-dene.php
 storage/     data (JSON tablolar), uploads, logs, mail (simüle e-posta), backups – web'den erişilemez
 tests/       Unit, Integration, Concurrency, Support/InMemory (bellekteki sahte depolar) (+ bin/rezervasyon-isci.php paralel süreç, bin/sahte-smtp.php)
-docs/        srs.md, tasarim.md, izlenebilirlik.md, kural-bozma-deneyi.md, surec-raporu.md, hata-kayitlari.md, yedekleme.md, ai-gunlugu.md, arayüz tasarımları
+docs/        srs.md, tasarim.md, veritabani.md, izlenebilirlik.md, izlenebilirlik-mysql.md, kural-bozma-deneyi.md, surec-raporu.md, hata-kayitlari.md, yedekleme.md, ai-gunlugu.md, arayüz tasarımları
 ```
 
 ## Belgeler
@@ -256,6 +257,7 @@ docs/        srs.md, tasarim.md, izlenebilirlik.md, kural-bozma-deneyi.md, surec
 - [Gereksinimler (SRS v2.3)](docs/srs.md) · [kaynak .docx](docs/OTEL_KIRALIK_EV_REZERVASYON_SISTEMI_SRS_v2_3.docx)
 - [Tasarım belgesi](docs/tasarim.md) (bölüm 13: Aşama 3 MySQL katmanı)
 - [İzlenebilirlik: kullanıcı hikâyesi ve gereksinim → test](docs/izlenebilirlik.md)
+- [İzlenebilirlik: MySQL veritabanı şartları (VT-01…VT-08) → test](docs/izlenebilirlik-mysql.md)
 - [Kural bozma deneyi](docs/kural-bozma-deneyi.md)
 - [Süreç raporu](docs/surec-raporu.md)
 - [Hata kayıtları: bulunan hatalar ve düzeltmeleri](docs/hata-kayitlari.md)

@@ -41,6 +41,34 @@ Reddedilen veya değiştirilen öneriler:
 
 ## Kayıtlar
 
+### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; alt ajanlar Claude Sonnet) · MySQL testleri, MySQL izlenebilirlik dosyası ve WAMP denemesi
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Ders veritabanı şartlarının (MySQL bağlantısı, 3NF/ER, SQL dosyası, örnek veri, JOIN, indeks, koşullu UPDATE, transaction + satır kilidi) her birinin MySQL'de otomatik testle kanıtlanması; bunun izlenebilirlik dosyasıyla gösterilmesi; WAMP'ın kendi MySQL'inde (root, boş şifre, 3306) denenmesi. |
+| İstem özeti | Ders şartları VT-01…VT-08 olarak kodlandı ve alt ajanlara verildi; testlerin JSON kipinde atlanıp MySQL'de koşması, şemaya ve `src/`'ye dokunulmaması, ER diyagramının bağlayıcı olması istendi. |
+| Çıktı | `tests/Integration/MySql/MySqlSchemaErTest.php` (19 test: ER diyagramı tasarim.md'den okunup information_schema ile tablo/sütun/tip/NULL/PK/FK/UK/ENUM karşılaştırması; InnoDB/utf8mb4; FK/UNIQUE/CHECK reddi; `schema.sql` + `ornek-veri.sql` ayrı veritabanına içe aktarma), `MySqlQueryIndexTest.php` (10 test: depo sorgularının EXPLAIN'de beklenen indeksi kullanması, her migration indeksinin veritabani.md'de gerekçesiyle geçmesi, JOIN'li rapor sorgusunun elle hesaplanan doluluk/net gelirle ve `reportRows`/`ReportService` ile aynı sonucu vermesi), `MySqlConcurrencyTest.php` (9 test: iki bağlantıyla koşullu UPDATE yarışı, onay–iptal yarışı, UNIQUE ihlalinde ROLLBACK, aynı/farklı birim kilidi, kilit altında lazy expiry, READ COMMITTED + 5 sn), `tests/Support/RecordingMySqlDatabase.php`, `MySqlStorageTest` testlerine VT kodları, `bin/izlenebilirlik-mysql.php` + `composer test:mysql:izlenebilirlik`, `docs/izlenebilirlik-mysql.md`; README, CLAUDE.md, veritabani.md güncellemeleri. |
+| Alt ajan kullanımı | 4 Sonnet ajanı paralel çalıştı (ER/şema, sorgu/indeks, eşzamanlılık: `veritabani-uzmani`; izlenebilirlik üreticisi: `gelistirici`). Çakışmasınlar diye her ajan 3310'daki geçici sunucuda ayrı bir `_test` veritabanı kullandı. Kod incelemesi, tam koşular ve WAMP denemesi ana oturumda. |
+| Doğrulama | Geçici MySQL (3310): 294 test, 2451 doğrulama, 0 hata. **WAMP MySQL 8.4.7 (3306, root, boş şifre)**: `composer migrate:fresh` şemayı ve örnek veriyi kurdu; `composer test:mysql:izlenebilirlik` 294 test / 2451 doğrulama, 0 hata; uygulama ortam değişkeni olmadan WAMP'a bağlanıp `/`, `/ara`, `/ilan/1`, `/giris` sayfalarını 200 ile, `/api/musaitlik` ucunu JSON ile yanıtladı. JSON: 294 test, 45 atlanan (yalnızca MySQL'de koşanlar). PHPStan seviye 6 ve PHPCS hatasız. İzlenebilirlik: 8/8 VT kodunun testi var, 242 test metodunun hepsi MySQL'de geçti. |
+
+**Kabul edilen**
+
+- ER uyum testinin diyagramı `docs/tasarim.md`'den okuması. Gerekçe: diyagram bağlayıcı; ER ile şema ayrışırsa test kırılır, elle tutulan ikinci bir liste gerekmez.
+- EXPLAIN testlerinin 300 rezervasyonluk veri kurup `ANALYZE TABLE` çalıştırması. Gerekçe: birkaç satırlık tabloda optimizer tam taramayı seçebilir; sonuç kararlı olmalı.
+- Yarış testlerinin iki ayrı PDO bağlantısı ve sıralı COMMIT ile kurulması. Gerekçe: tek PHP sürecinde gerçek paralellik yok; 50 süreçli yarış zaten `ParallelReservationTest`'te; bu testler belirli bir sırayı kesin olarak sınar.
+
+**Değiştirilerek kabul edilen**
+
+- ER testi ilk hâlinde `capacity`/`guest_count` (TINYINT) ve TEXT sütunları ER'deki `int`/`string` ile uyumsuz saydı. Ajan, ER'deki genel tiplerin fiziksel tipleri kapsadığını kabul edecek şekilde eşlemeyi genişletti; CLAUDE.md'deki "fiziksel tip serbest" kuralıyla uyumlu olduğu için kabul edildi.
+- İzlenebilirlik dosyası "Toplam test 242" yazıyordu, PHPUnit 294 sayıyordu (veri sağlayıcılı durumlar). Ana oturum etiketi "Test metodu (… veri sağlayıcılı durumlar tek metotta birleşir)" yaptı.
+- `docs/veritabani.md` 5.3'teki EXPLAIN örneği ENUM'da olmayan `status = 'yayinda'` değerini kullanıyordu (sorgu-indeks ajanı fark etti). WAMP'ta `aktif` ile yeniden çalıştırılıp çıktı güncellendi.
+- `composer.json`'da ajanın bozduğu `"analiz":` biçimi düzeltildi.
+
+**Reddedilen**
+
+- FK için MySQL'in kendiliğinden açtığı 6 indeksin (`fk_audit_actor` vb.) migration'a ayrı `KEY` olarak yazılması önerisi uygulanmadı. Gerekçe: şema değişikliği; davranış doğru, test bu indeksleri adlarıyla tanıyor.
+- Servisi yönetici izniyle başlatma (`sc start wampmysqld64`) erişim engeline takıldı; yönetici yetkisi alınmaya çalışılmadı, WAMP'ı kullanıcı kendisi başlattı.
+
 ### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; alt ajanlar Claude Sonnet) · MySQL varsayılan depo (final, #77)
 
 | Alan | İçerik |
