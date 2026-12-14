@@ -41,6 +41,32 @@ Reddedilen veya değiştirilen öneriler:
 
 ## Kayıtlar
 
+### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; alt ajanlar Claude Sonnet ve Claude Haiku) · CLAUDE.md ve alt ajan tanımları
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Yapay zekânın bu depoda uyacağı kuralları tek dosyada (`CLAUDE.md`) toplamak; işi bölmek için alt ajan tanımlarını hazırlamak; MySQL bağlantısına (kullanıcı `root`, şifre boş) hazırlık. |
+| İstem özeti | Ders belgesinin "Veritabanı" (MySQL, 3NF, tabloları oluşturan SQL ve örnek veri dosyası, en az bir JOIN'li sorgu, indeks kullanımı ve gerekçesi) ve "Eşzamanlılık" (koşullu UPDATE + etkilenen satır kontrolü, transaction ve satır kilidi) maddelerinin CLAUDE.md'nin başında olması; `docs/tasarim.md` Bölüm 3'teki ER diyagramına kesinlikle bağlı kalınması; depodaki tüm belgelerin okunup kurallarının CLAUDE.md'ye alınması istendi. Rutin işler Sonnet, en basit işler Haiku alt ajanlarına; kod incelemesi ana oturumda. |
+| Çıktı | `CLAUDE.md` (11 bölüm: 1 Veritabanı, 2 Eşzamanlılık, 3 ER diyagramı birebir, 4 Mimari, 5 Çekirdek iş kuralları, 6 Güvenlik ve arayüz, 7 Test, 8 Belgeler, 9 Güvenli çalışma, 10 Komutlar, 11 Alt ajanlar); `.claude/agents/` altında `gelistirici`, `veritabani-uzmani`, `test-dogrulayici`, `belge-yazici` (Sonnet) ve `basit-isci` (Haiku). |
+| Alt ajan kullanımı | 8 Sonnet ajanı belgeleri paralel okudu (SRS üç parça, tasarim.md iki parça, teslim/süreç/yedekleme, test/hata belgeleri, README + yapay zekâ günlüğü) ve ~430 kural çıkardı. 1 Sonnet ajanı MySQL şemasını ER diyagramıyla karşılaştırdı. 1 Haiku ajanı yalnızca tablo envanterini listeledi. Ana oturum kuralları süzüp CLAUDE.md'yi yazdı. |
+| Doğrulama | ER bölümü `docs/tasarim.md` satır 232–452 ile `diff` karşılaştırmasında birebir aynı. ER denetimi: 20 tablonun 20'si migration'larda (001–004) ve `JsonSchema.php`'de var; sütun adları, PK/UK/FK ve ENUM değerleri ER ile uyumlu, fazladan veya eksik tablo yok. Kod değişmediği için testler yeniden çalıştırılmadı. |
+
+**Kabul edilen**
+
+- Alt ajanların belgelerden çıkardığı kurallar (katman kuralları, yarı açık aralık, bekletme süreleri, fiyat/iade sayıları, güvenlik kuralları): her biri kaynağıyla (dosya:satır) geldi; ana oturum SRS ve tasarim.md ile karşılaştırıp aldı.
+- ER denetiminin "şema ER ile uyumlu" sonucu: haiku envanteri ve migration dosyalarındaki 20 `CREATE TABLE` ile çapraz doğrulandı.
+
+**Değiştirilerek kabul edilen**
+
+- Bir alt ajan oturum zaman aşımını "30 dakika" olarak raporladı; `config/app.php` ve README 60 dakika diyor. CLAUDE.md'ye 60 dakika yazıldı (gerekçe: tek doğru kaynak `config/app.php`, `SettingsTest` bunu SRS ile denetliyor).
+- ER denetimi şemada ER'de yazmayan NULL olabilirlik, CHECK kısıtı ve ek indeksler buldu (ör. `reservations.expires_at`, `ix_reservations_overlap`). Bunlar ER ile çelişmediği için şema değiştirilmedi; CLAUDE.md'ye "fiziksel tip, ek indeks ve CHECK diyagramla çelişmediği sürece serbest" kuralı eklendi.
+- İlk CLAUDE.md taslağında `database/schema.sql` ve `database/ornek-veri.sql` var gibi yazılmıştı; dosyalar henüz yok. "bulunmalıdır; yoksa veritabani-uzmani üretir" diye düzeltildi.
+
+**Reddedilen**
+
+- ER denetiminin "`reviews.customer_id` kaldırılsın veya 3NF istisna listesi genişletilsin" önerisi uygulanmadı. Gerekçe: ER diyagramı bağlayıcıdır ve sütun ER'de var; değişiklik ancak ekip/kullanıcı onayıyla ER ile birlikte yapılabilir.
+- Varsayılan veri deposunu şimdi MySQL'e çevirmek bu oturumda yapılmadı. Gerekçe: belgelerde (README, teslim dokümanı) Aşama 2 kuralı olarak reddedilmiş, final işine (GitHub #77) bırakılmış; kullanıcının açık onayı bekleniyor.
+
 ### 07.11.2026 · Kaan Şahin · Claude Code (Claude Opus 5.5)
 
 | Alan | İçerik |
