@@ -16,9 +16,9 @@ $ayarlar = [
     'app_name' => 'EvOtel',
     'timezone' => 'Europe/Istanbul',          // NFR-17: tüm zaman kararları sunucu saatiyle
 
-    // Veri deposu: 'json' (varsayılan; veriler storage/data altındaki JSON dosyalarında)
-    // veya 'mysql' (Aşama 3: PDO + MySQL). Değiştirmek için EVOTEL_STORAGE ortam değişkeni.
-    'storage' => $ortam('EVOTEL_STORAGE', 'json'),
+    // Veri deposu: 'mysql' (varsayılan; final aşaması, PDO + MySQL; önce "composer migrate" gerekir)
+    // veya 'json' (Aşama 2; veriler storage/data altındaki JSON dosyalarında). EVOTEL_STORAGE=json ile seçilir.
+    'storage' => $ortam('EVOTEL_STORAGE', 'mysql'),
     'db' => [
         'host' => $ortam('EVOTEL_DB_HOST', '127.0.0.1'),
         'port' => (int) $ortam('EVOTEL_DB_PORT', '3306'),

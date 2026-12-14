@@ -41,6 +41,34 @@ Reddedilen veya değiştirilen öneriler:
 
 ## Kayıtlar
 
+### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; alt ajanlar Claude Sonnet) · MySQL varsayılan depo (final, #77)
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Uygulamayı MySQL'e bağlamak (ders yürütücüsünün ayarı: kullanıcı `root`, şifre boş) ve ders şartlarındaki "tabloları oluşturan SQL dosyası", "örnek veri dosyası", "indeks kullanımı ve gerekçesi" maddelerini tamamlamak. |
+| İstem özeti | Kullanıcı varsayılanı MySQL yapmayı onayladı. CLAUDE.md'deki Veritabanı, Eşzamanlılık ve ER diyagramı kuralları alt ajanlara bağlam olarak verildi. Bütün denemeler 3310 portundaki geçici MySQL'de yapıldı (3306'ya dokunulmadı). |
+| Çıktı | `config/app.php` (`'storage'` varsayılanı `mysql`); `bin/seed.php` (tablo yoksa "önce composer migrate" mesajı, bağlantı hatası yakalanıyor); `bin/gorev.php` (bağlantı hatası anlaşılır mesajla); `database/schema.sql` (001–004'ün birleşik kopyası + `schema_migrations` kaydı); `database/ornek-veri.sql` (örnek veri, `mysqldump`); `docs/veritabani.md` (bağlantı, 3NF, JOIN'li sorgu, her indeksin gerekçesi, gerçek EXPLAIN çıktıları, eşzamanlılık); `tests/Integration/StorageDownWebTest.php` (MySQL kapalıyken 503 sayfası); `tests/Unit/Support/SettingsTest.php`; `README.md` ve `docs/tasarim.md` Bölüm 13 kurulum anlatımı; `CLAUDE.md` Bölüm 1. |
+| Alt ajan kullanımı | 4 Sonnet ajanı paralel çalıştı, dosya kümeleri ayrıldı: `veritabani-uzmani` (schema.sql + ornek-veri.sql), `veritabani-uzmani` (veritabani.md + EXPLAIN), `gelistirici` (varsayılan depo, betikler, testler), `belge-yazici` (README, tasarim.md). Ardından `test-dogrulayici` (Sonnet) tüm kalite kapılarını çalıştırdı. Kod incelemesini ana oturum yaptı. |
+| Doğrulama | PHPUnit JSON: 256 test, 1915 doğrulama, 7 atlanan (MySQL'e özgü), 0 hata. PHPUnit MySQL (`EVOTEL_TEST_STORAGE=mysql`): 256 test, 1969 doğrulama, 0 hata (50 paralel rezervasyon testi dahil). PHPStan seviye 6 ve PHPCS PSR-12 hatasız. `schema.sql` + `ornek-veri.sql` boş veritabanına hatasız yüklendi, satır sayıları seeder çıktısıyla aynı; ardından `php bin/migrate.php` "uygulanacak migration yok" dedi; `/`, `/ara`, `/ilan/1`, `/giris` 200 döndü. EXPLAIN'lerde `type=ALL` yok. |
+
+**Kabul edilen**
+
+- Varsayılan depoyu `config/app.php`'de `mysql` yapma; JSON'un `EVOTEL_STORAGE=json` ile seçilebilir kalması. Gerekçe: ders final şartı MySQL; depo seçimi tek yerde (`Container::repository()`) olduğu için servis/controller/görünüm değişmedi.
+- Testlerin kendi varsayılanının JSON kalması (`EVOTEL_TEST_STORAGE`). Gerekçe: testler MySQL olmadan da çalışabilmeli; MySQL'de aynı paket `composer test:mysql` ile koşuyor.
+- `Kernel` zaten `StorageUnavailableException` için 503 veriyordu; kod yerine yalnızca test eklenmesi. Gerekçe: davranış doğruydu, eksik olan güvenceydi.
+- `docs/veritabani.md`'deki indeks tablosu ve EXPLAIN çıktıları. Gerekçe: gerçek sorgular repository kodundan alınmış, gerçek sunucuda çalıştırılmış; kullanılmayan iki indeks (`ix_complaints_status`, `ix_audit_entity`) dürüstçe "sorgu yok" diye yazılmış.
+
+**Değiştirilerek kabul edilen**
+
+- `SettingsTest`: ajanın yazdığı test, ortamda `EVOTEL_DB_PORT` tanımlıyken kırılıyordu (3306 beklerken 3310 geldi; test doğrulayıcı ajan buldu). Ana oturum testi bağlantı ortam değişkenlerini geçici olarak kaldırıp geri koyacak biçimde düzeltti ve root/boş şifre/3306/evotel değerlerinin hepsini denetler hâle getirdi.
+- `database/schema.sql`: ajanın dosyası phpMyAdmin'den içe aktarıldıktan sonra `composer migrate` çalıştırılırsa aynı tabloları yeniden kurmaya çalışıp hata verecekti (`schema_migrations` boş kalıyordu). Ana oturum incelemede fark etti; dosyanın sonuna 001–004'ü uygulanmış işaretleyen `schema_migrations` kaydı eklendi ve içe aktarma + migrate denemesiyle doğrulandı.
+- `docs/veritabani.md`: ajanlar paralel çalıştığı için belgede "`ornek-veri.sql` depoda yok" notu kalmıştı; dosya diğer ajanca üretildiği için not düzeltildi.
+
+**Reddedilen**
+
+- Kullanılmayan indeksleri silme ve ilan arama süzgeçlerini SQL'e indirme önerileri (veritabani.md "Öneriler") bu çalışmada uygulanmadı. Gerekçe: şema değişikliği yeni migration ve kullanıcı onayı ister; mevcut davranış testlerle doğru.
+- Migration 003'teki yanlış "BR-22" yorumunu (doğrusu BR-21) dosyada düzeltme önerisi reddedildi. Gerekçe: uygulanmış migration düzenlenmez (CLAUDE.md); düzeltme belgede yapıldı.
+
 ### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; alt ajanlar Claude Sonnet ve Claude Haiku) · CLAUDE.md ve alt ajan tanımları
 
 | Alan | İçerik |

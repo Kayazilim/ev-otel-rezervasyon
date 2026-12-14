@@ -985,7 +985,7 @@ Para alanları `"1080.00"` biçiminde metin (DECIMAL) ve `"1.080,00 TL"` biçimi
 
 ## 13. Aşama 3 Uygulaması (PDO + MySQL)
 
-Aşama 2'de veriler JSON dosyalarında kalır (varsayılan). Aynı Repository arayüzlerinin MySQL uygulaması yazılmıştır ve `EVOTEL_STORAGE=mysql` ile etkinleşir. Servis, controller ve görünümlerde hiçbir değişiklik yoktur; seçim tek yerde yapılır:
+Aşama 2'de veriler JSON dosyalarında tutuldu. Aşama 3'te aynı Repository arayüzlerinin MySQL uygulaması **varsayılan depo** oldu (127.0.0.1:3306, kullanıcı root, parola boş, veritabanı `evotel`); JSON deposu `EVOTEL_STORAGE=json` ile seçilebilir. Yeni dosyalar: `database/schema.sql` (birleşik şema), `database/ornek-veri.sql` (örnek veri), `docs/veritabani.md` (indeks gerekçesi, EXPLAIN, eşzamanlılık). Servis, controller ve görünümlerde hiçbir değişiklik yoktur; seçim tek yerde yapılır:
 
 ```php
 // src/Core/Container.php
@@ -1047,7 +1047,7 @@ GROUP BY r.id, r.unit_id, r.status, r.check_in, r.check_out
 
 | Konu | Karar | Gerekçe |
 | --- | --- | --- |
-| Varsayılan depo | JSON (`EVOTEL_STORAGE` verilmezse) | Aşama 2 kuralı: veriler JSON dosyalarında tutulur. Final teslimde varsayılan MySQL yapılacak (GitHub #77). |
+| Varsayılan depo | MySQL (`EVOTEL_STORAGE` verilmezse); JSON `EVOTEL_STORAGE=json` ile | Aşama 2'de varsayılan JSON'du (ders kuralı: o aşamada veritabanı yok). Final teslimde varsayılan MySQL yapıldı (GitHub #77); JSON, veritabanı kurmadan çalıştırmak için alternatif olarak kaldı. Testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json` olarak kalır. |
 | Kilidin yeri | Birim kilidi `create()` işleminin ilk adımı, idempotency kontrolünden önce | Aynı formun iki gönderimi MySQL'de de sırayla ilerler; ikincisi ilk kaydı bulur ve "zaten oluşturuldu" der (A4). |
 | Yalıtım düzeyi | READ COMMITTED | REPEATABLE READ'de işlem kilitten önce düz bir okuma yaptıysa sonraki okumalar o eski görüntüyü görür ve kilidi bırakan işlemin yazdığı rezervasyonu kaçırabilir. READ COMMITTED'da her okuma son işlenmiş veriyi görür; kilit + taze okuma kuralın doğru çalışmasının şartıdır. Yedek alma ise tek seferlik REPEATABLE READ işlemle tutarlı görüntü alır. |
 | Ekle-veya-güncelle | `INSERT ... ON DUPLICATE KEY UPDATE col = ?` (değer yeniden bağlanır) | MySQL 8'de kullanımdan kalkan `VALUES()` işlevine ve MariaDB'de olmayan satır takma adına gerek kalmaz. |

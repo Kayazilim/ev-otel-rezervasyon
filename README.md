@@ -18,61 +18,75 @@ Tesis sahibi oda veya ev ilanı açar ve fiyat kurallarını tanımlar. Misafir 
 | Aşama | İçerik | Durum |
 | --- | --- | --- |
 | 1. Projelendirme | [SRS](docs/srs.md), [tasarım belgesi](docs/tasarim.md) | Tamamlandı |
-| 2. Veritabanısız geliştirme (vize) | Tüm işlevler; veriler `storage/data` altındaki **JSON dosyalarında** | **Etkin depo** (varsayılan) |
-| 3. Veritabanı (final) | Aynı Repository arayüzlerinin PDO + MySQL uygulaması, SQL migration'lar, seed, JOIN'li rapor, transaction + satır kilidi | Kod hazır ve testli; `EVOTEL_STORAGE=mysql` ile çalışır |
+| 2. Veritabanısız geliştirme (vize) | Tüm işlevler; veriler `storage/data` altındaki **JSON dosyalarında** | Tamamlandı; `EVOTEL_STORAGE=json` ile hâlâ seçilebilir |
+| 3. Veritabanı (final) | Aynı Repository arayüzlerinin PDO + MySQL uygulaması, birleşik şema (`database/schema.sql`), örnek veri (`database/ornek-veri.sql`), JOIN'li rapor, transaction + satır kilidi, indeks gerekçesi ([veritabani.md](docs/veritabani.md)) | **Etkin depo** (varsayılan: MySQL) |
 
 GitHub'da her SRS gereksinimi bir issue'dur; aşamalar milestone olarak, iş akışı Projects panosunda (Yapılacak / Yapılıyor / Bitti) izlenir: [milestone'lar](https://github.com/Kayazilim/ev-otel-rezervasyon/milestones) · [issue'lar](https://github.com/Kayazilim/ev-otel-rezervasyon/issues) · [Projects panosu](https://github.com/users/Kayazilim/projects/1). Pano private'tır; ekip üyeleri erişimi depo sahibinden ister.
 
-## Kurulum (JSON deposu, varsayılan)
+## Kurulum (MySQL, varsayılan)
 
-Gerekenler: PHP 8.2 veya üzeri (`fileinfo`, `mbstring`, `json` eklentileri), Composer ve Git. Veritabanı gerekmez. Komutlar Windows (PowerShell veya Git Bash), macOS ve Linux'ta aynıdır.
+Gerekenler: PHP 8.2 veya üzeri (`fileinfo`, `mbstring`, `json`, `pdo_mysql` eklentileri), Composer, Git ve MySQL 8 (WAMP'taki MySQL olur). Varsayılan bağlantı: `127.0.0.1:3306`, kullanıcı `root`, parola boş, veritabanı `evotel`. Komutlar Windows (PowerShell veya Git Bash), macOS ve Linux'ta aynıdır.
 
-1. Depoyu indirin ve klasörüne girin:
+1. WAMP'ta MySQL'i başlatın (WAMP simgesi yeşil olmalı).
+
+2. Depoyu indirin ve klasörüne girin:
 
 ```bash
 git clone https://github.com/Kayazilim/ev-otel-rezervasyon.git
 cd ev-otel-rezervasyon
 ```
 
-2. Bağımlılıkları kurun (yalnızca test ve kod kalitesi araçları; uygulama çalışırken framework kullanılmaz):
+3. Bağımlılıkları kurun (yalnızca test ve kod kalitesi araçları; uygulama çalışırken framework kullanılmaz):
 
 ```bash
 composer install
 ```
 
-3. Örnek veriyi yükleyin (`storage/data` altındaki JSON dosyaları bugünün tarihine göre üretilir):
+4. Veritabanını kurun ve örnek veriyi yükleyin. Ya komutla:
 
 ```bash
-composer seed
+composer migrate:fresh
 ```
 
-4. Uygulamayı başlatın:
+ya da phpMyAdmin'de `evotel` adlı veritabanını (`utf8mb4`) oluşturup önce `database/schema.sql`, sonra `database/ornek-veri.sql` dosyasını İçe Aktar sekmesinden yükleyin.
+
+5. Uygulamayı başlatın:
 
 ```bash
 composer serve
 ```
 
-5. Tarayıcıda `http://localhost:8000` adresini açın ve aşağıdaki demo hesaplarından biriyle giriş yapın. Testleri çalıştırmak için: `composer test` (veya doğrudan `vendor/bin/phpunit`).
+6. Tarayıcıda `http://localhost:8000` adresini açın ve aşağıdaki demo hesaplarından biriyle giriş yapın. Testleri çalıştırmak için: `composer test` (veya doğrudan `vendor/bin/phpunit`).
 
-`composer seed` örnek veriyi bugünün tarihine göre yeniden üretir; veri klasörü boşsa ilk istekte de otomatik yüklenir. Sunumdan önce `composer seed` çalıştırmanız önerilir.
+MySQL çalışmıyorsa veya tablolar kurulmamışsa sayfada "Veri deposuna ulaşılamıyor" ve yapılacak işlem yazar. Bağlantı ayarları ortam değişkenleriyle değiştirilebilir (varsayılanlar parantez içinde): `EVOTEL_DB_HOST` (127.0.0.1), `EVOTEL_DB_PORT` (3306), `EVOTEL_DB_NAME` (evotel), `EVOTEL_DB_USER` (root), `EVOTEL_DB_PASSWORD` (boş). Şema ve indeks gerekçeleri: [docs/veritabani.md](docs/veritabani.md).
+
+## Kurulum (JSON deposu, alternatif)
+
+Veritabanı gerekmez; MySQL ve `pdo_mysql` olmadan da çalışır. Aşama 2'deki (vize) depodur ve `EVOTEL_STORAGE=json` ile seçilir. Depoyu indirip `composer install` çalıştırdıktan sonra (MySQL'i başlatmak ve `migrate:fresh` gerekmez):
+
+1. Örnek veriyi yükleyin (`storage/data` altındaki JSON dosyaları bugünün tarihine göre üretilir):
+
+```bash
+EVOTEL_STORAGE=json composer seed
+```
+
+2. Uygulamayı başlatın:
+
+```bash
+EVOTEL_STORAGE=json composer serve
+```
+
+PowerShell'de: `$env:EVOTEL_STORAGE='json'; composer serve`. WAMP/Apache'de değişken sanal konak yapılandırmasında `SetEnv EVOTEL_STORAGE json` ile verilebilir. `http://localhost:8000` adresini açıp aşağıdaki demo hesaplarıyla giriş yapabilirsiniz.
+
+JSON deposunda `composer seed` örnek veriyi bugünün tarihine göre yeniden üretir; veri klasörü boşsa ilk istekte de otomatik yüklenir. Sunumdan önce `composer seed` çalıştırmanız önerilir.
 
 **WAMP ile:** Proje `C:\wamp64\www\` altındaysa Apache'de `rewrite_module` açıkken `http://localhost/<klasör-adı>/` adresi kullanılabilir. Kökteki `.htaccess` yalnızca `public/` klasörünü web'e açar; `storage/`, `src/`, `config/`, `database/` ve `vendor/` klasörlerine doğrudan erişilemez.
 
-### MySQL ile çalıştırma (Aşama 3, isteğe bağlı)
+### Veritabanı komutları
 
-Gerekenler: MySQL 8 (WAMP'taki MySQL olur) ve `pdo_mysql` eklentisi. Bağlantı ayarları ortam değişkenleriyle verilir (varsayılanlar parantez içinde): `EVOTEL_DB_HOST` (127.0.0.1), `EVOTEL_DB_PORT` (3306), `EVOTEL_DB_NAME` (evotel), `EVOTEL_DB_USER` (root), `EVOTEL_DB_PASSWORD` (boş).
+`composer migrate` (`php bin/migrate.php`) veritabanını yoksa oluşturur ve `database/migrations/*.sql` dosyalarını sırayla bir kez uygular; `composer migrate:fresh` tabloları silip yeniden kurar ve örnek veriyi yükler. phpMyAdmin yolu için `database/schema.sql` (birleşik şema) ve `database/ornek-veri.sql` (örnek veri) kullanılır.
 
-```bash
-php bin/migrate.php --fresh --seed
-```
-
-```bash
-EVOTEL_STORAGE=mysql composer serve
-```
-
-PowerShell'de: `$env:EVOTEL_STORAGE='mysql'; composer serve`. WAMP/Apache'de değişken sanal konak yapılandırmasında `SetEnv EVOTEL_STORAGE mysql` ile verilebilir. `bin/migrate.php` veritabanını yoksa oluşturur ve `database/migrations/*.sql` dosyalarını sırayla bir kez uygular. MySQL çalışmıyorsa veya tablolar kurulmamışsa sayfada "Veri deposuna ulaşılamıyor" ve yapılacak işlem yazar.
-
-JSON'daki veriyi MySQL'e taşımak için: `php bin/yedek.php` (JSON) ardından `EVOTEL_STORAGE=mysql php bin/yedek.php --geri-yukle=<dosya> --evet` ([yedekleme.md](docs/yedekleme.md)).
+JSON'daki veriyi MySQL'e taşımak için: `EVOTEL_STORAGE=json php bin/yedek.php` ardından `php bin/yedek.php --geri-yukle=<dosya> --evet` ([yedekleme.md](docs/yedekleme.md)).
 
 ### Demo hesapları
 
@@ -150,7 +164,7 @@ composer test
 
 | Komut | Ne yapar |
 | --- | --- |
-| `composer test` | Tüm PHPUnit testleri, JSON deposunda (254 test; 50 paralel süreçli eşzamanlılık testleri dahil) |
+| `composer test` | Tüm PHPUnit testleri, JSON deposunda (254 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
 | `composer test:mysql` | Aynı testler MySQL'de (`evotel_test` veritabanı; `EVOTEL_TEST_DB_HOST/PORT/USER/PASSWORD`). Testler her seferinde tabloları boşalttığı için adı `_test` ile bitmeyen veritabanında çalışmaz. |
 | `composer test:hizli` | Eşzamanlılık testleri hariç |
 | `composer kapsam` | Satır kapsamı (Xdebug gerekir; HTML rapor `coverage/`) |
@@ -197,7 +211,7 @@ Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group F
 | **Mimari:** router, controller, servis, repository, görünüm | `config/routes.php` + `src/Router.php`, `src/Controller`, `src/Service`, `src/Repository`, `views/`; katman kuralları `tests/Unit/ArchitectureTest.php` ile denetlenir |
 | **Framework yok** | Çalışma zamanı bağımlılığı yalnızca PHP ve eklentileri (`ArchitectureTest::testNoFrameworkIsUsed`) |
 | **Tasarım:** en az 2 desen + gerekçe | Repository, Strategy (fiyat ve iade), State (rezervasyon durumu) — [tasarim.md 5](docs/tasarim.md) |
-| **Veri erişimi:** Repository arayüzü; Aşama 2 JSON, Aşama 3 PDO + MySQL | `src/Repository/*Interface.php`, `src/Repository/Json/`, `src/Repository/MySql/`; seçim tek yerde `Container::repository()` |
+| **Veri erişimi:** Repository arayüzü; varsayılan PDO + MySQL, alternatif JSON (`EVOTEL_STORAGE=json`) | `src/Repository/*Interface.php`, `src/Repository/Json/`, `src/Repository/MySql/`; seçim tek yerde `Container::repository()` |
 | **Veritabanı:** 3NF, SQL migration, seed, JOIN'li rapor | `database/migrations/001–004.sql`, `bin/migrate.php --seed`, `MySqlReservationRepository::reportRows()` ve `database/sorgular/doluluk-gelir-raporu.sql` |
 | **Eşzamanlılık:** transaction ve satır kilidi | MySQL: `BEGIN … SELECT … FOR UPDATE … COMMIT`, kilit bekleme 5 sn, 2 yeniden deneme; JSON: dosya kilidi; koşullu güncelleme + `UNIQUE(birim, gece)`; 50 süreçli testler |
 | **Güvenlik:** hazırlıklı ifadeler, `password_hash`, XSS kaçışı, CSRF, `session_regenerate_id`, her işlemde yetki | `MySqlDatabase` (`ATTR_EMULATE_PREPARES=false`), `AuthService`, `e()`, `Kernel` (CSRF), `Auth::login` ve parola değişiminde oturum kimliği yenileme, rota yetkisi + servislerde sahiplik denetimi |
@@ -230,7 +244,7 @@ config/      app.php (süre, limit, oran, depo ve e-posta ayarları), routes.php
              yerel.ornek.php (yerel.php örneği: SMTP gibi git'e girmeyen ayarlar)
 src/         Core, Controller, Service, Repository (Json, MySql), Model, Support, Exception, Seed
 views/       Bootstrap görünümleri (her çıktı e() ile kaçışlanır)
-database/    migrations/ (MySQL şeması, 3NF), sorgular/ (JOIN'li rapor sorgusu)
+database/    schema.sql (birleşik şema), ornek-veri.sql (örnek veri), migrations/ (MySQL şeması, 3NF), sorgular/ (JOIN'li rapor sorgusu)
 bin/         seed.php, gorev.php, migrate.php, yedek.php, izlenebilirlik.php, kural-boz.php, eposta-dene.php
 storage/     data (JSON tablolar), uploads, logs, mail (simüle e-posta), backups – web'den erişilemez
 tests/       Unit, Integration, Concurrency, Support/InMemory (bellekteki sahte depolar) (+ bin/rezervasyon-isci.php paralel süreç, bin/sahte-smtp.php)
@@ -245,5 +259,6 @@ docs/        srs.md, tasarim.md, izlenebilirlik.md, kural-bozma-deneyi.md, surec
 - [Kural bozma deneyi](docs/kural-bozma-deneyi.md)
 - [Süreç raporu](docs/surec-raporu.md)
 - [Hata kayıtları: bulunan hatalar ve düzeltmeleri](docs/hata-kayitlari.md)
+- [Veritabanı: indeks gerekçesi, EXPLAIN, eşzamanlılık](docs/veritabani.md)
 - [Yedekleme ve geri yükleme](docs/yedekleme.md)
 - [Yapay zekâ kullanım günlüğü](docs/ai-gunlugu.md)

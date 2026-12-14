@@ -53,16 +53,40 @@ final class SettingsTest extends TestCase
         }
     }
 
-    public function testDataStaysInJsonUnlessMySqlIsChosenExplicitly(): void
+    public function testDataIsInMySqlByDefaultAndJsonIsSelectableExplicitly(): void
     {
-        // Aşama 2 kuralı: veriler varsayılan olarak storage/data altındaki JSON dosyalarındadır.
+        // Final aşaması kuralı: uygulamanın varsayılan veri deposu MySQL'dir; JSON EVOTEL_STORAGE=json ile seçilir.
         if (getenv('EVOTEL_STORAGE') !== false && getenv('EVOTEL_STORAGE') !== '') {
             self::markTestSkipped('EVOTEL_STORAGE ortam değişkeni tanımlı.');
         }
         $settings = Settings::fromArray(self::config());
-        self::assertSame('json', $settings->storage);
-        self::assertFalse($settings->usesMySql());
-        self::assertStringEndsWith('storage/data', str_replace('\\', '/', $settings->dataDir));
+        self::assertSame('mysql', $settings->storage);
+        self::assertTrue($settings->usesMySql());
+        // Ders ayarı: root, boş şifre, 3306, evotel. Ortamdan verilen bağlantı değerleri geçici olarak kaldırılır.
+        $saklanan = [];
+        foreach (['EVOTEL_DB_HOST', 'EVOTEL_DB_PORT', 'EVOTEL_DB_NAME', 'EVOTEL_DB_USER', 'EVOTEL_DB_PASSWORD'] as $ad) {
+            $saklanan[$ad] = getenv($ad);
+            putenv($ad);
+        }
+        try {
+            $varsayilan = Settings::fromArray(self::config());
+            self::assertSame(
+                ['127.0.0.1', 3306, 'evotel', 'root', ''],
+                [$varsayilan->dbHost, $varsayilan->dbPort, $varsayilan->dbName, $varsayilan->dbUser, $varsayilan->dbPassword],
+            );
+        } finally {
+            foreach ($saklanan as $ad => $deger) {
+                putenv($deger === false ? $ad : $ad . '=' . $deger);
+            }
+        }
+        self::assertStringEndsWith('storage/data', str_replace('\\', '/', $settings->dataDir), 'JSON klasörü yedek olarak durur');
+
+        putenv('EVOTEL_STORAGE=json');
+        try {
+            self::assertSame('json', Settings::fromArray(self::config())->storage);
+        } finally {
+            putenv('EVOTEL_STORAGE');
+        }
         self::assertSame('json', Settings::fromArray(['storage' => 'bilinmeyen'])->storage, 'Geçersiz değer JSON\'a düşer');
     }
 

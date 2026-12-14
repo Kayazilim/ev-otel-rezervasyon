@@ -13,8 +13,20 @@ $config = require dirname(__DIR__) . '/config/app.php';
 $container = App\Core\Container::fromConfig($config);
 
 $force = in_array('--force', $argv, true);
-if (!$force && !$container->needsDemoData()) {
-    fwrite(STDERR, "Veri zaten var. Silip yeniden yüklemek için: php bin/seed.php --force\n");
+try {
+    if ($container->settings->usesMySql()) {
+        $db = $container->mysqlDatabase();
+        if (!$db->hasTable('users')) {
+            fwrite(STDERR, "MySQL tabloları bulunamadı. Önce şemayı kurun: composer migrate (php bin/migrate.php)\n");
+            exit(1);
+        }
+    }
+    if (!$force && !$container->needsDemoData()) {
+        fwrite(STDERR, "Veri zaten var. Silip yeniden yüklemek için: php bin/seed.php --force\n");
+        exit(1);
+    }
+} catch (App\Exception\StorageUnavailableException $e) {
+    fwrite(STDERR, 'Veri deposuna ulaşılamadı: ' . $e->getMessage() . "\n");
     exit(1);
 }
 
