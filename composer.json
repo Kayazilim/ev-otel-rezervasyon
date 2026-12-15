@@ -15,7 +15,7 @@
         "squizlabs/php_codesniffer": "^3.10"
     },
     "suggest": {
-        "ext-pdo_mysql": "Aşama 3 MySQL deposu için (EVOTEL_STORAGE=mysql)",
+        "ext-pdo_mysql": "Varsayılan MySQL deposu için (JSON için EVOTEL_STORAGE=json)",
         "ext-openssl": "Gerçek e-posta (SMTP, TLS) için (config/yerel.php: mail_driver = smtp)"
     },
     "autoload": {
@@ -62,6 +62,12 @@
             "@putenv XDEBUG_MODE=coverage",
             "phpunit --log-junit storage/logs/test-sonuc.xml --coverage-clover storage/logs/kapsam.xml",
             "php bin/izlenebilirlik.php --sonuc=storage/logs/test-sonuc.xml --kapsam=storage/logs/kapsam.xml"
+        ],
+        "test:mysql:izlenebilirlik": [
+            "Composer\\Config::disableProcessTimeout",
+            "@putenv EVOTEL_TEST_STORAGE=mysql",
+            "phpunit --log-junit storage/logs/test-sonuc-mysql.xml",
+            "php bin/izlenebilirlik-mysql.php --sonuc=storage/logs/test-sonuc-mysql.xml"
         ],
         "analiz": "phpstan analyse --memory-limit=1G",
         "stil": "phpcs",

@@ -10,7 +10,7 @@ declare(strict_types=1);
  *   php bin/migrate.php --seed     -> kurulumdan sonra örnek veriyi yükler
  *
  * Bağlantı ayarları EVOTEL_DB_HOST / EVOTEL_DB_PORT / EVOTEL_DB_NAME / EVOTEL_DB_USER / EVOTEL_DB_PASSWORD
- * ortam değişkenlerinden okunur (config/app.php). Uygulamanın MySQL kullanması için EVOTEL_STORAGE=mysql.
+ * ortam değişkenlerinden okunur (config/app.php). MySQL varsayılan depodur (JSON için EVOTEL_STORAGE=json).
  */
 
 require dirname(__DIR__) . '/vendor/autoload.php';

@@ -82,6 +82,7 @@ final class WebTest extends AppTestCase
         self::assertStringContainsString('Öne çıkan konaklamalar', $response->body);
         self::assertStringContainsString('/assets/bootstrap.min.css', $response->body);
         self::assertStringContainsString('/assets/bootstrap.bundle.min.js', $response->body);
+        self::assertStringContainsString('<link rel="icon" href="data:,">', $response->body);
         self::assertStringNotContainsString('https://cdn.jsdelivr.net', $response->body);
         self::assertStringNotContainsString('https://fonts.googleapis.com', $response->body);
         self::assertFileExists(dirname(__DIR__, 2) . '/public/assets/bootstrap.min.css');
@@ -266,6 +267,18 @@ final class WebTest extends AppTestCase
         self::assertStringNotContainsString('<html', $response->body, 'Parça tam sayfa değildir');
         self::assertStringContainsString('⟳ 10:00:00', $response->body, 'Saat ClockInterface üzerinden gelir');
         self::assertStringContainsString('bugun" role="gridcell" title="01.11.2026', $response->body);
+
+        // Takvim kısmi yenileme adresleri JS içinde &amp; ile çift kaçışlanmaz
+        $detailPage = $this->get('/ilan/1', ['birim' => '1', 'ay' => '2026-12']);
+        self::assertSame(200, $detailPage->status);
+        self::assertStringContainsString('"/parca/takvim?birim=1&ay=2026-12"', $detailPage->body);
+        self::assertStringNotContainsString('/parca/takvim?birim=1&amp;ay=', $detailPage->body);
+
+        $this->loginAs('ayse@evotel.test');
+        $hostCalPage = $this->get('/panel/takvim', ['ilan' => '1', 'birim' => '1', 'ay' => '2026-12']);
+        self::assertSame(200, $hostCalPage->status);
+        self::assertStringContainsString('"/parca/takvim?birim=1&ay=2026-12&fiyat=1"', $hostCalPage->body);
+        self::assertStringNotContainsString('&amp;fiyat=1', $hostCalPage->body);
     }
 
     #[Group('FR-06')]

@@ -32,6 +32,7 @@ $nav = function (string $path, string $label) use ($view, $currentPath, $menuPat
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title ?? 'EvOtel') ?> · <?= e($appName ?? 'EvOtel') ?></title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="<?= e($view->url('/assets/bootstrap.min.css')) ?>">
     <link rel="stylesheet" href="<?= e($view->url('/assets/app.css')) ?>">
     <script>

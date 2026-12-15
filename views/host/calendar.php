@@ -52,7 +52,7 @@ $first = new DateTimeImmutable($month . '-01');
                             <script>
                             async function panelTakvimYenile() {
                                 const kutu = document.getElementById('panel-takvim');
-                                const yanit = await bolumIstegi('<?= e($view->url('/parca/takvim', ['birim' => $unitId, 'ay' => $month, 'fiyat' => '1'])) ?>', kutu);
+                                const yanit = await bolumIstegi(<?= json_encode($view->url('/parca/takvim', ['birim' => $unitId, 'ay' => $month, 'fiyat' => '1']), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>, kutu);
                                 if (yanit !== null) {
                                     kutu.innerHTML = await yanit.text();
                                 }

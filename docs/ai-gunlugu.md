@@ -41,6 +41,88 @@ Reddedilen veya değiştirilen öneriler:
 
 ## Kayıtlar
 
+### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; alt ajanlar Claude Sonnet) · MySQL testleri, MySQL izlenebilirlik dosyası ve WAMP denemesi
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Ders veritabanı şartlarının (MySQL bağlantısı, 3NF/ER, SQL dosyası, örnek veri, JOIN, indeks, koşullu UPDATE, transaction + satır kilidi) her birinin MySQL'de otomatik testle kanıtlanması; bunun izlenebilirlik dosyasıyla gösterilmesi; WAMP'ın kendi MySQL'inde (root, boş şifre, 3306) denenmesi. |
+| İstem özeti | Ders şartları VT-01…VT-08 olarak kodlandı ve alt ajanlara verildi; testlerin JSON kipinde atlanıp MySQL'de koşması, şemaya ve `src/`'ye dokunulmaması, ER diyagramının bağlayıcı olması istendi. |
+| Çıktı | `tests/Integration/MySql/MySqlSchemaErTest.php` (19 test: ER diyagramı tasarim.md'den okunup information_schema ile tablo/sütun/tip/NULL/PK/FK/UK/ENUM karşılaştırması; InnoDB/utf8mb4; FK/UNIQUE/CHECK reddi; `schema.sql` + `ornek-veri.sql` ayrı veritabanına içe aktarma), `MySqlQueryIndexTest.php` (10 test: depo sorgularının EXPLAIN'de beklenen indeksi kullanması, her migration indeksinin veritabani.md'de gerekçesiyle geçmesi, JOIN'li rapor sorgusunun elle hesaplanan doluluk/net gelirle ve `reportRows`/`ReportService` ile aynı sonucu vermesi), `MySqlConcurrencyTest.php` (9 test: iki bağlantıyla koşullu UPDATE yarışı, onay–iptal yarışı, UNIQUE ihlalinde ROLLBACK, aynı/farklı birim kilidi, kilit altında lazy expiry, READ COMMITTED + 5 sn), `tests/Support/RecordingMySqlDatabase.php`, `MySqlStorageTest` testlerine VT kodları, `bin/izlenebilirlik-mysql.php` + `composer test:mysql:izlenebilirlik`, `docs/izlenebilirlik-mysql.md`; README, CLAUDE.md, veritabani.md güncellemeleri. |
+| Alt ajan kullanımı | 4 Sonnet ajanı paralel çalıştı (ER/şema, sorgu/indeks, eşzamanlılık: `veritabani-uzmani`; izlenebilirlik üreticisi: `gelistirici`). Çakışmasınlar diye her ajan 3310'daki geçici sunucuda ayrı bir `_test` veritabanı kullandı. Kod incelemesi, tam koşular ve WAMP denemesi ana oturumda. |
+| Doğrulama | Geçici MySQL (3310): 294 test, 2451 doğrulama, 0 hata. **WAMP MySQL 8.4.7 (3306, root, boş şifre)**: `composer migrate:fresh` şemayı ve örnek veriyi kurdu; `composer test:mysql:izlenebilirlik` 294 test / 2451 doğrulama, 0 hata; uygulama ortam değişkeni olmadan WAMP'a bağlanıp `/`, `/ara`, `/ilan/1`, `/giris` sayfalarını 200 ile, `/api/musaitlik` ucunu JSON ile yanıtladı. JSON: 294 test, 45 atlanan (yalnızca MySQL'de koşanlar). PHPStan seviye 6 ve PHPCS hatasız. İzlenebilirlik: 8/8 VT kodunun testi var, 242 test metodunun hepsi MySQL'de geçti. |
+
+**Kabul edilen**
+
+- ER uyum testinin diyagramı `docs/tasarim.md`'den okuması. Gerekçe: diyagram bağlayıcı; ER ile şema ayrışırsa test kırılır, elle tutulan ikinci bir liste gerekmez.
+- EXPLAIN testlerinin 300 rezervasyonluk veri kurup `ANALYZE TABLE` çalıştırması. Gerekçe: birkaç satırlık tabloda optimizer tam taramayı seçebilir; sonuç kararlı olmalı.
+- Yarış testlerinin iki ayrı PDO bağlantısı ve sıralı COMMIT ile kurulması. Gerekçe: tek PHP sürecinde gerçek paralellik yok; 50 süreçli yarış zaten `ParallelReservationTest`'te; bu testler belirli bir sırayı kesin olarak sınar.
+
+**Değiştirilerek kabul edilen**
+
+- ER testi ilk hâlinde `capacity`/`guest_count` (TINYINT) ve TEXT sütunları ER'deki `int`/`string` ile uyumsuz saydı. Ajan, ER'deki genel tiplerin fiziksel tipleri kapsadığını kabul edecek şekilde eşlemeyi genişletti; CLAUDE.md'deki "fiziksel tip serbest" kuralıyla uyumlu olduğu için kabul edildi.
+- İzlenebilirlik dosyası "Toplam test 242" yazıyordu, PHPUnit 294 sayıyordu (veri sağlayıcılı durumlar). Ana oturum etiketi "Test metodu (… veri sağlayıcılı durumlar tek metotta birleşir)" yaptı.
+- `docs/veritabani.md` 5.3'teki EXPLAIN örneği ENUM'da olmayan `status = 'yayinda'` değerini kullanıyordu (sorgu-indeks ajanı fark etti). WAMP'ta `aktif` ile yeniden çalıştırılıp çıktı güncellendi.
+- `composer.json`'da ajanın bozduğu `"analiz":` biçimi düzeltildi.
+
+**Reddedilen**
+
+- FK için MySQL'in kendiliğinden açtığı 6 indeksin (`fk_audit_actor` vb.) migration'a ayrı `KEY` olarak yazılması önerisi uygulanmadı. Gerekçe: şema değişikliği; davranış doğru, test bu indeksleri adlarıyla tanıyor.
+- Servisi yönetici izniyle başlatma (`sc start wampmysqld64`) erişim engeline takıldı; yönetici yetkisi alınmaya çalışılmadı, WAMP'ı kullanıcı kendisi başlattı.
+
+### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; alt ajanlar Claude Sonnet) · MySQL varsayılan depo (final, #77)
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Uygulamayı MySQL'e bağlamak (ders yürütücüsünün ayarı: kullanıcı `root`, şifre boş) ve ders şartlarındaki "tabloları oluşturan SQL dosyası", "örnek veri dosyası", "indeks kullanımı ve gerekçesi" maddelerini tamamlamak. |
+| İstem özeti | Kullanıcı varsayılanı MySQL yapmayı onayladı. CLAUDE.md'deki Veritabanı, Eşzamanlılık ve ER diyagramı kuralları alt ajanlara bağlam olarak verildi. Bütün denemeler 3310 portundaki geçici MySQL'de yapıldı (3306'ya dokunulmadı). |
+| Çıktı | `config/app.php` (`'storage'` varsayılanı `mysql`); `bin/seed.php` (tablo yoksa "önce composer migrate" mesajı, bağlantı hatası yakalanıyor); `bin/gorev.php` (bağlantı hatası anlaşılır mesajla); `database/schema.sql` (001–004'ün birleşik kopyası + `schema_migrations` kaydı); `database/ornek-veri.sql` (örnek veri, `mysqldump`); `docs/veritabani.md` (bağlantı, 3NF, JOIN'li sorgu, her indeksin gerekçesi, gerçek EXPLAIN çıktıları, eşzamanlılık); `tests/Integration/StorageDownWebTest.php` (MySQL kapalıyken 503 sayfası); `tests/Unit/Support/SettingsTest.php`; `README.md` ve `docs/tasarim.md` Bölüm 13 kurulum anlatımı; `CLAUDE.md` Bölüm 1. |
+| Alt ajan kullanımı | 4 Sonnet ajanı paralel çalıştı, dosya kümeleri ayrıldı: `veritabani-uzmani` (schema.sql + ornek-veri.sql), `veritabani-uzmani` (veritabani.md + EXPLAIN), `gelistirici` (varsayılan depo, betikler, testler), `belge-yazici` (README, tasarim.md). Ardından `test-dogrulayici` (Sonnet) tüm kalite kapılarını çalıştırdı. Kod incelemesini ana oturum yaptı. |
+| Doğrulama | PHPUnit JSON: 256 test, 1915 doğrulama, 7 atlanan (MySQL'e özgü), 0 hata. PHPUnit MySQL (`EVOTEL_TEST_STORAGE=mysql`): 256 test, 1969 doğrulama, 0 hata (50 paralel rezervasyon testi dahil). PHPStan seviye 6 ve PHPCS PSR-12 hatasız. `schema.sql` + `ornek-veri.sql` boş veritabanına hatasız yüklendi, satır sayıları seeder çıktısıyla aynı; ardından `php bin/migrate.php` "uygulanacak migration yok" dedi; `/`, `/ara`, `/ilan/1`, `/giris` 200 döndü. EXPLAIN'lerde `type=ALL` yok. |
+
+**Kabul edilen**
+
+- Varsayılan depoyu `config/app.php`'de `mysql` yapma; JSON'un `EVOTEL_STORAGE=json` ile seçilebilir kalması. Gerekçe: ders final şartı MySQL; depo seçimi tek yerde (`Container::repository()`) olduğu için servis/controller/görünüm değişmedi.
+- Testlerin kendi varsayılanının JSON kalması (`EVOTEL_TEST_STORAGE`). Gerekçe: testler MySQL olmadan da çalışabilmeli; MySQL'de aynı paket `composer test:mysql` ile koşuyor.
+- `Kernel` zaten `StorageUnavailableException` için 503 veriyordu; kod yerine yalnızca test eklenmesi. Gerekçe: davranış doğruydu, eksik olan güvenceydi.
+- `docs/veritabani.md`'deki indeks tablosu ve EXPLAIN çıktıları. Gerekçe: gerçek sorgular repository kodundan alınmış, gerçek sunucuda çalıştırılmış; kullanılmayan iki indeks (`ix_complaints_status`, `ix_audit_entity`) dürüstçe "sorgu yok" diye yazılmış.
+
+**Değiştirilerek kabul edilen**
+
+- `SettingsTest`: ajanın yazdığı test, ortamda `EVOTEL_DB_PORT` tanımlıyken kırılıyordu (3306 beklerken 3310 geldi; test doğrulayıcı ajan buldu). Ana oturum testi bağlantı ortam değişkenlerini geçici olarak kaldırıp geri koyacak biçimde düzeltti ve root/boş şifre/3306/evotel değerlerinin hepsini denetler hâle getirdi.
+- `database/schema.sql`: ajanın dosyası phpMyAdmin'den içe aktarıldıktan sonra `composer migrate` çalıştırılırsa aynı tabloları yeniden kurmaya çalışıp hata verecekti (`schema_migrations` boş kalıyordu). Ana oturum incelemede fark etti; dosyanın sonuna 001–004'ü uygulanmış işaretleyen `schema_migrations` kaydı eklendi ve içe aktarma + migrate denemesiyle doğrulandı.
+- `docs/veritabani.md`: ajanlar paralel çalıştığı için belgede "`ornek-veri.sql` depoda yok" notu kalmıştı; dosya diğer ajanca üretildiği için not düzeltildi.
+
+**Reddedilen**
+
+- Kullanılmayan indeksleri silme ve ilan arama süzgeçlerini SQL'e indirme önerileri (veritabani.md "Öneriler") bu çalışmada uygulanmadı. Gerekçe: şema değişikliği yeni migration ve kullanıcı onayı ister; mevcut davranış testlerle doğru.
+- Migration 003'teki yanlış "BR-22" yorumunu (doğrusu BR-21) dosyada düzeltme önerisi reddedildi. Gerekçe: uygulanmış migration düzenlenmez (CLAUDE.md); düzeltme belgede yapıldı.
+
+### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; alt ajanlar Claude Sonnet ve Claude Haiku) · CLAUDE.md ve alt ajan tanımları
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Yapay zekânın bu depoda uyacağı kuralları tek dosyada (`CLAUDE.md`) toplamak; işi bölmek için alt ajan tanımlarını hazırlamak; MySQL bağlantısına (kullanıcı `root`, şifre boş) hazırlık. |
+| İstem özeti | Ders belgesinin "Veritabanı" (MySQL, 3NF, tabloları oluşturan SQL ve örnek veri dosyası, en az bir JOIN'li sorgu, indeks kullanımı ve gerekçesi) ve "Eşzamanlılık" (koşullu UPDATE + etkilenen satır kontrolü, transaction ve satır kilidi) maddelerinin CLAUDE.md'nin başında olması; `docs/tasarim.md` Bölüm 3'teki ER diyagramına kesinlikle bağlı kalınması; depodaki tüm belgelerin okunup kurallarının CLAUDE.md'ye alınması istendi. Rutin işler Sonnet, en basit işler Haiku alt ajanlarına; kod incelemesi ana oturumda. |
+| Çıktı | `CLAUDE.md` (11 bölüm: 1 Veritabanı, 2 Eşzamanlılık, 3 ER diyagramı birebir, 4 Mimari, 5 Çekirdek iş kuralları, 6 Güvenlik ve arayüz, 7 Test, 8 Belgeler, 9 Güvenli çalışma, 10 Komutlar, 11 Alt ajanlar); `.claude/agents/` altında `gelistirici`, `veritabani-uzmani`, `test-dogrulayici`, `belge-yazici` (Sonnet) ve `basit-isci` (Haiku). |
+| Alt ajan kullanımı | 8 Sonnet ajanı belgeleri paralel okudu (SRS üç parça, tasarim.md iki parça, teslim/süreç/yedekleme, test/hata belgeleri, README + yapay zekâ günlüğü) ve ~430 kural çıkardı. 1 Sonnet ajanı MySQL şemasını ER diyagramıyla karşılaştırdı. 1 Haiku ajanı yalnızca tablo envanterini listeledi. Ana oturum kuralları süzüp CLAUDE.md'yi yazdı. |
+| Doğrulama | ER bölümü `docs/tasarim.md` satır 232–452 ile `diff` karşılaştırmasında birebir aynı. ER denetimi: 20 tablonun 20'si migration'larda (001–004) ve `JsonSchema.php`'de var; sütun adları, PK/UK/FK ve ENUM değerleri ER ile uyumlu, fazladan veya eksik tablo yok. Kod değişmediği için testler yeniden çalıştırılmadı. |
+
+**Kabul edilen**
+
+- Alt ajanların belgelerden çıkardığı kurallar (katman kuralları, yarı açık aralık, bekletme süreleri, fiyat/iade sayıları, güvenlik kuralları): her biri kaynağıyla (dosya:satır) geldi; ana oturum SRS ve tasarim.md ile karşılaştırıp aldı.
+- ER denetiminin "şema ER ile uyumlu" sonucu: haiku envanteri ve migration dosyalarındaki 20 `CREATE TABLE` ile çapraz doğrulandı.
+
+**Değiştirilerek kabul edilen**
+
+- Bir alt ajan oturum zaman aşımını "30 dakika" olarak raporladı; `config/app.php` ve README 60 dakika diyor. CLAUDE.md'ye 60 dakika yazıldı (gerekçe: tek doğru kaynak `config/app.php`, `SettingsTest` bunu SRS ile denetliyor).
+- ER denetimi şemada ER'de yazmayan NULL olabilirlik, CHECK kısıtı ve ek indeksler buldu (ör. `reservations.expires_at`, `ix_reservations_overlap`). Bunlar ER ile çelişmediği için şema değiştirilmedi; CLAUDE.md'ye "fiziksel tip, ek indeks ve CHECK diyagramla çelişmediği sürece serbest" kuralı eklendi.
+- İlk CLAUDE.md taslağında `database/schema.sql` ve `database/ornek-veri.sql` var gibi yazılmıştı; dosyalar henüz yok. "bulunmalıdır; yoksa veritabani-uzmani üretir" diye düzeltildi.
+
+**Reddedilen**
+
+- ER denetiminin "`reviews.customer_id` kaldırılsın veya 3NF istisna listesi genişletilsin" önerisi uygulanmadı. Gerekçe: ER diyagramı bağlayıcıdır ve sütun ER'de var; değişiklik ancak ekip/kullanıcı onayıyla ER ile birlikte yapılabilir.
+- Varsayılan veri deposunu şimdi MySQL'e çevirmek bu oturumda yapılmadı. Gerekçe: belgelerde (README, teslim dokümanı) Aşama 2 kuralı olarak reddedilmiş, final işine (GitHub #77) bırakılmış; kullanıcının açık onayı bekleniyor.
+
 ### 07.11.2026 · Kaan Şahin · Claude Code (Claude Opus 5.5)
 
 | Alan | İçerik |
@@ -186,14 +268,14 @@ Reddedilen veya değiştirilen öneriler:
 | Değiştirilen / reddedilen | Lovable'ın React/Tailwind kodu kullanılmadı (framework yasağı); derleme hatası veren sayfaları düzeltmek için ek kredi harcanmadı. Rezervasyonda "Tamamlandı" rozeti mercan yerine mavi yapıldı, çünkü mercan uyarı gibi görünüyordu. `btn-success` düğmeleri de vurgu rengini aldı: eski temada iki renk zaten aynıydı ve "Kaydet/Filtrele" ana eylemdir. `DemoSeederTest` yer tutucu sınıfını tam metin olarak arıyordu; tür sınıfı eklendiği için sınama düzenli ifadeye çevrildi, testin amacı (fotoğrafı olmayan ilanda emoji) korundu. |
 | Dikkat edilecekler (14.11) | Bootstrap ve yazı tipi eskiden olduğu gibi CDN'den yüklenir. İnternet yoksa sayfa stilsiz görünür; sunumdan önce bağlantı kontrol edilmeli. Ekip deposu paketleri bu değişiklik için henüz yeniden üretilmedi. |
 
-### 16–17.11.2026 · Kaan Şahin · Aşama 2 ve Dönem Projesi şartları denetimi (form koruma, saat bağımlılığı, canlı arama parçaları ve belgeler)
+### 16–19.11.2026 · Kaan Şahin · Aşama 2 ve Dönem Projesi şartları denetimi (form koruma, saat bağımlılığı, canlı arama parçaları, yerel Bootstrap ve belgeler)
 
 | Alan | İçerik |
 | --- | --- |
 | Amaç | Aşama 2 ödev metninin (Bölüm 1–8) ve Dönem Projesi genel şartlarının (Bölüm 3 kısmi yenileme dahil) kod tabanında, görünümlerde, testlerde ve `paylasim/` paketlerinde doğrulanıp kalan eksiklerin giderilmesi. |
 | İstem özeti | Ödevin 1–8. bölümleri ile 2 Ekim Dönem Projesi şartlar belgesi `src/` + `views/` + `docs/` + `paylasim/` dosyalarıyla karşılaştırıldı. |
-| Çıktı | `views/host/pricing.php` (4 alt formda `$oldFor` ve `$unitSelect`), `HostController` + `views/host/photos.php` (seçili oda), `ReservationController` + `views/reservation/preview.php` (`kosullar` ve `odeme_sonucu`), `HostController` / `AdminController` + `views/reports/report.php` (hatalı tarih girdilerinin korunması), `views/admin/_users_table.php` + `views/admin/reviews.php` (`durum` alan hatası), `Kernel` + `views/property/_calendar.php` + `views/host/_reservations_table.php` (`clockNow` paylaşımı); ardından `PropertyController::searchFragment`, `ProfileController::toggleFavorite` ve `AdminController::usersFragment` içinde canlı arama parçalarının `donus` adresleri düzeltildi (`testLiveSearchFragmentsKeepPageReturnUrls`), Bootstrap 5.3.3 (`public/assets/bootstrap.min.css`, `public/assets/bootstrap.bundle.min.js`) yerel olarak projeye eklenerek dış CDN/font bağlantıları kaldırıldı (tamamen internetsiz çalışma), `docs/*` ve `paylasim/` paketleri güncellendi. |
-| Doğrulama | PHPUnit (`255 test / 1890 doğrulama`, MySQL'e özel 7 test JSON kipinde atlandı), PHPStan seviye 6 (`261 dosya`, 0 hata) ve PHPCS PSR-12 (`261 dosya`, 0 hata) çalıştırıldı. |
+| Çıktı | `views/host/pricing.php` (4 alt formda `$oldFor` ve `$unitSelect`), `HostController` + `views/host/photos.php` (seçili oda), `ReservationController` + `views/reservation/preview.php` (`kosullar` ve `odeme_sonucu`), `HostController` / `AdminController` + `views/reports/report.php` (hatalı tarih girdilerinin korunması), `views/admin/_users_table.php` + `views/admin/reviews.php` (`durum` alan hatası), `Kernel` + `views/property/_calendar.php` + `views/host/_reservations_table.php` (`clockNow` paylaşımı); ardından `PropertyController::searchFragment`, `ProfileController::toggleFavorite` ve `AdminController::usersFragment` içinde canlı arama parçalarının `donus` adresleri düzeltildi (`testLiveSearchFragmentsKeepPageReturnUrls`), Bootstrap 5.3.3 (`public/assets/bootstrap.min.css`, `public/assets/bootstrap.bundle.min.js`) yerel olarak projeye eklenerek dış CDN/font bağlantıları kaldırıldı (tamamen internetsiz çalışma, commit `d27a27e`), `docs/*` (dahil `docs/asama2-teslim-dokumani.md`) ve `paylasim/` paketleri güncellendi. |
+| Doğrulama | PHPUnit (`255 test / 1896 doğrulama`, MySQL'e özel 7 test JSON kipinde atlandı), PHPStan seviye 6 (`261 dosya`, 0 hata) ve PHPCS PSR-12 (`261 dosya`, 0 hata) çalıştırıldı. |
 
 ### 16.11.2026 · Utku Camuzcu · Katman İncelemesi (`1-utku`: Altyapı, HTTP Çekirdeği, Container)
 
@@ -218,3 +300,11 @@ Reddedilen veya değiştirilen öneriler:
 | Amaç | Ekip deposuna yüklenecek fiyatlandırma, iade, çakışma önleme ve rezervasyon yaşam döngüsü servislerinin (`3-irem`, 4 commit) okunması ve doğrulanması. |
 | İncelenen dosyalar | `src/Service/BookingConflictService.php`, `src/Service/ReservationService.php`, `src/Service/PricingService.php` (`Pricing/` stratejileri), `src/Service/RefundService.php` (`Refund/` stratejileri), `src/Service/ReservationStateMachine.php` (`State/` durumları), `src/Service/AuthService.php`, `src/Service/PhotoService.php`, `tests/Unit/Service/*`. |
 | Doğrulama ve notlar | Çakışma karar kuralının tek kopya olarak `BookingConflictService` içinde toplanması, süresi dolan bekletmelerin `isBlocking` ile anlık düşmesi (*lazy expiry*), Strategy desenli gecelik fiyat/iade hesabı ve State desenli durum geçişlerinde gecelerin aynı işlem içinde serbest bırakılması incelendi; sahte depolu birim testleri (`BookingConflictServiceTest`, `PricingServiceTest`) doğrulandı. |
+
+### 07.12.2026 · Kaan Şahin · Google Chrome QA testi ve 4 hatanın düzeltilmesi
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Yerel geliştirme sunucusunda (`http://127.0.0.1:8080`) tüm kullanıcı rolleriyle uçtan uca tarayıcı testi yapılması ve bulunan hataların giderilmesi ([tarayici-test-raporu.md](tarayici-test-raporu.md)). |
+| Bulunan ve düzeltilen hatalar | (1) `views/property/show.php` ve `views/host/calendar.php` içinde takvim kısmi yenileme adreslerinin `e()` ile kaçışlanmasından kaynaklanan `&amp;` hatası `json_encode` ile giderildi (ay gezintisi ve ilan sahibi fiyat görünümü korundu). (2) `views/layout.php` içine `<link rel="icon" href="data:,">` eklenerek `/favicon.ico` 404 hatası kapatıldı. (3) `views/property/search.php` içinde canlı arama yanıtıyla `#arama-ozeti`, `#filtre-temizle` ve `history.replaceState` senkronize edildi. (4) `views/profile/edit.php` parola formuna gizli `autocomplete="username"` alanı eklendi. |
+| Doğrulama | Düzeltme sonrası canlı Chrome tarayıcısında 5/5 yeniden doğrulama geçti; PHPUnit **255 test / 1904 doğrulama** (`7 Skipped` Aşama 3 MySQL testleri), PHPStan Seviye 6 (`261 dosya`, 0 hata) ve PHPCS PSR-12 (`261 dosya`, 0 hata) ile doğrulandı. |

@@ -47,6 +47,7 @@
                 <h2 class="h6 fw-bold">Şifre değiştir</h2>
                 <form method="post" action="<?= e($view->url('/profil/parola')) ?>" novalidate>
                     <?= $view->csrfField() ?>
+                    <input type="text" name="eposta_otomatik" value="<?= e($currentUser->email) ?>" autocomplete="username" aria-label="Hesap e-postası" hidden readonly tabindex="-1">
                     <div class="mb-2">
                         <label for="mevcut" class="form-label">Mevcut parola</label>
                         <input type="password" class="form-control<?= $view->invalid($passwordErrors, 'mevcut') ?>" id="mevcut" name="mevcut" autocomplete="current-password" required>

@@ -13,7 +13,12 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 $config = require dirname(__DIR__) . '/config/app.php';
 $container = App\Core\Container::fromConfig($config);
 
-$result = $container->scheduledTaskService()->run();
+try {
+    $result = $container->scheduledTaskService()->run();
+} catch (App\Exception\StorageUnavailableException $e) {
+    fwrite(STDERR, 'Veri deposuna ulaşılamadı: ' . $e->getMessage() . PHP_EOL);
+    exit(1);
+}
 
 printf(
     "[%s] Süresi dolan bekletme: %d, tamamlanan konaklama: %d\n",
