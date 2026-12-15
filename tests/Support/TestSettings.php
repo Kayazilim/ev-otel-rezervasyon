@@ -18,8 +18,9 @@ final class TestSettings
     /**
      * @param array{int, int, int} $demoExtra [ek ilan, ek müşteri, ek ilan sahibi]; varsayılan sentetik veri
      *        üretmez (testler hızlı kalır).
+     * @param array<string, array{int, int}>|null $rateLimits kova => [istek, saniye]; null = çok yüksek (sınırsız gibi)
      */
-    public static function create(string $dir, string $logFile = '', bool $mailInbox = false, array $demoExtra = [0, 0, 0]): Settings
+    public static function create(string $dir, string $logFile = '', bool $mailInbox = false, array $demoExtra = [0, 0, 0], ?array $rateLimits = null): Settings
     {
         $env = static fn (string $name, string $default): string => is_string(getenv($name)) && getenv($name) !== '' ? (string) getenv($name) : $default;
         $root = dirname(__DIR__, 2);
@@ -42,6 +43,10 @@ final class TestSettings
             demoExtraProperties: $demoExtra[0],
             demoExtraCustomers: $demoExtra[1],
             demoExtraOwners: $demoExtra[2],
+            rateLimitDir: $dir . '/ratelimit',
+            // Mevcut testler (çok sayıda giriş/kayıt/rezervasyon POST'u) hız sınırına takılmasın: varsayılan çok yüksek.
+            // Gerçek davranış RateLimitTest içinde düşük değerlerle sınanır.
+            rateLimits: $rateLimits ?? ['giris' => [100000, 900], 'kayit' => [100000, 3600], 'sifre_sifirlama' => [100000, 3600], 'rezervasyon' => [100000, 3600]],
         );
         if ($settings->usesMySql() && !str_ends_with($settings->dbName, '_test')) {
             // Testler her seferinde tabloları boşaltır; gerçek veritabanı yanlışlıkla silinmesin.

@@ -183,10 +183,12 @@ return [
         . 'Bir sorun oluştu mesajı ve günlükte zaman damgalı HATA beklenmeyen_hata satırı (tur alanıyla) bulunduğunu, kullanıcıya sınıf adı '
         . 'veya yığın izi gösterilmediğini; testPasswordsAndResetTokensNeverReachTheLog günlükte parola, jeton ve e-posta bulunmadığını '
         . 'doğrular. KernelTest uyarıların istisnaya dönüştüğünü, JsonDatabaseTest::testCorruptedFileIsReportedNotSilentlyIgnored bozuk '
-        . 'dosyanın sessizce yutulmayıp PersistenceException verdiğini gösterir.',
+        . 'dosyanın sessizce yutulmayıp PersistenceException verdiğini gösterir. LogRotationAndAlertTest (H-14) günlüğün boyuta göre '
+        . 'döndürüldüğünü ve en eski dosyanın silindiğini, son penceredeki HATA sayısı eşiği aşınca etkin yöneticilere kişisel veri '
+        . 'içermeyen tek bildirim yazıldığını, eşikte ve aynı pencerede yeniden bildirim üretilmediğini sınar.',
     'NFR-11' => 'ParallelReservationTest::testNfr01FiftyConcurrentSearchesStayUnderThreeSecondsAtP95 (NFR-11 grubuyla) 50 paralel aramanın p95 < 3 '
         . 'sn olduğunu, ArchitectureTest katmanlı ve değiştirilebilir yapıyı doğrular. İndeks ölçütü MySQL kipinde MySqlQueryIndexTest ile '
-        . 'ölçülür (bu testlerde NFR-11 grubu yoktur, VT-06 vardır): testFindOverlappingUsesTheOverlapIndex çakışma sorgusunun '
+        . 'ölçülür (MySqlQueryIndexTest EXPLAIN testleri VT-06 ve NFR-11 gruplarıyla etiketlidir): testFindOverlappingUsesTheOverlapIndex çakışma sorgusunun '
         . 'ix_reservations_overlap, testNightUniquenessLookupUsesTheUniqueNightIndex gece sorgusunun uq_nights_unit_night indeksini (type '
         . 'const) kullandığını EXPLAIN ile, testEveryMigrationIndexExistsInTheDatabaseAndIsDocumentedWithItsReason her indeksin '
         . 'docs/veritabani.md içinde gerekçeli olduğunu doğrular.',
@@ -207,12 +209,15 @@ return [
     'NFR-15' => 'AuthServiceTest::testFiveFailedLoginsLockForFifteenMinutes, 5 hatalı girişten sonra doğru parolanın da reddedildiğini (mesajda '
         . 'dakika), 16 dakika sonra girişin açıldığını; SettingsTest 5 deneme ve 15 dakika ayarlarını doğrular. '
         . 'WebTest::testIdleSessionTimesOut 61 dakika etkinsizlikte yönlendirme, testPolledFragmentDoesNotKeepTheSessionAlive 60. dakikada '
-        . 'açık, 61. dakikada 401 olduğunu gösterir. Girişte oturum kimliği yenilenmesi ve HttpOnly/Secure çerez bayrakları için otomatik '
+        . 'açık, 61. dakikada 401 olduğunu gösterir. RateLimitTest (H-13) giriş, kayıt, parola sıfırlama ve rezervasyon POST\'larında '
+        . 'IP başına sınır aşılınca 429 ve Retry-After döndüğünü, pencere bitince iznin döndüğünü, IP\'lerin ve kovaların bağımsız '
+        . 'olduğunu, GET isteklerinin sınırlanmadığını ve depoda ham IP yerine SHA-256 özeti bulunduğunu sınar; Host düzeltmesi '
+        . '(H-12) FR-04 altında sınanır. Girişte oturum kimliği yenilenmesi ve HttpOnly/Secure çerez bayrakları için otomatik '
         . 'test yoktur; yalnızca kod incelemesiyle (Session ve Auth sınıfları) doğrulanır.',
     'NFR-16' => 'ReservationServiceRulesTest::testInvalidTransitionFromInconsistentDataIsRejectedAndAudited, sahte (stub) depo ile Beklemede - '
         . 'Tamamlandı geçişinin InvalidTransitionException ile reddedildiğini ve 1 gecersiz_gecis denetim kaydı bırakıldığını gösterir; '
         . 'çekirdek servis birim testleri gerçek veritabanı olmadan bellek içi depolarla çalışır. %90 satır kapsamı bir test iddiası değil '
-        . 'ölçümdür: composer izlenebilirlik Xdebug ile kapsamı üretir ve docs/asama2-teslim-dokumani.md dört serviste %96,4, %99,7, %98,4 ve '
+        . 'ölçümdür: composer izlenebilirlik Xdebug ile kapsamı üretir ve docs/test-raporu.md dört serviste %96,4, %99,7, %98,4 ve '
         . '%96,8 değerini kaydeder.',
     'NFR-17' => 'LoggingAndAuditTest::testHoldExpiresExactlyAtServerTime sabit saatle bitişin 10:10:00 olduğunu, bir saniye önce geçerli, bir '
         . 'saniye sonra süresi dolmuş sayıldığını; BookingConflictServiceTest::testExpiredHoldDoesNotBlockEvenBeforeCleanup expires_at - 1 sn '

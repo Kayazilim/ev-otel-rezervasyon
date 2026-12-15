@@ -11,6 +11,7 @@ use App\Exception\InvalidTransitionException;
 use App\Exception\MailDeliveryException;
 use App\Exception\NotFoundException;
 use App\Exception\StorageUnavailableException;
+use App\Exception\TooManyRequestsException;
 use App\Exception\ValidationException;
 use App\Model\Role;
 use App\Seed\DemoSeeder;
@@ -27,6 +28,14 @@ final class Kernel
 {
     /** "@" işlecinin susturamadığı hata düzeyleri. */
     private const UNSILENCEABLE = E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR | E_USER_ERROR | E_RECOVERABLE_ERROR;
+
+    /** IP bazlı hız sınırı uygulanan POST yolları => config/app.php 'hiz_siniri' kovası (NFR-15). */
+    private const RATE_LIMITED_POSTS = [
+        '/giris' => 'giris',
+        '/kayit' => 'kayit',
+        '/parola-sifirla' => 'sifre_sifirlama',
+        '/rezervasyon' => 'rezervasyon',
+    ];
 
     /** İstek /api/ ile başlıyorsa yanıtlar (hatalar dahil) JSON'dur. */
     private bool $api = false;
@@ -127,6 +136,11 @@ final class Kernel
                 return $this->secure($this->error($view, 419, 'Güvenlik doğrulaması başarısız', 'Form süresi dolmuş olabilir. Lütfen sayfayı yenileyip tekrar deneyin.'));
             }
 
+            // Kaba kuvvet ve kötüye kullanım: IP başına sabit pencere hız sınırı (girişteki e-posta kilidine ek).
+            if ($request->isPost() && isset(self::RATE_LIMITED_POSTS[$request->path])) {
+                $this->container->rateLimiter()->hit(self::RATE_LIMITED_POSTS[$request->path], $request->clientIp());
+            }
+
             // Rota bazlı yetki (FR-05): arayüzde gizli olsa bile doğrudan istek de reddedilir.
             $access = $match['access'];
             if ($access !== null && !$auth->check()) {
@@ -157,6 +171,11 @@ final class Kernel
         } catch (ConflictException | InvalidTransitionException $e) {
             // Aynı anda yapılan iki işlemden geç kalanı: tarih az önce doldu ya da durum az önce değişti.
             return $this->secure($this->error($view, 409, 'İşlem tamamlanamadı', $e->getMessage()));
+        } catch (TooManyRequestsException $e) {
+            $response = $this->error($view, 429, 'Çok fazla istek', $e->getMessage());
+            $response->headers['Retry-After'] = (string) $e->retryAfterSeconds;
+
+            return $this->secure($response);
         } catch (BusyException $e) {
             return $this->secure($this->error($view, 503, 'Yoğunluk', $e->getMessage()));
         } catch (MailDeliveryException $e) {

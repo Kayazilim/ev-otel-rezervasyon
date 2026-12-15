@@ -46,7 +46,7 @@ Kaynaklar: `docs/srs.md` (SRS v2.4), `docs/tasarim.md`, `docs/test-raporu.md`, `
   `ix_properties_status_city (status, city)` → arama · `uq_reservations_idempotency` → çift gönderim (FR-35) ·
   `uq_reviews_reservation` → rezervasyon başına tek yorum ·
   `ix_reservations_checkin (check_in, status, unit_id, customer_id)` (006) → `check_in` aralığıyla başlayan analiz sorguları
-  (müşteri segmenti, iptal/ret; aylık trendde kazanç yok, bkz. `docs/veritabani.md` 8.6). Yeni sorgu eklenince gerekçe de güncellenir.
+  (müşteri segmenti, iptal/ret; aylık trend de tek aralık taramasıyla kullanır, bkz. `docs/veritabani.md` 8.6). Yeni sorgu eklenince gerekçe de güncellenir.
 - SQL **yalnızca PDO hazırlanmış ifadeleri** (`?`) ile ve **yalnızca `src/Repository/MySql/`** içinde; `ATTR_EMULATE_PREPARES=false`.
   Ekle-veya-güncelle: `INSERT … ON DUPLICATE KEY UPDATE col = ?` (`VALUES()` ve satır takma adı yok — MySQL 8/MariaDB uyumu).
   MySQL 1062 → `UniqueConstraintException`; 1205/1213 → en çok 2 yeniden deneme → `BusyException`.
@@ -382,7 +382,7 @@ Her varlık kendi tablosunda tutulmuş, tekrarlayan veriler (fotoğraf, olanak, 
   (`### GG.AA.YYYY · Üye · Araç (model) · Konu` + `Alan | İçerik` tablosu: Amaç, İstem özeti, Çıktı, Doğrulama). Her kayıtta
   yapay zekânın önerileri **Kabul edilen / Değiştirilerek kabul edilen / Reddedilen** başlıklarında, **her biri gerekçesiyle**
   yazılır; kullanılan alt ajanlar ve modelleri belirtilir. Yanılgılar "Yapay zekânın yanıldığı…" tablosuna da satır olarak eklenir.
-- `docs/hata-kayitlari.md`: her hata sıradaki `H-NN` (sonraki H-11): belirti, yeniden üretme, kök neden, düzeltme, test, PR.
+- `docs/hata-kayitlari.md`: her hata sıradaki `H-NN` (sonraki H-19): belirti, yeniden üretme, kök neden, düzeltme, test, PR.
 - `docs/veritabani.md`: şema özeti, 3NF, indeks gerekçeleri (EXPLAIN), eşzamanlılık yöntemi. `docs/yedekleme.md`: geri yükleme denemesi satırları silinmez.
 - `README.md` kurulum adımları değişiklikle uyumlu. Belgelerde şifre, e-posta adresi, kişisel bilgi yazılmaz (demo hesaplar `@evotel.test`).
 
@@ -390,7 +390,7 @@ Her varlık kendi tablosunda tutulmuş, tekrarlayan veriler (fotoğraf, olanak, 
 
 - Ekip deposuna (`ekip` uzak deposu, utkucamuzcu07/ev-otel-rezervasyon) **asla push/PR yok**; yalnızca `origin`
   (Kayazilim/ev-otel-rezervasyon). Commit/push yalnızca kullanıcı isteyince. `paylasim/` paketleri korunur.
-- Eski klasör `C:\wamp64\www\ev-otel-rezervasyon` ve 3306'daki Docker MySQL'e dokunulmaz. Deneme için geçici MySQL:
+- Eski klasör `C:\wamp64\www\ev-otel-rezervasyon` ve 3306'daki çalışan evotel veritabanına dokunulmaz. Deneme için geçici MySQL:
   `C:\wamp64\bin\mysql\mysql8.4.7\bin\mysqld --no-defaults --initialize-insecure --datadir=<scratchpad>`, sonra
   `--port=3310 --bind-address=127.0.0.1`; uygulama/testler `EVOTEL_DB_PORT=3310`; iş bitince
   `mysqladmin --protocol=TCP -h 127.0.0.1 -P 3310 -u root shutdown`.

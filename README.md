@@ -37,9 +37,13 @@ GitHub'da her SRS gereksinimi bir issue'dur; aşamalar milestone olarak, iş ak�
 
 Varsayılan bağlantı: `127.0.0.1:3306`, kullanıcı `root`, parola boş, veritabanı `evotel`. Komutlar Windows (PowerShell veya Git Bash), macOS ve Linux'ta aynıdır.
 
+Kurulum sırası özeti: teslim paketini açma (0) → MySQL'i başlatma (1) → `composer install` (3) → şema `001 → 006` migration'ları (`database/schema.sql` bunların birleşimidir) → örnek veri (5) → `composer serve` (6) → doğrulama listesi.
+
+0. Teslim paketini (.zip) açma veya depoyu indirme. Teslim paketi `.zip` ise dosyaya sağ tıklayıp "Tümünü ayıkla" (veya `unzip`) ile `ev-otel-rezervasyon` adlı bir klasöre çıkarın (WAMP'ta örneğin `C:\wamp64\www\ev-otel-rezervasyon`); klasörün içinde doğrudan `README.md` ve `composer.json` görünmelidir (iç içe ikinci bir klasör kalmamalı). Sonra terminalde o klasöre girin: `cd C:\wamp64\www\ev-otel-rezervasyon` (adım 2'deki `git clone` ile indirmek de eşdeğer bir alternatiftir; `.zip` açtıysanız adım 2'yi atlayın).
+
 1. MySQL'i başlatın: WAMP'ta MySQL'i çalıştırın (WAMP simgesi yeşil olmalı) veya kendi MySQL 8 sunucunuzu başlatın.
 
-2. Depoyu indirin ve klasörüne girin:
+2. Depoyu indirin ve klasörüne girin (adım 0'daki `.zip` ile açtıysanız atlayın):
 
 ```bash
 git clone https://github.com/Kayazilim/ev-otel-rezervasyon.git
@@ -58,7 +62,7 @@ composer install
 cp config/yerel.ornek.php config/yerel.php
 ```
 
-PowerShell'de: `Copy-Item config/yerel.ornek.php config/yerel.php`. Dosyadaki `db` bölümüne `host`, `port`, `name`, `user`, `password` yazılır. `config/yerel.php` git'e girmez; parola hiçbir zaman depoya yazılmaz. Dikkat: `config/app.php` bu dosyayı ortam değişkenlerinin **üstüne** yazar; yani `yerel.php` içindeki değer `EVOTEL_DB_*` değişkenlerini geçersiz kılar. Alternatif olarak yalnızca ortam değişkenleri kullanılabilir (varsayılanlar parantez içinde): `EVOTEL_DB_HOST` (127.0.0.1), `EVOTEL_DB_PORT` (3306), `EVOTEL_DB_NAME` (evotel), `EVOTEL_DB_USER` (root), `EVOTEL_DB_PASSWORD` (boş). Veritabanı testleri bu dosyayı okumaz (`EVOTEL_TEST_DB_*` ile `evotel_test` kullanır), `SettingsTest` ise dosyayı hesaba katarak ayarları doğrular. Aynı dosya SMTP (gerçek e-posta) ayarını da yorum içinde örnekler (bkz. "Parola sıfırlama ve e-posta").
+PowerShell'de: `Copy-Item config/yerel.ornek.php config/yerel.php`. Dosyadaki `db` bölümüne `host`, `port`, `name`, `user`, `password` yazılır. `config/yerel.php` git'e girmez; parola hiçbir zaman depoya yazılmaz. Dikkat: `config/app.php` bu dosyayı ortam değişkenlerinin **üstüne** yazar; yani `yerel.php` içindeki değer `EVOTEL_DB_*` değişkenlerini geçersiz kılar. Alternatif olarak yalnızca ortam değişkenleri kullanılabilir (varsayılanlar parantez içinde): `EVOTEL_DB_HOST` (127.0.0.1), `EVOTEL_DB_PORT` (3306), `EVOTEL_DB_NAME` (evotel), `EVOTEL_DB_USER` (root), `EVOTEL_DB_PASSWORD` (boş). Veritabanı testleri bu dosyayı okumaz (`EVOTEL_TEST_DB_*` ile `evotel_test` kullanır), `SettingsTest` ise dosyayı hesaba katarak ayarları doğrular. Aynı dosya SMTP (gerçek e-posta) ayarını da yorum içinde örnekler (bkz. "Parola sıfırlama ve e-posta"). Bir sunucuya kurulurken `app_url` ayarı (`config/yerel.php` içinde `'app_url' => 'https://...'` ya da ortam değişkeni `EVOTEL_APP_URL`; varsayılan `http://localhost:8000`) gerçek alan adıyla verilmelidir: parola sıfırlama e-postasındaki bağlantı bu adresten kurulur, istekteki `Host` başlığına güvenilmez.
 
 5. Şemayı kurun ve örnek veriyi yükleyin. Ya komutla (veritabanı yoksa komut kendisi oluşturur):
 
@@ -73,6 +77,8 @@ mysql -u root --default-character-set=utf8mb4 < database/schema.sql
 mysql -u root --default-character-set=utf8mb4 < database/ornek-veri.sql
 ```
 
+**phpMyAdmin ile adım adım:** (1) WAMP simgesi yeşil olsun; `http://localhost/phpmyadmin` adresini açın, kullanıcı `root`, parola boş. (2) Soldan veritabanı **seçmeden** üstteki **İçe Aktar** sekmesine girin ve `database/schema.sql` dosyasını yükleyin: `evotel` veritabanı kurulur (20 ER tablosu + migration kaydı için `schema_migrations`, yani 21 tablo; 3 görünüm, 1 saklı yordam, 3 tetikleyici, 1 olay). (3) Aynı sekmeden `database/ornek-veri.sql` dosyasını yükleyin (yaklaşık 32 MB). (4) Dosya boyutu veya zaman aşımı hatası alırsanız WAMP simgesi → PHP → `php.ini` dosyasında `upload_max_filesize = 64M`, `post_max_size = 64M` ve `max_execution_time = 300` yapın, WAMP'ta Apache'yi yeniden başlatın (Tüm servisleri yeniden başlat) ve yüklemeyi yenileyin. Hâlâ olmuyorsa aşağıdaki tek satır `mysql` komutunu veya `composer migrate:fresh` kullanın. Sıra her zaman `schema.sql` → `ornek-veri.sql` olmalıdır.
+
 `composer migrate:fresh` veriyi kurulum gününe göre üretir; aynı gün kaç kez veya hangi saatte çalıştırılırsa çalıştırılsın sayılar ve senaryolar aynıdır (yalnızca zaman damgaları saatle kayar). `database/ornek-veri.sql` ise 15.12.2026'da alınmış sabit bir dökümdür; başka bir gün içe aktarılırsa beklemede ve devam eden senaryolar geçmişte kalabilir. Sunumdan önce `composer migrate:fresh` önerilir. (PowerShell'de `<` yönlendirmesi çalışmaz; orada `cmd /c "C:\wamp64\bin\mysql\mysql8.4.7\bin\mysql.exe -u root --default-character-set=utf8mb4 < database\schema.sql"` biçimini kullanın veya phpMyAdmin'i seçin.)
 
 6. Uygulamayı başlatın:
@@ -81,7 +87,7 @@ mysql -u root --default-character-set=utf8mb4 < database/ornek-veri.sql
 composer serve
 ```
 
-`composer serve` portu 8000'e sabittir. Port doluysa başka bir port ile başlatın: `php -S localhost:8001 -t public public/index.php` (adres `http://localhost:8001` olur).
+`composer serve` portu 8000'e sabittir. Port doluysa başka bir port ile başlatın: `php -S localhost:8001 -t public public/index.php` (adres `http://localhost:8001` olur). WAMP Apache ile de çalışır: proje `C:\wamp64\www\` altındaysa Apache ve MySQL yeşilken `http://localhost/<klasör-adı>/` adresini açın (`rewrite_module` açık olmalı; ayrıntı "WAMP ile" paragrafında).
 
 7. Tarayıcıda `http://localhost:8000` adresini açın ve [Demo hesapları](#demo-hesapları) tablosundaki hesaplardan biriyle giriş yapın (ör. `yonetici@evotel.test`).
 
@@ -95,6 +101,14 @@ composer stil        # PHPCS (PSR-12)
 ```
 
 `composer test:mysql` ayrı bir `evotel_test` veritabanı kullanır (`EVOTEL_TEST_DB_HOST/PORT/NAME/USER/PASSWORD`; varsayılan 127.0.0.1:3306, `root`, boş parola). Veritabanı testleri `config/yerel.php` dosyasını okumaz; bağlantıyı yalnızca bu `EVOTEL_TEST_DB_*` değişkenlerinden alıp `evotel_test` kullanır. `SettingsTest` ise `yerel.php` varsa onu da hesaba katarak ayarları doğrular. Farklı bir port için (bash): `EVOTEL_TEST_DB_PORT=3310 composer test:mysql`; PowerShell: `$env:EVOTEL_TEST_DB_PORT='3310'; composer test:mysql`. Veritabanı yoksa test altyapısı onu kendisi oluşturur; testler tabloları boşalttığı için adı `_test` ile bitmeyen veritabanında çalışmaz, `evotel` verinize dokunulmaz.
+
+**Kurulum doğrulama kontrol listesi:**
+
+1. `http://localhost:8000/` (veya WAMP adresi) ana sayfası açılıyor.
+2. `/ara` sayfası ilan sonuçlarını getiriyor.
+3. `yonetici@evotel.test` demo hesabıyla (parola [Demo hesapları](#demo-hesapları) bölümünde) giriş yapılıp `/yonetim/rapor` açılıyor.
+4. Bir demo müşteriyle (ör. `ali@evotel.test`) giriş yapılabiliyor.
+5. `composer test` hatasız geçiyor (387 test).
 
 MySQL çalışmıyorsa veya tablolar kurulmamışsa sayfada "Veri deposuna ulaşılamıyor" ve yapılacak işlem yazar. Şema ve indeks gerekçeleri: [docs/veritabani.md](docs/veritabani.md).
 
@@ -120,7 +134,7 @@ PowerShell'de: `$env:EVOTEL_STORAGE='json'; composer serve`. WAMP/Apache'de değ
 
 JSON deposunda `composer seed` örnek veriyi bugünün tarihine göre yeniden üretir; veri klasörü boşsa ilk istekte de otomatik yüklenir. Sunumdan önce `composer seed` çalıştırmanız önerilir.
 
-**WAMP ile:** Proje `C:\wamp64\www\` altındaysa Apache'de `rewrite_module` açıkken `http://localhost/<klasör-adı>/` adresi kullanılabilir. Kökteki `.htaccess` yalnızca `public/` klasörünü web'e açar; `storage/`, `src/`, `config/`, `database/` ve `vendor/` klasörlerine doğrudan erişilemez.
+**WAMP ile:** Proje `C:\wamp64\www\` altındaysa Apache'de `rewrite_module` açıkken `http://localhost/<klasör-adı>/` adresi kullanılabilir. Parola sıfırlama bağlantısının doğru çıkması için `EVOTEL_APP_URL=http://localhost` (veya `config/yerel.php` içinde `'app_url' => 'http://localhost'`) verin: yalnızca köken yazılır, klasör yolu otomatik eklenir (yol yazılırsa atılır). Kökteki `.htaccess` yalnızca `public/` klasörünü web'e açar; `storage/`, `src/`, `config/`, `database/` ve `vendor/` klasörlerine doğrudan erişilemez.
 
 ### Veritabanı komutları
 
@@ -202,6 +216,11 @@ php bin/eposta-dene.php adiniz@gmail.com
 
 Gönderim başarısız olursa kullanıcıya "gönderildi" denmez: 503 hatası gösterilir ve ayrıntı `storage/logs/app.log` dosyasına yazılır.
 
+### Hız sınırı ve günlük döndürme
+
+- **Hız sınırı (NFR-15):** aynı IP'den `POST /giris` 15 dakikada 20, `/kayit` ve `/parola-sifirla` saatte 5, `/rezervasyon` saatte 30 kez gönderilebilir; aşılırsa 429 ve `Retry-After` döner. Sınırlar `config/app.php` içindeki `hiz_siniri` ayarındadır; sayaçlar `storage/ratelimit/` dosyalarında tutulur (git'e girmez, IP'nin yalnızca tuzlu HMAC-SHA256 özeti yazılır; takma adlıdır, IPv6 /64 önekine indirgenir). IP `REMOTE_ADDR`'dan okunur; ters vekil arkasında tüm istekler tek IP görünür. Giriş e-posta kilidi (5 hata → 15 dk) ayrıca sürer.
+- **Günlük (NFR-10):** `storage/logs/app.log` 5 MB'a ulaşınca döndürülür (`app.log.1` … `app.log.5`); son 15 dakikada 10'dan fazla `HATA` kaydı olursa yöneticilere tek bildirim yazılır. Uyarı `php bin/gorev.php` içinden çalışır, yani görevin dakikada bir zamanlanmış olması gerekir. Ayarlar: `log_max_bytes`, `log_max_files`, `log_uyari_pencere_dk`, `log_uyari_esik`.
+
 ### Zamanlanmış görev ve günlük yedek
 
 `bin/gorev.php` süresi dolan bekletmeleri **Süresi Doldu**, çıkış günü gelen onaylı rezervasyonları **Tamamlandı** yapar ve o gün yedek alınmamışsa **günlük yedeği** alır (NFR-09, son 7 yedek saklanır). Dakikada bir çalıştırılır:
@@ -235,7 +254,7 @@ composer test
 
 | Komut | Ne yapar |
 | --- | --- |
-| `composer test` | Tüm PHPUnit testleri, JSON deposunda (359 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
+| `composer test` | Tüm PHPUnit testleri, JSON deposunda (387 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
 | `composer test:mysql` | Aynı testler MySQL'de (`evotel_test` veritabanı; `EVOTEL_TEST_DB_HOST/PORT/USER/PASSWORD`). Testler her seferinde tabloları boşalttığı için adı `_test` ile bitmeyen veritabanında çalışmaz. |
 | `composer test:mysql:yavas` | Yavaş MySQL testi (`EVOTEL_TEST_SLOW=1`; yaklaşık 4 dk, tam hacim): `ornek-veri.sql` içe aktarımının `migrate:fresh` ile aynı veriyi verdiğini ve her durum/tür değerinin temsil edildiğini sınar (`SampleDataDumpEquivalenceTest`; ödeme durumu `beklemede` bilinçli istisnadır). Normal `composer test` ve `composer test:mysql` bu testi atlar. |
 | `composer test:hizli` | Eşzamanlılık testleri hariç |
@@ -246,7 +265,9 @@ composer test
 | `composer analiz` | PHPStan statik analiz (seviye 6; `src`, `bin`, `config`, `tests`) |
 | `composer stil` / `composer stil:duzelt` | PSR-12 kod stili denetimi / otomatik düzeltme |
 
-Son çalıştırma (15.12.2026; PHP 8.3.28, PHPUnit 11.5.57, MySQL 8.4.7): `composer test` JSON deposunda 359 test / 2102 doğrulama (75 test MySQL'e özel olduğu için atlanır), `composer test:mysql` MySQL'de 359 test / 14.430 doğrulama / 2 atlanan (biri JSON'a özgü, biri yalnızca `composer test:mysql:yavas` ile koşan tam hacim testi), hepsi geçti (dağılım: Unit 124, Integration 157, Integration/MySql 72, Concurrency 6). `composer analiz` 290 dosyada hatasız, `composer stil` 290 dosyada 0 hata/uyarı. 50 paralel istekli T-05 hem JSON'da hem MySQL'de 1 başarı, 49 çakışma verdi. Kural bozma deneyinde (15.12.2026) 7 kuralın 7'sinde ilgili testler kırıldı. Satır kapsamı (15.12.2026, eşzamanlılık grubu hariç): çekirdek servislerin hepsi ≥ %90 (BookingConflictService %96,4 · ReservationService %99,7 · AvailabilityService %98,4 · PricingService %96,8 · PaymentService %94,4 · RefundService %100 · ReportService %98,7 · AnalyticsService %100 · ReservationStateMachine %100); tüm kodun satır kapsamı %79,25. Ayrıntı: [Test raporu](docs/test-raporu.md).
+Son çalıştırma (15.12.2026; PHP 8.3.28, PHPUnit 11.5.57, MySQL 8.4.7): `composer test` JSON deposunda 387 test / 2207 doğrulama (75 atlandı; MySQL'e özel testler dahil), `composer test:mysql` MySQL'de 387 test / 14.535 doğrulama / 2 atlanan (biri JSON'a özgü, biri yalnızca `composer test:mysql:yavas` ile koşan tam hacim testi), hepsi geçti. `composer analiz` 299 dosyada hatasız, `composer stil` 299 dosyada 0 hata/uyarı. 50 paralel istekli T-05 hem JSON'da hem MySQL'de 1 başarı, 49 çakışma verdi. Kural bozma deneyinde (15.12.2026) 7 kuralın 7'sinde ilgili testler kırıldı. Ayrıntı: [Test raporu](docs/test-raporu.md).
+
+İzlenebilirlik tablosu 168 gereksinim koduna (47 FR, 21 NFR, 30 BR, 32 AC, 11 UC, 12 CS, 15 T) karşı 335 test metodunu eşler ([izlenebilirlik.md](docs/izlenebilirlik.md)); 387 sayısı veri setli testlerin her çalıştırmasını ayrı sayar.
 
 Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group FR-18` (her test doğruladığı gereksinim kodunu `#[Group]` olarak taşır).
 
@@ -289,7 +310,7 @@ Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group F
 | **Eşzamanlılık:** transaction ve satır kilidi | MySQL: `BEGIN … SELECT … FOR UPDATE … COMMIT`, kilit bekleme 5 sn, 2 yeniden deneme; JSON: dosya kilidi; koşullu güncelleme + `UNIQUE(birim, gece)`; 50 süreçli testler |
 | **Güvenlik:** hazırlıklı ifadeler, `password_hash`, XSS kaçışı, CSRF, `session_regenerate_id`, her işlemde yetki (kontrol listesi, canlı deneme ve bilinen sınırlamalar: [Güvenlik kontrol listesi](docs/guvenlik.md)) | `MySqlDatabase` (`ATTR_EMULATE_PREPARES=false`), `AuthService`, `e()`, `Kernel` (CSRF), `Auth::login` ve parola değişiminde oturum kimliği yenileme, rota yetkisi + servislerde sahiplik denetimi |
 | **Etkileşim:** JSON döndüren AJAX ucu | `GET /api/musaitlik` (`ApiController`), `GET /api/rezervasyon/{no}/durum` (JSON ile kısmi yenileme) + 3 kendiliğinden yenilenen HTML bölümü (`/parca/...`); beklenmeyen yanıtta kullanıcıya uyarı |
-| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (359 test), [Test raporu](docs/test-raporu.md), [docs/izlenebilirlik.md](docs/izlenebilirlik.md) (gerekçeler `tests/izlenebilirlik/` altında), [MySQL izlenebilirliği](docs/izlenebilirlik-mysql.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
+| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (387 test), [Test raporu](docs/test-raporu.md), [docs/izlenebilirlik.md](docs/izlenebilirlik.md) (gerekçeler `tests/izlenebilirlik/` altında), [MySQL izlenebilirliği](docs/izlenebilirlik-mysql.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
 | **Kod kalitesi:** PHPStan, hatasız çalışma, anlaşılır hata mesajları | `composer analiz` (seviye 6, testler dahil), alan bazlı doğrulama mesajları, JSON uçta JSON hata, depo erişilemezse 503 ve açıklama |
 | **Süreç:** GitHub deposu, anlamlı commit geçmişi, Projects backlog, README | Bu depo; her SRS gereksinimi bir issue, 3 aşama milestone'u, [GitHub Projects panosu](https://github.com/users/Kayazilim/projects/1) (Yapılacak / Yapılıyor / Bitti, SRS önceliği, aşama görünümleri; issue kapanınca veya PR birleşince kart kendiliğinden Bitti'ye geçer), PR ile birleştirme |
 
@@ -318,7 +339,7 @@ Proje kartı ve ortak şartlar:
 | Kök | `README.md`, `composer.json`, `composer.lock` |
 | Kod | `public/` (ön denetleyici, `public/assets/` yerel Bootstrap ve tema), `src/`, `views/`, ayrıca `config/` ve `storage/` |
 | Veritabanı | `database/schema.sql` (birleşik şema), `database/migrations/001–006` (001–004 tablolar, 005 görünüm/yordam/tetikleyici/olay, 006 analiz indeksi), örnek veri `database/ornek-veri.sql`. **Seed betikleri PHP'dir:** `src/Seed/DemoSeeder.php` (el yapımı demo veri) ve `src/Seed/SyntheticDataSeeder.php` (sabit tohumlu büyük hacim); çalıştırma `bin/seed.php`, `php bin/migrate.php --fresh --seed`, `composer seed` / `composer migrate:fresh`. Kurulum betikleri `bin/` içindedir. |
-| Belgeler | `docs/srs.md`, `docs/tasarim.md`, `docs/izlenebilirlik.md`, `docs/test-raporu.md`, `docs/guvenlik.md`, `docs/ai-gunlugu.md`, `docs/surec-raporu.md` ve ekler (`veritabani.md`, `hata-kayitlari.md`, `yedekleme.md`, `izlenebilirlik-mysql.md`, `kural-bozma-deneyi.md`, `tarayici-test-raporu.md`, `asama2-teslim-dokumani.md`) |
+| Belgeler | `docs/srs.md`, `docs/tasarim.md`, `docs/izlenebilirlik.md`, `docs/test-raporu.md`, `docs/guvenlik.md`, `docs/ai-gunlugu.md`, `docs/surec-raporu.md` ve ekler (`veritabani.md`, `hata-kayitlari.md`, `yedekleme.md`, `izlenebilirlik-mysql.md`, `kural-bozma-deneyi.md`, `tarayici-test-raporu.md`, [asama2-teslim-dokumani.md](docs/asama2-teslim-dokumani.md)) |
 | Testler | `tests/` (Unit, Integration, Integration/MySql, Concurrency, Support/InMemory, `izlenebilirlik/`) ve kökteki `phpunit.xml`, `phpstan.neon`, `phpcs.xml` |
 
 ### Dizin listesi
@@ -331,9 +352,9 @@ src/         Core, Controller, Service, Repository (Json, MySql), Model, Support
 views/       Bootstrap görünümleri (her çıktı e() ile kaçışlanır)
 database/    schema.sql (birleşik şema), ornek-veri.sql (örnek veri), migrations/ (001–004 tablolar, 3NF; 005 görünüm, yordam, tetikleyici, olay; 006 analiz indeksi), sorgular/ (JOIN'li rapor sorgusu ve 4 analiz sorgusu `analiz-*.sql`)
 bin/         seed.php, gorev.php, migrate.php, yedek.php, izlenebilirlik.php, izlenebilirlik-mysql.php, kural-boz.php, eposta-dene.php
-storage/     data (JSON tablolar), uploads, logs, mail (simüle e-posta), backups – web'den erişilemez
+storage/     data (JSON tablolar), uploads, logs, mail (simüle e-posta), backups, ratelimit (hız sınırı sayaçları) – web'den erişilemez
 tests/       Unit, Integration, Concurrency, Support/InMemory (bellekteki sahte depolar) (+ bin/rezervasyon-isci.php paralel süreç, bin/sahte-smtp.php)
-docs/        srs.md, tasarim.md, veritabani.md, izlenebilirlik.md, izlenebilirlik-mysql.md, test-raporu.md, guvenlik.md, kural-bozma-deneyi.md, surec-raporu.md, hata-kayitlari.md, yedekleme.md, tarayici-test-raporu.md, ai-gunlugu.md, arayüz tasarımları
+docs/        srs.md, tasarim.md, veritabani.md, izlenebilirlik.md, izlenebilirlik-mysql.md, test-raporu.md, guvenlik.md, kural-bozma-deneyi.md, surec-raporu.md, hata-kayitlari.md, yedekleme.md, tarayici-test-raporu.md, asama2-teslim-dokumani.md, ai-gunlugu.md, arayüz tasarımları
 ```
 
 ## Belgeler
@@ -346,6 +367,7 @@ docs/        srs.md, tasarim.md, veritabani.md, izlenebilirlik.md, izlenebilirli
 - [İzlenebilirlik: MySQL veritabanı şartları (VT-01…VT-08) → test](docs/izlenebilirlik-mysql.md)
 - [Kural bozma deneyi](docs/kural-bozma-deneyi.md)
 - [Süreç raporu](docs/surec-raporu.md)
+- [Aşama 2 teslim dokümanı](docs/asama2-teslim-dokumani.md)
 - [Hata kayıtları: bulunan hatalar ve düzeltmeleri](docs/hata-kayitlari.md)
 - [Veritabanı: indeks gerekçesi, EXPLAIN, eşzamanlılık](docs/veritabani.md)
 - [Yedekleme ve geri yükleme](docs/yedekleme.md)

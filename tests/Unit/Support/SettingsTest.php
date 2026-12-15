@@ -38,6 +38,25 @@ final class SettingsTest extends TestCase
         self::assertSame(3, $s->alternativeCount, 'FR-36: en çok 3 alternatif');
     }
 
+    #[Group('NFR-15')]
+    public function testRateLimitSettingsComeFromConfig(): void
+    {
+        $s = Settings::fromArray(self::config());
+        self::assertSame(['giris' => [20, 900], 'kayit' => [5, 3600], 'sifre_sifirlama' => [5, 3600], 'rezervasyon' => [30, 3600]], $s->rateLimits);
+        self::assertSame($s->rateLimits, Settings::fromArray([])->rateLimits, 'anahtar yoksa varsayılanlar');
+        self::assertSame(['giris' => [1, 1]], Settings::fromArray(['hiz_siniri' => ['giris' => [0, -5], 'bozuk' => 'x']])->rateLimits, 'en az 1; geçersiz atlanır');
+    }
+
+    public function testAppUrlKeepsOnlyTheOriginAndFallsBackWhenInvalid(): void
+    {
+        self::assertSame('http://localhost', Settings::fromArray(['app_url' => 'http://localhost/ev-otel/public/'])->appUrl, 'yol atılır');
+        self::assertSame('https://evotel.ornek.com:8443', Settings::fromArray(['app_url' => 'https://evotel.ornek.com:8443/x'])->appUrl);
+        self::assertSame('http://localhost:8000', Settings::fromArray(['app_url' => 'javascript:alert(1)'])->appUrl, 'geçersiz şema: varsayılan');
+        self::assertSame('http://localhost:8000', Settings::fromArray([])->appUrl);
+        self::assertSame(10000, Settings::fromArray(self::config())->rateLimitMaxEntries);
+    }
+
+    #[Group('FR-47')]
     public function testAnalysisAndSeedSettingsComeFromConfig(): void
     {
         $s = Settings::fromArray(self::config());
@@ -45,6 +64,14 @@ final class SettingsTest extends TestCase
         self::assertSame('1G', $s->seedMemoryLimit);
         self::assertSame('1G', Settings::fromArray([])->seedMemoryLimit);
         self::assertSame(1, Settings::fromArray(['analiz_ilk_n' => 0])->analysisTopN, 'en az 1');
+    }
+
+    #[Group('NFR-10')]
+    public function testLogRotationAndAlertSettingsComeFromConfig(): void
+    {
+        $s = Settings::fromArray(self::config());
+        self::assertSame([5 * 1024 * 1024, 5, 15, 10], [$s->logMaxBytes, $s->logMaxFiles, $s->logAlertWindowMinutes, $s->logAlertThreshold]);
+        self::assertSame(1, Settings::fromArray(['log_max_files' => 0])->logMaxFiles, 'en az 1');
     }
 
     #[Group('NFR-17')]
@@ -107,6 +134,7 @@ final class SettingsTest extends TestCase
     }
 
     /** Örnek veri aralığı config/app.php'den gelir (yaklaşık 3 yıl geçmiş); ayar yoksa küçük varsayılan, çok küçük değer 30 güne yükseltilir. */
+    #[Group('NFR-21')]
     public function testDemoDataWindowComesFromConfigWithSafeDefaults(): void
     {
         $s = Settings::fromArray(self::config());

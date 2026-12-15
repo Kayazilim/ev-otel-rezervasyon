@@ -188,7 +188,6 @@ final class MySqlSchemaErTest extends AppTestCase
     }
 
     #[Group('VT-02')]
-    #[Group('BR-01')]
     public function testErUniqueKeysAndCompositeUniquesHaveUniqueIndexes(): void
     {
         $unique = [];
@@ -315,7 +314,8 @@ final class MySqlSchemaErTest extends AppTestCase
     }
 
     #[Group('VT-02')]
-    #[Group('FR-30')]
+    #[Group('FR-24')]
+    #[Group('BR-21')]
     public function testReviewRatingOutsideOneToFiveIsRejectedWith3819(): void
     {
         $this->seedBase();
@@ -352,7 +352,8 @@ final class MySqlSchemaErTest extends AppTestCase
     }
 
     #[Group('VT-02')]
-    #[Group('BR-02')]
+    #[Group('BR-03')]
+    #[Group('FR-42')]
     public function testUnitCapacityBelowOneIsRejectedWith3819(): void
     {
         $this->seedBase();

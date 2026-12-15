@@ -27,6 +27,23 @@ printf(
     $result['completed']
 );
 
+// NFR-10 / OWASP A09: son dakikalardaki HATA sayısı eşiği aşarsa yöneticilere tek bildirim
+try {
+    $notified = $container->logAlertService()->check();
+    if ($notified > 0) {
+        echo 'Günlük hata uyarısı gönderildi (yönetici: ' . $notified . ')' . PHP_EOL;
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Günlük uyarısı denetlenemedi: ' . $e->getMessage() . PHP_EOL);
+}
+
+// NFR-15: istek gelmeyen kovalarda da süresi dolan IP özetleri silinir
+try {
+    $container->rateLimitStore()->purge($container->clock->now()->getTimestamp());
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Hız sınırı sayaçları temizlenemedi: ' . $e->getMessage() . PHP_EOL);
+}
+
 // NFR-09: günde en az bir yedek (o gün yedek alınmamışsa alınır; son 7 yedek saklanır)
 try {
     $backup = $container->backupService()->createDailyIfMissing();

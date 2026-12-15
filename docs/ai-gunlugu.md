@@ -20,6 +20,7 @@ Aşağıdaki örnekler kayıtlardan derlendi. Her birinde yapay zekânın öneri
 
 | Tarih | Yapay zekânın önerisi / ürettiği | Sorun | Nasıl fark edildi | Ne yapıldı |
 | --- | --- | --- | --- | --- |
+| 15.12 | Hız sınırı deposunda "ham IP yazılmaz" gerekçesiyle tuzsuz SHA-256, IPv6 için ayrım yok, `ftruncate`+`fwrite` ile yazma | Tuzsuz özet IPv4'te geri çözülür (takma adlandırma, anonimleştirme değil); IPv6 /64 içinde adres döndürerek sınır atlatılır; yarım yazım sayaçları sıfırlar; `app_url` yoluyla WAMP bağlantısı bozulur; test adı iddiayla uyuşmuyordu | Bağımsız kod denetimi (`git diff` okuması) | HMAC + tuz, /64, kova tavanı, `.tmp`+`rename`, yalnızca köken `app_url`, test yeniden adlandırıldı |
 | 08.11 | "İlanların resimleri olsun" isteği üzerine örnek veriye PHP GD ile çizilmiş 36 ilan fotoğrafı | Ders kuralına aykırıydı: "Resim, ikon veya çizim dosyası hazırlanmaz." Yapay zekâ isteği uygularken kuralla çeliştiğini söylemedi. | 09.11 kural denetiminde ders belgesi madde madde yeniden okunurken | Önce kapatıldı (PR #84), 10.11'de çizim kodu depodan silindi (PR #86). Kural dışı istekler artık uygulanmadan önce sorgulanıyor. |
 | 08.11 | Parola sıfırlama e-postasını yalnızca `storage/mail` klasörüne yazan ilk sürüm | Kullanıcı sıfırlama bağlantısını hiçbir yerde göremiyordu (yetersiz çözüm). | Uygulamayı deneyen grup üyesi bildirdi | Geliştirme posta kutusu (`/posta-kutusu`) ve isteğe bağlı gerçek SMTP eklendi (PR #81). "Kayıtlı olmayan adrese de aynı mesaj" davranışı bilinçli olduğu (hesap varlığı sızdırılmaz) için korundu ve açıklandı. |
 | 10.11 | 5 saniyede bir yenilenen sayfa bölümleri | Her yenileme isteği oturumun son işlem zamanını ilerletiyordu; 30 dakikalık oturum zaman aşımı hiç çalışmıyordu. | Kod incelemesi; ardından zaman aşımı geçici sunucuda 1 dakikaya indirilerek tarayıcıda denendi | Kendiliğinden yenilenen istekler işlem sayılmadı, oturumsuz istekler 401 alıyor; testleri eklendi (PR #86). |
@@ -40,6 +41,7 @@ Aşağıdaki örnekler kayıtlardan derlendi. Her birinde yapay zekânın öneri
 | 15.12 | Veri hacmi ajanı (C): tam hacim ölçümünü `php -d memory_limit=1G` ile yapıp raporladı | Varsayılan 128M sınırında seeder çöküyordu (önce tepe 146 MB); ajan bunu bildirmedi, kurulum komutu başka makinede çökecekti. | Bağımsız inceleme (opus) ölçümü kendisi tekrarlayınca | Birimler parça parça okunur hâle getirildi (tepe 44 MB), `seed_memory_limit` ayarı eklendi, `migrate.php` ve `seed.php` bunu uygular; 128M ile kurulum denendi. |
 | 15.12 | Analiz ajanı (B): en az rezervasyon, ilk N ve trend ay sayısı eşiklerini koda gömdü | CLAUDE.md Bölüm 4'e aykırı: sayısal ayarlar yalnızca `config/app.php`'de olmalı. | Bağımsız inceleme ve `SettingsTest` kuralı | `analiz_min_rezervasyon`, `analiz_ilk_n`, `analiz_trend_ay` anahtarlarına taşındı. |
 | 15.12 | SQL nesneleri ajanı (A): `ev_temizlik` olayını test veritabanında da açık bıraktı | Olay gerçek `NOW()` ile çalışır; testlerin `FrozenClock` ile yazdığı eski jeton ve kilit satırlarını silebilirdi. Ajan bu riski düşünmedi. | Bağımsız inceleme | Test veritabanlarında olay `DISABLE` edilir (`AppTestCase::disableCleanupEvent()`); `schema.sql`'den kurulan taze veritabanında etkin olduğu ayrı testle doğrulanır. |
+| 15.12 | CLAUDE.md Bölüm 8'deki hata numarası: "sonraki H-16" yazıldı (Ajan6 H-15–H-18 kullandığı için yanlıştı) | Numara çakışacaktı; sıradaki numara H-19'dur | `docs/hata-kayitlari.md` son numarası kontrol edildi | Ayrı Haiku ajanıyla H-19 olarak düzeltildi. |
 | 15.12 | Kapı ajanı (`test-dogrulayici`): yeni dosyalarda CRLF satır sonu bildirdi | Yanlış pozitifti: Git Bash'te `grep -c $'\r'` yanlış sayı verdi; dosyalar LF idi. | Ana oturum baytları PHP `substr_count` ile saydı | CR sayısı 0 çıktı, dosyalara dokunulmadı. Satır sonu denetimi PHP ile yapılıyor. |
 
 Reddedilen veya değiştirilen öneriler:
@@ -49,6 +51,60 @@ Reddedilen veya değiştirilen öneriler:
 - Bildirim sayacının 15 saniye olan yenileme aralığı, ders kalıbındaki "birkaç saniyede bir" ifadesine göre 5 saniyeye indirildi (PR #85).
 
 ## Kayıtlar
+
+### 15.12.2026 · Kaan Şahin · Claude Code (Opus 5.5 + Sonnet/Haiku alt ajanlar) · Final güvenlik, belge denetimi ve sıfırdan kurulum
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Final teslimden önce güvenlik, belge tutarlılığı ve sıfırdan MySQL kurulumunu doğrulamak; belgelerdeki sayıları ölçümle eşitlemek. |
+| İstem özeti | Dalga 1: 6 paralel alt ajan (Ajan1 `gelistirici` Sonnet güvenlik; Ajan2 `veritabani-uzmani` Sonnet aylık trend SQL; Ajan3 `basit-isci` Haiku Group etiketleri; Ajan4 `belge-yazici` Sonnet SRS; Ajan5 Haiku tasarım/veritabanı/CLAUDE.md; Ajan6 Haiku hata kayıtları ve gerekçe). Ana oturum (Opus) diff'i okudu ve testleri yeniden koşturdu. Dalga 2: Ajan7 `belge-yazici` Sonnet, Ajan8 Haiku (izlenebilirlik betikleri, süreç raporu, README, bu kayıt), Ajan9 `basit-isci` Haiku tarama. |
+| Çıktı | Güvenlik düzeltmeleri (H-12 sıfırlama bağlantısı, H-13 hız sınırı, H-14 günlük döndürme ve uyarı); aylık trend SQL'i `ix_reservations_checkin` (006) indeksini kullanır; SRS v2.4 (FR-47, NFR-20, NFR-21); H-15–H-18 hata kayıtları; izlenebilirlik ve MySQL izlenebilirlik belgeleri `composer izlenebilirlik` / `composer test:mysql:izlenebilirlik` betikleriyle yeniden üretildi; süreç raporu ve README ölçümlerle eşitlendi. |
+| Doğrulama | PHPStan seviye 6: 299 dosya, hata yok. PHPCS PSR-12: 299 dosya, 0 hata. JSON: 387 test, 2207 doğrulama, 75 atlandı, 0 başarısız. MySQL: 387 test, 14.535 doğrulama, 2 atlandı, 0 başarısız. Kural bozma: 7/7 deney yakalandı; geri yüklemeden sonra 381 test geçti. İzlenebilirlik: 168 gereksinim, 335 test; MySQL: 333 geçti, 2 atlandı, 8/8 VT kodunda test var. Sıfırdan kurulum (`composer migrate:fresh`): 21 tablo (ER'deki 20 tablo ve `schema_migrations`), 3 görünüm, 1 yordam, 3 tetikleyici, 1 olay, 6 migration; 655 kullanıcı, 88 ilan, 27.749 rezervasyon; aylık trend medyanı 147,3 ms. Canlı istekler: `/`, `/ara?konum=Antalya`, `/ilan/1`, `/giris` 200; eksik parametreli `/api/musaitlik` 422; güvenlik başlıkları (nosniff, DENY, same-origin) mevcut. CRLF sayısı 0. |
+
+Kabul edilen:
+
+- Ajan1 (`gelistirici`, Sonnet) güvenlik bulgularındaki kod düzeltmeleri. Gerekçe: her bulgu önce koda karşı doğrulandı, düzeltme testle kapatıldı; Opus diff incelemesinde kabul edildi.
+- Ajan2 (`veritabani-uzmani`, Sonnet) aylık trend SQL'i. Gerekçe: EXPLAIN çıktısında `range` ve `Using index` görüldü, tam tablo taraması yok.
+- Ajan3 (Haiku) test `#[Group]` etiketleri. Gerekçe: yalnızca etiket eklendi, davranış değişmedi; izlenebilirlik betiği etiketleri doğruladı.
+- Ajan4 (`belge-yazici`, Sonnet) SRS v2.4. Gerekçe: mevcut kodlar yeniden numaralanmadı, yalnızca yeni FR/NFR eklendi; izlenebilirlik kodları bozulmadı.
+- Ajan5 (Haiku) tasarım, veritabanı ve CLAUDE.md tutarlılığı. Gerekçe: ER diyagramına dokunulmadı (CLAUDE.md Bölüm 3 kuralı).
+- Ajan6 (Haiku) hata kayıtları H-15–H-18 ve izlenebilirlik gerekçe metinleri. Gerekçe: kayıtlar 07.12 Chrome QA bulgularıyla eşleşiyor.
+
+Değiştirilerek kabul edilen:
+
+- CLAUDE.md Bölüm 8'deki "sonraki H-16" ifadesi yanlıştı, çünkü Ajan6 H-15–H-18 numaralarını kullanmıştı. Sıradaki numara H-19'dur; ayrı bir Haiku ajanıyla H-19 olarak doğrulandı, CLAUDE.md'nin diğer bölümleri değişmedi.
+- İzlenebilirlik gerekçesindeki VT-08 satırında, bir test adının VT-08 altında listelenmesi düzeltildi. Gerekçe: `testReservationStatusTriggerRejectsLeavingFinalStates` tetikleyici denetimidir, transaction/kilit testi değildir; VT-02, FR-15, BR-12, NFR-20 altında kalır.
+- Kural bozma paydası `/352` yerine `/381` yazıldı. Gerekçe: `docs/kural-bozma-deneyi.md` bozulmadan önce 381 test geçtiğini kaydediyor.
+
+Reddedilen:
+
+- Ajan1'in önerdiği `base_url` ayarı (sıfırlama bağlantısını Host başlığına karşı korumak için). Gerekçe: #23 açığı zaten kapalıydı; `AuthController` sıfırlama bağlantısını Host başlığından değil `Settings::appUrl()` üzerinden (`config` `app_url`, `EVOTEL_APP_URL`) üretir (`src/Controller/AuthController.php` satır 27 ve 140). İkinci bir ayar yinelenme olurdu. Opus kodda teyit etti; `PasswordResetWebTest::testForgedHostHeaderDoesNotPoisonTheResetLink` (FR-04, NFR-14) bunu sınar.
+- Yapılmadı (öneri olarak reddedilmedi): tasarım Bölüm 9 matrisine UC-06–UC-11 sütunlarının uydurulması (kaynakta karşılığı olmadığı için) ve FR-47 grafik koordinatının tahmini.
+
+### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; doğrulama ve düzeltme `gelistirici` Sonnet 5.5) · Güvenlik turu denetim bulgularının doğrulanması (H-12 – H-14)
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Güvenlik eksikleri turundan sonra gelen bağımsız denetim (13 bulgu) ve kalite kapısı raporundaki her bulguyu koda karşı doğrulamak; gerçek olanları önce testle, sonra düzeltmeyle kapatmak; yanlış pozitifleri gerekçesiyle reddetmek. |
+| İstem özeti | Her bulgu için uygulandı/reddedildi kararı, belgelerin (guvenlik, hata-kayitlari, test-raporu, ai-gunlugu) güncellenmesi, ardından izlenebilirlik, MySQL izlenebilirlik, analiz ve stil kapıları. |
+| Çıktı | `Settings::normalizeOrigin` (app_url yalnızca köken), `RateLimiter` HMAC + IPv6 /64, `FileRateLimitStore` (kilit dosyası, `.tmp`+`rename`, kova tavanı `hiz_siniri_kova_tavan`, `purge`, `tuz.key`), `bin/gorev.php` purge, `Logger::rotate` sırası, `LogAlertState::exclusive`, yeni/yeniden adlandırılan testler, belgeler. |
+| Doğrulama | Komut çıktıları bu turun raporunda; son sayılar `docs/test-raporu.md` ve ana oturum koşusundadır. |
+
+Denetim bulguları ve kararlar:
+
+- Kabul edilen: #1 `app_url` WAMP gerilemesi. Gerekçe: `app_url` varsayılanı `:8000` iken `View::url` basePath ekliyordu; yol iki kez çıkabiliyordu. `Settings` artık yalnızca kökeni alır, README ve `yerel.ornek.php` WAMP için `http://localhost` yazar; `SettingsTest::testAppUrlKeepsOnlyTheOriginAndFallsBackWhenInvalid`.
+- Kabul edilen: #2 tuzsuz SHA-256 takma adlandırmadır. Gerekçe: IPv4 uzayı 2^32; HMAC-SHA256 ve `tuz.key` eklendi, belgelerde "takma adlı, hâlâ kişisel veri" yazıldı; istek gelmeyen kovalar için `purge()` ve `bin/gorev.php`. Testler: `testKeyIsSaltedHmacNotPlainSha256`, `testPurgeRemovesExpiredCountersEvenWithoutNewRequests`.
+- Kabul edilen: #3 IPv6 atlatma, tek kilitte O(n), yarım yazım. Gerekçe: /64 indirgemesi, kova tavanı (config), `.tmp`+`rename()` ve ayrı `.lock` dosyası; `testIpv6AddressesInTheSame64PrefixShareOneCounter`, `testBucketEntryCountIsCappedAndAtomicWriteLeavesNoTempFile`. Not: tek kilit yine de vardır, belgelerde sınırlama olarak yazıldı.
+- Kabul edilen: #4 test adı iddiayla uyuşmuyordu. `testApiRequestsGetJsonRetryAfterAnswer` → `testUnlimitedApiPathIsNotCounted`; rapor ve tasarım cümlesi düzeltildi (`/api/` altında sınırlı yol yok). Reddedilen alt öneri: `RATE_LIMITED_POSTS`'u yalnızca test için genişletmek (üretim koduna test kancası eklenmez).
+- Kabul edilen: #5 PR bağlantısı. Gerekçe: PR açılmadı; H-12 – H-14 durumu "PR bekleniyor (#98 planlandı)" yapıldı.
+- Kabul edilen: #6 döndürme sırası. Gerekçe: Windows'ta açık dosya `rename`'i başarısız olabilir ve zincir kaymış olurdu; artık önce `app.log` kenara alınır, başarısızsa zincire dokunulmaz (`testFailedRotationDoesNotShiftOrDeleteOlderFiles`). Reddedilen alt öneri: çok süreçli eşzamanlı yazım testi (tek `.lock` kodla garanti; süreç testi bu tur kapsamı dışı, sınırlama olarak kaldı).
+- Kabul edilen: #7 uyarı denetimi kilitsizdi. `LogAlertState::exclusive` ile `check()` tek kilit altında. Pencere sınırı (aynı saniye) pratikte önemsiz, değiştirilmedi.
+- Reddedilen: #8 katman sapması. Gerekçe: `RateLimitStoreInterface` ve `LogAlertState` dosya G/Ç yapar ama `ArchitectureTest` geçer ve sapma `tasarim.md` 12.8'de gerekçesiyle yazılıdır; CLAUDE.md'ye istisna eklemek ana oturumun/kullanıcının kararıdır (ana oturuma bildirildi).
+- Reddedilen: #9 gömülü varsayılanlar. Gerekçe: `Settings` varsayılanları projedeki kalıba uyar ve `SettingsTest` config eşleşmesini denetler; `AuthController`/`Logger` yapıcı varsayılanları yalnızca testlerde doğrudan kurulum içindir, çalışma yolunda değerler hep `config/app.php`'den gelir. Yeni tavan ayarı config'e eklendi.
+- Kabul edilen: #10 `mkdir` izni 0775 yapıldı (yeniden yazılan depoda).
+- Kabul edilen: #11 H-numarası: `hata-kayitlari.md` "sıradaki H-15" yapıldı. CLAUDE.md §8'deki eski "sonraki H-11" ifadesi kural dosyası olduğu için değiştirilmedi, ana oturuma bildirildi.
+- Kabul edilen: #12 bu kayıt ayrı başlık ve tablo olarak eklendi; yanılgılar aşağıdaki tabloya da yazıldı.
+- Reddedilen: #13 NFR-15 bağlantısı. Gerekçe: #23 madde numarası güvenlik listesinin OWASP A05/A07 eşlemesidir; FR-04 de aynı satırda bağlıdır, önemsiz.
 
 ### 15.12.2026 · Kaan Şahin · Claude Code (Opus 5.5) · SRS v2.4, tasarım ve raporlar
 
@@ -67,6 +123,19 @@ Reddedilen veya değiştirilen öneriler:
 - Değiştirilerek kabul edilen: ödeme durumu `beklemede` ölçütte bilinçli istisna olarak belgelendi (SRS NFR-21, test raporu Bölüm 14). Gerekçe: simüle ödeme eşzamanlı sonuçlanır, kaynak kodda `PaymentStatus::Beklemede` hiç yazılmaz; örnek veride üretmek uygulamanın asla oluşturmadığı kayıt uydurmak olurdu.
 - Reddedilen: örnek veriye `beklemede` ödeme eklemek. Gerekçe: yukarıdaki istisna; gerçek bir ödeme sağlayıcısı eklendiğinde ele alınır.
 - Doğrulama notu: bu turda ana oturum sayıları ve komutları çalıştırarak doğruladı; yeni testle MySQL normal koşuda atlanan sayısı bir artar, ama bu koşunun sayısı bu kayıtta ölçülmüş değer olarak yazılmadı.
+
+**Güvenlik eksikleri turu (15.12.2026).** `docs/guvenlik.md` denetiminde ❌ kalan üç madde (#23 Host başlığı, #29 genel hız sınırı, #48 günlük döndürme ve uyarı) için kullanıcı "Üçünü de kapat" kararını verdi. Alt ajanlar: üç `gelistirici` (sonnet) paralel, her biri ayrı madde ve ayrı dosya kümesiyle (`host`: `AuthController`, `Settings`, `PasswordResetWebTest`; `hiz`: `RateLimiter`, `FileRateLimitStore`, `Kernel`, `RateLimitTest`; `gunluk`: `Logger`, `LogAlertService`, `bin/gorev.php`, `LogRotationAndAlertTest`); `Settings`, `config/app.php`, `Container` ve `SettingsTest` ortak dosyalardır, her ajan yalnızca küçük, yerel ekleme yaptı. `belge-yazici` (sonnet): bu turun belge güncellemesi (guvenlik.md, hata-kayitlari.md H-12 – H-14, SRS, tasarım 12.8, test raporu, README, süreç raporu, bu kayıt, izlenebilirlik gerekçe dosyaları); geliştirici raporlarını koda karşı okuyarak yazdı. `test-dogrulayici` (sonnet) ve bağımsız denetçi: bu kayıt yazılırken henüz çalışmamıştı; sonuçları ayrı bir güncellemede eklenecek, bu satırda sonuç iddiası yoktur. Geliştiricilerin bildirdiği JSON koşusu (373 test, 75 atlandı, hata yok) ve `composer stil` (299/299) ana oturumca bu kayıt için yeniden çalıştırılmadı; ana oturum diff'i ve denetim sonucunu inceleyip kararını bu kayda ayrıca yazacaktır.
+
+- Kabul edilen: sıfırlama adresinin yapılandırmadaki `app_url` değerinden alınması (`EVOTEL_APP_URL`). Gerekçe: adres tek ve sabit olduğundan `Host` başlığını doğrulamaya gerek kalmaz; hesap yalnızca birleştirmedir, Service'e dokunulmadı.
+- Kabul edilen: hız sınırı için IP'nin yalnızca `REMOTE_ADDR`'dan okunması ve depoda IP'nin özetinin tutulması (sonradan tuzsuz SHA-256 yerine HMAC-SHA256 yapıldı, bkz. aşağıdaki denetim kaydı). Gerekçe: `X-Forwarded-For` istemci tarafından sahteleştirilebilir, ham IP kişisel veridir.
+- Kabul edilen: hız sınırı sayaçlarının `storage/ratelimit/` dosyalarında tutulması, sınırın depo yazılamazsa sessizce atlanmak yerine 503 vermesi. Gerekçe: ER bağlayıcıdır (tablo eklenemez); sessiz atlama sınırı etkisiz kılardı.
+- Kabul edilen: `hiz` ajanının kendine ayrılan dosyalar dışında `.gitignore`'a `/storage/ratelimit/` satırını eklemesi. Gerekçe: sayaçlar git'e girmemeli; değişiklik tek satırdır.
+- Değiştirilerek kabul edilen: hız sınırı deposunun `src/Repository/` yerine `src/Support/` altına konması. Gerekçe: `ArchitectureTest` oradaki her arayüz için Json ve MySql uygulaması ister; bu depo iki kipte de aynı dosya deposudur.
+- Değiştirilerek kabul edilen: günlük uyarısının son gönderim zamanının tabloda değil `storage/logs/uyari-durumu.txt` dosyasında tutulması. Gerekçe: ER'ye tablo eklenemez; aynı pencerede ikinci bildirimi önlemek için küçük bir durum dosyası yeterlidir.
+- Reddedilen: `allowed_hosts` beyaz listesi. Gerekçe: sabit `app_url` ile gereksizdir.
+- Reddedilen: hız sınırında `X-Forwarded-For` okunması. Gerekçe: sahteleştirilebilir; sınırlama ters vekil arkasında tüm isteklerin tek IP görünmesi olarak belgelendi.
+- Reddedilen: `login_attempts` tablosunu genişletmek ya da yeni tablo eklemek. Gerekçe: ER bağlayıcı, tablolar değişmez.
+- Doğrulanmayan iddialar: `Host` ve günlük düzeltmelerinin geri alınınca testlerin kırıldığı denenmedi (geliştirici bildirdi); hız sınırı için geliştirici `Kernel`'deki `hit` çağrısını devre dışı bırakınca 6 testin kırıldığını bildirdi, belge yazarı bunu yeniden çalıştırmadı.
 
 Önceki turda ders şablonuna göre paket düzeni için başlatılan iş akışı kullanıcı tarafından durduruldu; yarım kalan deneme veritabanı ve geçici sunucu temizlendi. Düzen bu turda dosya taşımadan, README'deki tabloyla uygulandı.
 
@@ -445,7 +514,7 @@ Reddedilen veya değiştirilen öneriler:
 | Değiştirilen / reddedilen | Lovable'ın React/Tailwind kodu kullanılmadı (framework yasağı); derleme hatası veren sayfaları düzeltmek için ek kredi harcanmadı. Rezervasyonda "Tamamlandı" rozeti mercan yerine mavi yapıldı, çünkü mercan uyarı gibi görünüyordu. `btn-success` düğmeleri de vurgu rengini aldı: eski temada iki renk zaten aynıydı ve "Kaydet/Filtrele" ana eylemdir. `DemoSeederTest` yer tutucu sınıfını tam metin olarak arıyordu; tür sınıfı eklendiği için sınama düzenli ifadeye çevrildi, testin amacı (fotoğrafı olmayan ilanda emoji) korundu. |
 | Dikkat edilecekler (14.11) | Bootstrap ve yazı tipi eskiden olduğu gibi CDN'den yüklenir. İnternet yoksa sayfa stilsiz görünür; sunumdan önce bağlantı kontrol edilmeli. Ekip deposu paketleri bu değişiklik için henüz yeniden üretilmedi. |
 
-### 16–19.11.2026 · Kaan Şahin · Aşama 2 ve Dönem Projesi şartları denetimi (form koruma, saat bağımlılığı, canlı arama parçaları, yerel Bootstrap ve belgeler)
+### 16–19.11.2026 · Kaan Şahin · (araç ve model kaydedilmedi) · Aşama 2 ve Dönem Projesi şartları denetimi (form koruma, saat bağımlılığı, canlı arama parçaları, yerel Bootstrap ve belgeler)
 
 | Alan | İçerik |
 | --- | --- |
@@ -454,7 +523,7 @@ Reddedilen veya değiştirilen öneriler:
 | Çıktı | `views/host/pricing.php` (4 alt formda `$oldFor` ve `$unitSelect`), `HostController` + `views/host/photos.php` (seçili oda), `ReservationController` + `views/reservation/preview.php` (`kosullar` ve `odeme_sonucu`), `HostController` / `AdminController` + `views/reports/report.php` (hatalı tarih girdilerinin korunması), `views/admin/_users_table.php` + `views/admin/reviews.php` (`durum` alan hatası), `Kernel` + `views/property/_calendar.php` + `views/host/_reservations_table.php` (`clockNow` paylaşımı); ardından `PropertyController::searchFragment`, `ProfileController::toggleFavorite` ve `AdminController::usersFragment` içinde canlı arama parçalarının `donus` adresleri düzeltildi (`testLiveSearchFragmentsKeepPageReturnUrls`), Bootstrap 5.3.3 (`public/assets/bootstrap.min.css`, `public/assets/bootstrap.bundle.min.js`) yerel olarak projeye eklenerek dış CDN/font bağlantıları kaldırıldı (tamamen internetsiz çalışma, commit `d27a27e`), `docs/*` (dahil `docs/asama2-teslim-dokumani.md`) ve `paylasim/` paketleri güncellendi. |
 | Doğrulama | PHPUnit (`255 test / 1896 doğrulama`, MySQL'e özel 7 test JSON kipinde atlandı), PHPStan seviye 6 (`261 dosya`, 0 hata) ve PHPCS PSR-12 (`261 dosya`, 0 hata) çalıştırıldı. |
 
-### 16.11.2026 · Utku Camuzcu · Katman İncelemesi (`1-utku`: Altyapı, HTTP Çekirdeği, Container)
+### 16.11.2026 · Utku Camuzcu · (araç ve model kaydedilmedi) · Katman İncelemesi (`1-utku`: Altyapı, HTTP Çekirdeği, Container)
 
 | Alan | İçerik |
 | --- | --- |
@@ -462,7 +531,7 @@ Reddedilen veya değiştirilen öneriler:
 | İncelenen dosyalar | `composer.json`, `config/app.php`, `public/index.php`, `src/Support/` (`DateRange`, `Money`, `FrozenClock`), `src/Core/` (`Kernel`, `Router`, `Request`, `Response`, `Session`, `Csrf`, `Auth`, `View`, `Container`), `tests/Unit/ArchitectureTest.php`. |
 | Doğrulama ve notlar | Tek giriş noktası (`public/index.php`), PSR-4 yükleme, CSRF jetonu, rota bazlı erişim kontrolü (`Kernel::dispatch`), oturum zaman aşımı (`60 dk`) ve `Container::repository()` soyutlaması incelendi. `Kernel` içindeki arka plan isteklerinin (`/parca/` ve `GET /api/`) oturum süresini uzatmaması ve `clockNow` paylaşımının testlerde `FrozenClock` ile uyumu doğrulandı. |
 
-### 16.11.2026 · Onur Akbalık · Katman İncelemesi (`2-onur`: Modeller, Repository Arayüzleri, JSON Motoru)
+### 16.11.2026 · Onur Akbalık · (araç ve model kaydedilmedi) · Katman İncelemesi (`2-onur`: Modeller, Repository Arayüzleri, JSON Motoru)
 
 | Alan | İçerik |
 | --- | --- |
@@ -470,7 +539,7 @@ Reddedilen veya değiştirilen öneriler:
 | İncelenen dosyalar | `src/Model/*`, `src/Exception/*`, `src/Repository/*Interface.php`, `src/Repository/Json/` (`JsonDatabase`, `JsonSchema`, `JsonReservationRepository`, `JsonTransactionManager`, `JsonDataSnapshot`), `tests/Support/InMemory/*`, `tests/Concurrency/ParallelReservationTest.php`, `tests/Integration/ReservationRepositoryContractTest.php`. |
 | Doğrulama ve notlar | `JsonDatabase::transaction` içinde `flock(LOCK_EX)` kilidi, `.tmp-` geçici dosya + `.journal.json` günlüğü + atomik `rename()`, `JsonReservationRepository::findOverlapping` içindeki yarı açık aralık kesişimi (`check_in < out && in < check_out`), `updateStatusIf` koşullu güncellemesi ve `UNIQUE(unit_id, night_date)` kısıtı incelenip testlerle doğrulandı. |
 
-### 16.11.2026 · İrem Ablak · Katman İncelemesi (`3-irem`: Çekirdek Servisler ve Birim Testleri)
+### 16.11.2026 · İrem Ablak · (araç ve model kaydedilmedi) · Katman İncelemesi (`3-irem`: Çekirdek Servisler ve Birim Testleri)
 
 | Alan | İçerik |
 | --- | --- |
@@ -478,7 +547,7 @@ Reddedilen veya değiştirilen öneriler:
 | İncelenen dosyalar | `src/Service/BookingConflictService.php`, `src/Service/ReservationService.php`, `src/Service/PricingService.php` (`Pricing/` stratejileri), `src/Service/RefundService.php` (`Refund/` stratejileri), `src/Service/ReservationStateMachine.php` (`State/` durumları), `src/Service/AuthService.php`, `src/Service/PhotoService.php`, `tests/Unit/Service/*`. |
 | Doğrulama ve notlar | Çakışma karar kuralının tek kopya olarak `BookingConflictService` içinde toplanması, süresi dolan bekletmelerin `isBlocking` ile anlık düşmesi (*lazy expiry*), Strategy desenli gecelik fiyat/iade hesabı ve State desenli durum geçişlerinde gecelerin aynı işlem içinde serbest bırakılması incelendi; sahte depolu birim testleri (`BookingConflictServiceTest`, `PricingServiceTest`) doğrulandı. |
 
-### 07.12.2026 · Kaan Şahin · Google Chrome QA testi ve 4 hatanın düzeltilmesi
+### 07.12.2026 · Kaan Şahin · Google Chrome (model kaydedilmedi) · QA testi ve 4 hatanın düzeltilmesi
 
 | Alan | İçerik |
 | --- | --- |

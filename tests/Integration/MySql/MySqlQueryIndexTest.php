@@ -52,6 +52,7 @@ final class MySqlQueryIndexTest extends AppTestCase
     #[Group('VT-06')]
     #[Group('BR-11')]
     #[Group('BR-12')]
+    #[Group('NFR-11')]
     public function testFindOverlappingUsesTheOverlapIndex(): void
     {
         $this->seedLargeDataset();
@@ -66,6 +67,7 @@ final class MySqlQueryIndexTest extends AppTestCase
 
     #[Group('VT-06')]
     #[Group('BR-15')]
+    #[Group('NFR-11')]
     public function testFindExpiredHoldsUsesTheHoldIndex(): void
     {
         $this->seedLargeDataset();
@@ -84,6 +86,7 @@ final class MySqlQueryIndexTest extends AppTestCase
     #[Group('VT-06')]
     #[Group('BR-11')]
     #[Group('BR-12')]
+    #[Group('NFR-11')]
     public function testNightUniquenessLookupUsesTheUniqueNightIndex(): void
     {
         $this->seedLargeDataset();
@@ -113,6 +116,7 @@ final class MySqlQueryIndexTest extends AppTestCase
     #[Group('VT-06')]
     #[Group('VT-08')]
     #[Group('NFR-05')]
+    #[Group('NFR-11')]
     public function testLockUnitSelectUsesPrimaryKeyForASingleRowLock(): void
     {
         $this->seedLargeDataset();
@@ -131,7 +135,8 @@ final class MySqlQueryIndexTest extends AppTestCase
     }
 
     #[Group('VT-06')]
-    #[Group('FR-17')]
+    #[Group('FR-06')]
+    #[Group('NFR-11')]
     public function testFindByStatusUsesTheStatusCityIndex(): void
     {
         $this->seedLargeDataset();
@@ -149,6 +154,7 @@ final class MySqlQueryIndexTest extends AppTestCase
     #[Group('VT-06')]
     #[Group('VT-05')]
     #[Group('FR-30')]
+    #[Group('NFR-11')]
     public function testReportRowsJoinUsesIndexesOnEveryJoinedTable(): void
     {
         $this->seedLargeDataset();

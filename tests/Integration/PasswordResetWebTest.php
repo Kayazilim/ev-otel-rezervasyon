@@ -111,6 +111,23 @@ final class PasswordResetWebTest extends AppTestCase
         self::assertSame(410, $this->post('/parola-sifirla/' . $token, ['parola' => 'BaskaParola2026'])->status, 'Bağlantı ikinci kez kullanılamaz');
     }
 
+    /** OWASP A05/A07: sahte Host başlığı e-postadaki bağlantıya sızamaz (reset poisoning); adres app_url'den gelir. */
+    #[Group('FR-04')]
+    #[Group('NFR-14')]
+    public function testForgedHostHeaderDoesNotPoisonTheResetLink(): void
+    {
+        $this->get('/giris'); // CSRF jetonu için oturum
+        $post = ['eposta' => 'ali@evotel.test', '_csrf' => $_SESSION['_csrf'] ?? ''];
+        $server = ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_HOST' => 'saldirgan.example'];
+        $response = $this->kernel->handle(new Request('POST', '/parola-sifirla', [], $post, [], $server));
+        self::assertSame(303, $response->status);
+
+        $id = $this->c->mailbox()->latest()[0]->id;
+        $body = $this->get('/posta-kutusu/' . $id)->body;
+        self::assertStringNotContainsString('saldirgan.example', $body);
+        self::assertSame(1, preg_match('~href="http://localhost:8000/parola-sifirla/[0-9a-f]{64}"~', $body));
+    }
+
     /** Posta kutusundaki son sıfırlama iletisinin bağlantısındaki jeton. */
     private function tokenFromMailbox(): string
     {

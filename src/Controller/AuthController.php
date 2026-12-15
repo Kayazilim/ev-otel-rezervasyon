@@ -24,6 +24,7 @@ final class AuthController extends Controller
         Auth $auth,
         private readonly AuthService $authService,
         private readonly ClockInterface $clock,
+        private readonly string $appUrl = 'http://localhost:8000',
     ) {
         parent::__construct($view, $session, $auth);
     }
@@ -135,7 +136,8 @@ final class AuthController extends Controller
                 'old' => ['eposta' => $request->input('eposta')],
             ], 422);
         }
-        $base = ($request->isHttps() ? 'https://' : 'http://') . $request->header('Host');
+        // Host başlığı istemci denetimindedir (reset poisoning); bağlantının adresi yapılandırmadan (app_url) gelir.
+        $base = rtrim($this->appUrl, '/');
         $this->authService->requestPasswordReset($email, fn (string $token): string => $base . $this->view->url('/parola-sifirla/' . $token));
         // Kayıtlı olsun olmasın aynı yanıt (hesap varlığı sızdırılmaz); simüle modda giriş sayfası posta kutusunu gösterir.
         $this->flash('info', 'Bu e-posta adresiyle kayıtlı bir hesap varsa sıfırlama bağlantısı gönderildi. Güvenlik nedeniyle adresin kayıtlı olup olmadığını göstermiyoruz.');

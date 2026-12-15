@@ -125,6 +125,17 @@ final class Request
         return is_string($address) && in_array($address, ['127.0.0.1', '::1', '::ffff:127.0.0.1'], true);
     }
 
+    /**
+     * İstemci IP'si (hız sınırı için). Yalnızca REMOTE_ADDR okunur: X-Forwarded-For gibi başlıklar istemci tarafından
+     * sahteleştirilebilir, bu yüzden güvenilmez.
+     */
+    public function clientIp(): string
+    {
+        $address = $this->server['REMOTE_ADDR'] ?? '';
+
+        return is_string($address) && $address !== '' ? $address : 'bilinmiyor';
+    }
+
     /** Girdide bozuk kodlanmış (UTF-8 olmayan) metin var mı? Böyle bir metin JSON veri dosyasına yazılamaz. */
     public function hasInvalidEncoding(): bool
     {
