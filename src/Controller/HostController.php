@@ -22,6 +22,7 @@ use App\Model\RoomType;
 use App\Model\UnitStatus;
 use App\Model\ValueType;
 use App\Service\AvailabilityService;
+use App\Service\CalendarImportService;
 use App\Service\Dto\PropertyInput;
 use App\Service\PhotoService;
 use App\Service\PriceRuleService;
@@ -51,6 +52,7 @@ final class HostController extends Controller
         private readonly ReservationService $reservations,
         private readonly ReportService $reports,
         private readonly ClockInterface $clock,
+        private readonly CalendarImportService $calendarImport,
     ) {
         parent::__construct($view, $session, $auth);
     }
@@ -305,6 +307,25 @@ final class HostController extends Controller
         return $this->redirect('/panel/takvim', ['ilan' => $request->input('ilan'), 'birim' => $unitId, 'ay' => substr($request->input('baslangic'), 0, 7)]);
     }
 
+    /** FR-22 (genişletme): takvim istisnalarını CSV ile toplu içe aktarma; hepsi-ya-hiç. */
+    public function importCalendarCsv(Request $request): Response
+    {
+        try {
+            $count = $this->calendarImport->importUpload($this->userId(), $request->file('csv'));
+        } catch (ValidationException $e) {
+            return $this->calendarPage($request, $e->errors(), $request->post, 422);
+        }
+        $this->flash('success', $count . ' satır içe aktarıldı.');
+
+        return $this->redirect('/panel/takvim', ['ilan' => $request->input('ilan'), 'birim' => $request->input('birim')]);
+    }
+
+    /** Örnek CSV: başlık + sahibin gerçek birimlerinden iki satır. */
+    public function sampleCalendarCsv(Request $request): Response
+    {
+        return Response::csv('takvim-ornek.csv', $this->calendarImport->sampleRows($this->userId()));
+    }
+
     public function reservations(Request $request): Response
     {
         $status = ReservationStatus::tryFrom($request->query('durum'));
@@ -544,6 +565,8 @@ final class HostController extends Controller
             'unitId' => $unitId,
             'month' => sprintf('%04d-%02d', $year, $month),
             'calendar' => $unitId > 0 ? $this->availability->monthCalendar($unitId, $year, $month) : null,
+            'csvMaxRows' => $this->calendarImport->maxRows(),
+            'csvMaxKb' => intdiv($this->calendarImport->maxBytes(), 1024),
             'errors' => $errors,
             'old' => $values,
         ], $status);

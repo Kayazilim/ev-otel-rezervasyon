@@ -30,7 +30,7 @@ GitHub'da her SRS gereksinimi bir issue'dur; aşamalar milestone olarak, iş ak�
 | Gereksinim | Sürüm | Not |
 | --- | --- | --- |
 | PHP | 8.2 veya üzeri (`composer.json`: `>=8.2`); denenen: 8.3.28 | Eklentiler: `pdo_mysql`, `fileinfo`, `mbstring`, `json`. Xdebug yalnızca `composer kapsam` için isteğe bağlıdır. |
-| Composer | 2.x; denenen: 2.10.3 | Yalnızca PHPUnit, PHPStan ve PHPCS kurar. |
+| Composer | 2.x; denenen: 2.10.3 | **Uygulamayı çalıştırmak için gerekmez.** `vendor/` yoksa `src/bootstrap.php` yedek yükleyici `src/autoload.php` dosyasına düşer. Yalnızca PHPUnit, PHPStan ve PHPCS (test, analiz, stil) için kurulur. |
 | MySQL | 8.0 veya üzeri; denenen: 8.4.7 (WAMP) | Varsayılan veri deposu. |
 | Git | Güncel sürüm | Depoyu indirmek için. |
 | Node / npm | Gerekmez | Bootstrap 5.3.3 `public/assets` içinde yereldir; CDN yok. |
@@ -50,7 +50,7 @@ git clone https://github.com/Kayazilim/ev-otel-rezervasyon.git
 cd ev-otel-rezervasyon
 ```
 
-3. Bağımlılıkları kurun (yalnızca test ve kod kalitesi araçları; uygulama çalışırken framework kullanılmaz):
+3. Bağımlılıkları kurun (isteğe bağlı: yalnızca testler ve kod kalitesi araçları için; uygulama çalışırken framework kullanılmaz). **Composer'sız çalışma:** `vendor/` klasörü yoksa uygulama ve `bin/*.php` betikleri `src/autoload.php` ile açılır; bu adımı atlayıp 5. adımda `composer migrate:fresh` yerine `php bin/migrate.php --fresh --seed`, 6. adımda `composer serve` yerine `php -S localhost:8000 -t public public/index.php` kullanın. `composer.json` içindeki `autoload.files` değişirse `src/autoload.php` elle güncellenir (`ComposerlessAutoloadTest` denetler).
 
 ```bash
 composer install
@@ -78,6 +78,8 @@ mysql -u root --default-character-set=utf8mb4 < database/ornek-veri.sql
 ```
 
 **phpMyAdmin ile adım adım:** (1) WAMP simgesi yeşil olsun; `http://localhost/phpmyadmin` adresini açın, kullanıcı `root`, parola boş. (2) Soldan veritabanı **seçmeden** üstteki **İçe Aktar** sekmesine girin ve `database/schema.sql` dosyasını yükleyin: `evotel` veritabanı kurulur (20 ER tablosu + migration kaydı için `schema_migrations`, yani 21 tablo; 3 görünüm, 1 saklı yordam, 3 tetikleyici, 1 olay). (3) Aynı sekmeden `database/ornek-veri.sql` dosyasını yükleyin (yaklaşık 32 MB). (4) Dosya boyutu veya zaman aşımı hatası alırsanız WAMP simgesi → PHP → `php.ini` dosyasında `upload_max_filesize = 64M`, `post_max_size = 64M` ve `max_execution_time = 300` yapın, WAMP'ta Apache'yi yeniden başlatın (Tüm servisleri yeniden başlat) ve yüklemeyi yenileyin. Hâlâ olmuyorsa aşağıdaki tek satır `mysql` komutunu veya `composer migrate:fresh` kullanın. Sıra her zaman `schema.sql` → `ornek-veri.sql` olmalıdır.
+
+**phpMyAdmin sınırına takılmadan (parçalı yükleme):** `database/ornek-veri.sql` yerine `database/ornek-veri-parcalar/` klasöründeki 18 parçayı (`ornek-veri-01.sql` … `ornek-veri-18.sql`, her biri en çok 1.894.481 bayt, yani phpMyAdmin'in 2 MB sınırının altında) önce `schema.sql`, sonra sırayla ve her birini ayrı ayrı İçe Aktar sekmesinden yükleyin; `php.ini` değiştirmeniz gerekmez. Bir parça zaman aşımı verirse `schema.sql`'den baştan başlayın. Ayrıntı: `database/ornek-veri-parcalar/BENIOKU.md`. `ornek-veri.sql` değişirse parçalar `composer ornek-veri:bol` (`php bin/ornek-veri-bol.php [--boyut=1900000]`) ile yeniden üretilir. Seçenekler: tek dosya (`ornek-veri.sql`, yukarıdaki `php.ini` artırımıyla), parçalar veya `mysql` komutu.
 
 `composer migrate:fresh` veriyi kurulum gününe göre üretir; aynı gün kaç kez veya hangi saatte çalıştırılırsa çalıştırılsın sayılar ve senaryolar aynıdır (yalnızca zaman damgaları saatle kayar). `database/ornek-veri.sql` ise 15.12.2026'da alınmış sabit bir dökümdür; başka bir gün içe aktarılırsa beklemede ve devam eden senaryolar geçmişte kalabilir. Sunumdan önce `composer migrate:fresh` önerilir. (PowerShell'de `<` yönlendirmesi çalışmaz; orada `cmd /c "C:\wamp64\bin\mysql\mysql8.4.7\bin\mysql.exe -u root --default-character-set=utf8mb4 < database\schema.sql"` biçimini kullanın veya phpMyAdmin'i seçin.)
 
@@ -108,7 +110,7 @@ composer stil        # PHPCS (PSR-12)
 2. `/ara` sayfası ilan sonuçlarını getiriyor.
 3. `yonetici@evotel.test` demo hesabıyla (parola [Demo hesapları](#demo-hesapları) bölümünde) giriş yapılıp `/yonetim/rapor` açılıyor.
 4. Bir demo müşteriyle (ör. `ali@evotel.test`) giriş yapılabiliyor.
-5. `composer test` hatasız geçiyor (390 test).
+5. `composer test` hatasız geçiyor (413 test, 75 atlanan MySQL testi; JSON kipi).
 
 MySQL çalışmıyorsa veya tablolar kurulmamışsa sayfada "Veri deposuna ulaşılamıyor" ve yapılacak işlem yazar. Şema ve indeks gerekçeleri: [docs/veritabani.md](docs/veritabani.md).
 
@@ -187,6 +189,10 @@ Kapsam: her rol (müşteri 611, ilan sahibi 43, yönetici 1) ve şemadaki her du
 
 **Fotoğraflar:** ders kuralı gereği resim, ikon veya çizim dosyası hazırlanmaz; örnek veride ilanlar emoji yer tutucuyla görünür. Gerçek fotoğraflar ilan sahibi panelinden (İlanlarım → Fotoğraflar) yüklenir (FR-46). Örnek veri fotoğraf üretmez; çizim üreten kod depoda yoktur.
 
+### CSV ile takvim toplu içe aktarma
+
+İlan sahibi panelinde **Takvim** sayfasındaki "CSV ile toplu takvim güncelleme" bölümünden (`POST /panel/takvim/csv`, yalnızca ilan sahibi rolü, CSRF'li) birçok gecenin açık/kapalı durumu ve özel fiyatı tek dosyayla güncellenir (FR-22). Sütunlar: `birim` (birim kimliği), `tarih`, `durum`, `ozel_fiyat`. Ayırıcı virgül veya noktalı virgül otomatik seçilir; para `1234.50` veya `1.234,50` olabilir. **Örnek CSV indir** bağlantısı (`GET /panel/takvim/csv-ornek`) kendi birim kimliklerinizle dolu örnek verir. Sınırlar `config/app.php` içindedir: en çok 1000 satır (`csv_max_rows`), 512 KB (`csv_max_bytes`), en çok 20 hata gösterilir (`csv_max_errors`). Hepsi-ya-hiç: tek satır bile hatalıysa hiçbir değişiklik yapılmaz ve hatalar `N. satır: ...` biçiminde listelenir. Her satır tek tek takvim kurallarından geçer (sahiplik, geçmiş tarih, 365 gün, rezervasyonlu geceyi kapatma yasağı).
+
 ### Şikâyet akışı
 
 Kullanıcı bir ilan veya rezervasyon için şikâyet gönderince (FR-27):
@@ -254,7 +260,7 @@ composer test
 
 | Komut | Ne yapar |
 | --- | --- |
-| `composer test` | Tüm PHPUnit testleri, JSON deposunda (390 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
+| `composer test` | Tüm PHPUnit testleri, JSON deposunda (413 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
 | `composer test:mysql` | Aynı testler MySQL'de (`evotel_test` veritabanı; `EVOTEL_TEST_DB_HOST/PORT/USER/PASSWORD`). Testler her seferinde tabloları boşalttığı için adı `_test` ile bitmeyen veritabanında çalışmaz. |
 | `composer test:mysql:yavas` | Yavaş MySQL testi (`EVOTEL_TEST_SLOW=1`; yaklaşık 4 dk, tam hacim): `ornek-veri.sql` içe aktarımının `migrate:fresh` ile aynı veriyi verdiğini ve her durum/tür değerinin temsil edildiğini sınar (`SampleDataDumpEquivalenceTest`; ödeme durumu `beklemede` bilinçli istisnadır). Normal `composer test` ve `composer test:mysql` bu testi atlar. |
 | `composer test:hizli` | Eşzamanlılık testleri hariç |
@@ -265,9 +271,9 @@ composer test
 | `composer analiz` | PHPStan statik analiz (seviye 6; `src`, `bin`, `config`, `tests`) |
 | `composer stil` / `composer stil:duzelt` | PSR-12 kod stili denetimi / otomatik düzeltme |
 
-Son çalıştırma (15.12.2026; PHP 8.3.28, PHPUnit 11.5.57, MySQL 8.4.7): `composer test` JSON deposunda 390 test / 2482 doğrulama (75 atlandı; MySQL'e özel testler dahil), `composer test:mysql` MySQL'de 387 test / 14.535 doğrulama / 2 atlanan (15.12 ölçümü, yeni 3 test sonrası yeniden koşulacak; biri JSON'a özgü, biri yalnızca `composer test:mysql:yavas` ile koşan tam hacim testi), hepsi geçti. `composer analiz` 300 dosyada hatasız, `composer stil` 300 dosyada 0 hata/uyarı. 50 paralel istekli T-05 hem JSON'da hem MySQL'de 1 başarı, 49 çakışma verdi. Kural bozma deneyinde (15.12.2026) 7 kuralın 7'sinde ilgili testler kırıldı. Ayrıntı: [Test raporu](docs/test-raporu.md).
+Son çalıştırma (15.12.2026; PHP 8.3.28, PHPUnit 11.5.57, MySQL 8.4.7): `composer test` JSON deposunda 413 test / 3030 doğrulama (75 atlandı; MySQL'e özel testler), `composer test:mysql` MySQL'de 390 test / 14.810 doğrulama / 2 atlanan (CSV/çerez/composersiz değişikliği öncesi ölçüm, bu değişiklikten sonra yeniden koşulmadı; biri JSON'a özgü, biri yalnızca `composer test:mysql:yavas` ile koşan tam hacim testi), hepsi geçti. `composer analiz` 309 dosyada hatasız, `composer stil` 309 dosyada 0 hata. (Atlanan MySQL testleri nedeniyle iki kipin test sayısı farklıdır.) 50 paralel istekli T-05 hem JSON'da hem MySQL'de 1 başarı, 49 çakışma verdi. Kural bozma deneyinde (15.12.2026) 7 kuralın 7'sinde ilgili testler kırıldı. Ayrıntı: [Test raporu](docs/test-raporu.md).
 
-İzlenebilirlik tablosu 168 gereksinim koduna (47 FR, 21 NFR, 30 BR, 32 AC, 11 UC, 12 CS, 15 T) karşı 338 test metodunu eşler ([izlenebilirlik.md](docs/izlenebilirlik.md)); 390 sayısı veri setli testlerin her çalıştırmasını ayrı sayar.
+İzlenebilirlik tablosu 168 gereksinim koduna (47 FR, 21 NFR, 30 BR, 32 AC, 11 UC, 12 CS, 15 T) karşı 361 test metodunu eşler ([izlenebilirlik.md](docs/izlenebilirlik.md)); 413 sayısı veri setli testlerin her çalıştırmasını ayrı sayar.
 
 Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group FR-18` (her test doğruladığı gereksinim kodunu `#[Group]` olarak taşır).
 
@@ -310,7 +316,7 @@ Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group F
 | **Eşzamanlılık:** transaction ve satır kilidi | MySQL: `BEGIN … SELECT … FOR UPDATE … COMMIT`, kilit bekleme 5 sn, 2 yeniden deneme; JSON: dosya kilidi; koşullu güncelleme + `UNIQUE(birim, gece)`; 50 süreçli testler |
 | **Güvenlik:** hazırlıklı ifadeler, `password_hash`, XSS kaçışı, CSRF, `session_regenerate_id`, her işlemde yetki (kontrol listesi, canlı deneme ve bilinen sınırlamalar: [Güvenlik kontrol listesi](docs/guvenlik.md)) | `MySqlDatabase` (`ATTR_EMULATE_PREPARES=false`), `AuthService`, `e()`, `Kernel` (CSRF), `Auth::login` ve parola değişiminde oturum kimliği yenileme, rota yetkisi + servislerde sahiplik denetimi |
 | **Etkileşim:** JSON döndüren AJAX ucu | `GET /api/musaitlik` (`ApiController`), `GET /api/rezervasyon/{no}/durum` (JSON ile kısmi yenileme) + 3 kendiliğinden yenilenen HTML bölümü (`/parca/...`); beklenmeyen yanıtta kullanıcıya uyarı |
-| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (390 test), [Test raporu](docs/test-raporu.md), [docs/izlenebilirlik.md](docs/izlenebilirlik.md) (gerekçeler `tests/izlenebilirlik/` altında), [MySQL izlenebilirliği](docs/izlenebilirlik-mysql.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
+| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (413 test), [Test raporu](docs/test-raporu.md), [docs/izlenebilirlik.md](docs/izlenebilirlik.md) (gerekçeler `tests/izlenebilirlik/` altında), [MySQL izlenebilirliği](docs/izlenebilirlik-mysql.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
 | **Kod kalitesi:** PHPStan, hatasız çalışma, anlaşılır hata mesajları | `composer analiz` (seviye 6, testler dahil), alan bazlı doğrulama mesajları, JSON uçta JSON hata, depo erişilemezse 503 ve açıklama |
 | **Süreç:** GitHub deposu, anlamlı commit geçmişi, Projects backlog, README | Bu depo; her SRS gereksinimi bir issue, 3 aşama milestone'u, [GitHub Projects panosu](https://github.com/users/Kayazilim/projects/1) (Yapılacak / Yapılıyor / Bitti, SRS önceliği, aşama görünümleri; issue kapanınca veya PR birleşince kart kendiliğinden Bitti'ye geçer), PR ile birleştirme |
 

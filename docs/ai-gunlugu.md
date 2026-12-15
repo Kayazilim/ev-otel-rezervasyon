@@ -53,6 +53,36 @@ Reddedilen veya değiştirilen öneriler:
 
 ## Kayıtlar
 
+### 15.12.2026 · Kaan Şahin · Claude Code (Opus 5.5 + Sonnet/Haiku alt ajanlar) · Oturum çerezi, Composer'sız çalışma, örnek veri parçalama, CSV takvim içe aktarma
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Oturum çerezinin var olup olmadığını denetlemek; takvim için CSV ile toplu veri almak; phpMyAdmin yükleme sınırına takılmamak; uygulamanın `vendor/` (Composer) olmadan açılmasını sağlamak. Kullanıcı yalnızca kontrol istedi. |
+| İstem özeti | `gelistirici` (Sonnet) ×2: çerez + Composer'sız yükleyici; CSV içe aktarma. `veritabani-uzmani` (Sonnet): `ornek-veri.sql`'i 18 parçaya bölen betik. `test-dogrulayici` (Sonnet): tam doğrulama. `belge-yazici` (Sonnet): bu belge güncellemesi. Ana oturum (Opus) yalnızca denetçi: diff'i okudu, kapıları çalıştırdı. |
+| Çıktı | `src/Core/Session.php` (`cookieParams()`, `headers_sent()` koruması, SameSite ayardan), `session_samesite`; `src/autoload.php` + `src/bootstrap.php`; `bin/ornek-veri-bol.php` + `database/ornek-veri-parcalar/` (18 parça, en büyüğü 1.894.481 bayt); `src/Service/CalendarImportService.php`, `POST /panel/takvim/csv`, `GET /panel/takvim/csv-ornek`; 5 yeni test dosyası; README, SRS FR-22/NFR-15, `docs/guvenlik.md` #32/#51, test ve süreç raporları. |
+| Doğrulama | `composer test` JSON 413 test / 3030 doğrulama / 75 atlandı; `composer analiz` 309 dosya 0 hata; `composer stil` 309 dosya 0 hata; `php bin/kural-boz.php` 7/7, geri yüklemeden sonra 407 test geçti; `composer izlenebilirlik` 168 gereksinim, 361 test; vendor'suz canlı deneme: `/`, `/ara`, `/giris` 200. MySQL bu değişiklikten sonra koşulmadı (son ölçüm 390 test / 14.810 doğrulama / 2 atlanan, değişiklik öncesi). Parçalar gerçek MySQL'e yüklenmedi. |
+
+**Kabul edilen**
+
+- Oturum çerezinin mevcut sertleştirmesinin korunması (HttpOnly, `use_strict_mode`, `use_only_cookies`, Secure HTTPS'te) ve eksiklerin tamamlanması (SameSite ayardan, `headers_sent()` koruması, test): çerez zaten büyük oranda sertti; yalnızca eksik kapatıldı.
+- `src/bootstrap.php` ile tek satırlık yükleme: 8 giriş noktasında yinelenen autoload kodunu önler; `vendor/` varsa Composer'ınki kullanılır.
+- Parça sınırı 1.900.000 bayt ve INSERT sınırından bölme: phpMyAdmin 2 MB (2.097.152) sınırının altında kalır; test toplam INSERT ve satır sayısını orijinalle eşler.
+- CSV'de her satırın `AvailabilityService::setCalendarRange()` ile yazılması ve hepsi-ya-hiç işlem: iş kuralı kopyalanmaz, sahiplik/geçmiş tarih/rezervasyonlu gece kuralları tek kaynaktan gelir.
+
+**Değiştirilerek kabul edilen**
+
+- Parçalardan `LOCK/UNLOCK TABLES` ve `DISABLE/ENABLE KEYS` çıkarıldı: bir tablo iki parçaya düşebildiği için güvenli değil; veri aynı, yalnızca yükleme hız ipucu eksik.
+- `ornek-veri.sql` el yapımı `mysqldump` çıktısı olduğundan betik otomatik çağrılmadı, yalnızca `composer ornek-veri:bol` girdisi eklendi: üreten betik yok.
+- `requireHttpUpload` değeri `PHP_SAPI !== 'cli'` yapıldı (`PhotoService` her zaman `true`): CLI'da HTTP yüklemesi olmadığı için testler geçici dosya verebilsin.
+
+**Reddedilen**
+
+- `SameSite=Strict`: e-postadaki parola sıfırlama bağlantısıyla dışarıdan gelişte oturum çerezi gönderilmez, kullanıcı oturumunu kaybeder; Lax çapraz site POST'ta çerezi yine göndermez.
+- Yeni FR kodu açmak: CSV, FR-22 (takvim yönetimi) kapsamındadır; 47 FR sayısı ve izlenebilirlik tablosu değişmesin.
+- `ornek-veri.sql`'i küçültmek: sentetik veri hacmi (~27,7 bin rezervasyon) ders şartı ve yönetici analizleri için gerekli; sorun parçalayarak çözüldü.
+
+**Bilinen sınırlar:** her CSV satırı ayrı denetim kaydı yazar (en çok 1000); `bin/ornek-veri-bol.php` PHPCS'te satır uzunluğu uyarısı verebilir (hata değil).
+
 ### 15.12.2026 · Kaan Şahin · Claude Code (Opus 5.5 + Haiku/Sonnet alt ajanlar) · Proje geneli tutarlılık denetimi ve düzeltmeler
 
 | Alan | İçerik |

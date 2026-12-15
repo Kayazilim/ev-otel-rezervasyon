@@ -85,6 +85,7 @@ use App\Service\AnalyticsService;
 use App\Service\AuditService;
 use App\Service\AuthService;
 use App\Service\AvailabilityService;
+use App\Service\CalendarImportService;
 use App\Service\BackupService;
 use App\Service\BookingConflictService;
 use App\Service\ComplaintService;
@@ -392,6 +393,20 @@ final class Container
         ));
     }
 
+    public function calendarImportService(): CalendarImportService
+    {
+        return $this->once('calendarImportService', fn (): CalendarImportService => new CalendarImportService(
+            $this->availabilityService(),
+            $this->properties(),
+            $this->units(),
+            $this->tx(),
+            $this->fileStore(),
+            $this->clock,
+            $this->settings,
+            PHP_SAPI !== 'cli', // CLI'da HTTP yüklemesi yoktur; testler geçici dosya verebilsin
+        ));
+    }
+
     public function pricingService(): PricingService
     {
         return $this->once('pricingService', fn (): PricingService => new PricingService($this->priceRules(), $this->pricingRules(), $this->calendar()));
@@ -650,7 +665,7 @@ final class Container
 
     public function session(): Session
     {
-        return $this->once('session', fn (): Session => new Session($this->settings->sessionTimeoutMinutes));
+        return $this->once('session', fn (): Session => new Session($this->settings->sessionTimeoutMinutes, $this->settings->sessionSameSite));
     }
 
     public function csrf(): Csrf
@@ -725,6 +740,7 @@ final class Container
                 $this->reservationService(),
                 $this->reportService(),
                 $this->clock,
+                $this->calendarImportService(),
             ),
             AdminController::class => new AdminController(
                 $v,

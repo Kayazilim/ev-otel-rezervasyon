@@ -60,6 +60,8 @@ $ayarlar = [
     // Gerçek bir sunucuda EVOTEL_POSTA_KUTUSU=0 ile kapatılmalıdır.
     'mail_inbox' => $ortam('EVOTEL_POSTA_KUTUSU', '1') === '1',
 
+    // Oturum çerezi SameSite=Lax (Strict değil): e-postadaki sıfırlama bağlantısı ve dış bağlantıyla gelişte oturum kaybolmaz
+    'session_samesite' => 'Lax',
     'session_timeout_minutes' => 60,          // bonus: oturum zaman aşımı (sayfanın altındaki sayaç)
     'hold_minutes_instant' => 10,             // BR-15: anında mod bekletme
     'hold_hours_approval' => 24,              // BR-15: onaylı mod bekletme
@@ -68,6 +70,10 @@ $ayarlar = [
     'alternative_count' => 3,                 // FR-36
     'alternative_search_days' => 60,          // FR-36: alternatif tarih aramasında girişin iki yanındaki en çok gün
     'photo_max_per_property' => 12,           // FR-21: ilan başına en çok resim
+    // FR-22 (genişletme): takvim istisnalarının CSV ile toplu içe aktarılması
+    'csv_max_rows' => 1000,                   // veri satırı üst sınırı (başlık hariç)
+    'csv_max_bytes' => 524288,                // dosya boyutu üst sınırı (512 KB)
+    'csv_max_errors' => 20,                   // ekranda gösterilen en çok hata satırı sayısı
     // FR-43: fiyat kuralı doğrulama sınırları (yüzdeler baz puan: 100 = %1)
     'fiyat_sezon_en_az_bp' => -9000,          // sezon farkı alt sınırı (%-90)
     'fiyat_yuzde_en_cok_bp' => 30000,         // sezon / hafta sonu farkı üst sınırı (%300)

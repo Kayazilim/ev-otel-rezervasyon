@@ -7,7 +7,7 @@ declare(strict_types=1);
  * Tarihler bugüne göre üretilir; sunumdan önce yeniden çalıştırılması önerilir.
  */
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require dirname(__DIR__) . '/src/bootstrap.php';
 
 $config = require dirname(__DIR__) . '/config/app.php';
 $container = App\Core\Container::fromConfig($config);

@@ -84,6 +84,10 @@ final class Settings
         public readonly int $longStayNightsMax = 30,
         public readonly int $longStayDiscountMaxBp = 9000,
         public readonly int $chargePercentMaxBp = 10000,
+        public readonly string $sessionSameSite = 'Lax',
+        public readonly int $csvMaxRows = 1000,
+        public readonly int $csvMaxBytes = 524288,
+        public readonly int $csvMaxErrors = 20,
     ) {
     }
 
@@ -225,6 +229,10 @@ final class Settings
             longStayNightsMax: max(2, $int('fiyat_uzun_gece_en_cok', 30)),
             longStayDiscountMaxBp: max(1, $int('fiyat_indirim_en_cok_bp', 9000)),
             chargePercentMaxBp: max(1, $int('fiyat_ucret_yuzde_en_cok_bp', 10000)),
+            sessionSameSite: $str('session_samesite', 'Lax') === 'Strict' ? 'Strict' : 'Lax',
+            csvMaxRows: max(1, $int('csv_max_rows', 1000)),
+            csvMaxBytes: max(1, $int('csv_max_bytes', 524288)),
+            csvMaxErrors: max(1, $int('csv_max_errors', 20)),
         );
     }
 }

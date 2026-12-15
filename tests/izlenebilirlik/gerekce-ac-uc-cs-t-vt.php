@@ -74,7 +74,7 @@ return [
         . '12-14 ve 8-10 çakışmaz (false); 9-11, 11-13, 10-12, 9-13 ve 10-11 çakışır (true); sonuç iki yönde '
         . 'simetriktir; 12-12 sıfır gece sayılır ve geçersizdir. '
         . 'ReservationRepositoryContractTest::testOverlapQueryUsesHalfOpenInterval aynı kuralı depo düzeyinde '
-        . 'doğrular. Kural bozma deneyi yari-acik-aralik (< yerine <=) bu depo sözleşmesi testlerini kırar (2/384).',
+        . 'doğrular. Kural bozma deneyi yari-acik-aralik (< yerine <=) bu depo sözleşmesi testlerini kırar (2/407).',
     'AC-12' => 'ReservationFlowTest::testConflictIsRejectedWithAlternativesAndNoRecord: 10-12 Kasım ödenmişken 11-13 '
         . 'isteği ConflictException ile reddedilir, alternatifler boş değil ve en çok 3 tanedir, mesajda diğer '
         . 'müşterinin e-postası yoktur ve rezervasyon sayısı öncekiyle aynı kalır. '
@@ -142,12 +142,12 @@ return [
         . 'sonu +%20; 9-12 Temmuz 2027 gecelik fiyatları [156000, 156000, 130000] kuruş, konaklama toplamı 442000 '
         . '(4.420,00 TL), indirim yok, %10 vergi 44200, toplam 486200. '
         . 'PricingServiceTest::testBaseOnlyWeekendOnlyAndSeasonOnly Cuma ve Cumartesi kuralını ayrıca sınar. Kural '
-        . 'bozma hafta-sonu deneyi (hafta sonunu Cmt-Paz yapınca) bu testi ve 4 testi daha kırar (5/384).',
+        . 'bozma hafta-sonu deneyi (hafta sonunu Cmt-Paz yapınca) bu testi ve 4 testi daha kırar (5/407).',
     'AC-24' => 'PricingServiceTest::testAc24LongStayDiscountAndTax: 12-19 Temmuz 2027, 7 gece; konaklama 962000 (5 x '
         . '1.300 + 2 x 1.560), %10 uzun konaklama indirimi ayrı eksi kalem -96200, indirimli tutar üzerinden vergi '
         . '86580, toplam 952380 (9.523,80 TL). PricingServiceTest::testLongStayThresholds eşikleri sınar (6 gece '
         . 'indirimsiz, 7 gece %10, 28 gece %20). Kural bozma uzun-konaklama deneyi (en düşük eşiği seçtirir) '
-        . 'testLongStayThresholds testini kırar (1/384); testAc24LongStayDiscountAndTax kendisi o deneyde kırılmaz.',
+        . 'testLongStayThresholds testini kırar (1/407); testAc24LongStayDiscountAndTax kendisi o deneyde kırılmaz.',
     'AC-25' => 'PricingServiceTest::testCalendarExceptionOverridesSeasonAndWeekend: 10 Temmuz 2027 için 2.000 TL takvim '
         . 'istisnası varken 9-12 Temmuz gecelik fiyatları [156000, 200000, 130000] olur (istisna gecesinde sezon ve '
         . 'hafta sonu farkı yok, isException true). PricingServiceTest::testHigherPrioritySeasonWins: Yaz %30 '
@@ -160,7 +160,7 @@ return [
         . '4.761,90 ve Katı 10 gün 0 / 9.523,80 örneklerini doğrular. Giriş günü iptali: '
         . 'RefundServiceTest::testCheckInDayAndFinalStatesCannotBeCancelled (allowed false) ve '
         . 'ReservationFlowTest::testCancellationOnCheckInDayIsRejected (ValidationException). Kural bozma iade-orani '
-        . 'deneyi Orta 4 gün veri setini kırar (1/384).',
+        . 'deneyi Orta 4 gün veri setini kırar (1/407).',
     'AC-27' => 'İlan sahibi reddi: ReservationFlowTest::testHostApproveAndRejectWithFullRefund reddedilen kaydın iade '
         . 'tutarını ödenen tutara eşit bulur ve geceler serbesttir. Yönetici iptali: '
         . 'ReservationFlowTest::testCs11AdminRemovalCancelsFutureReservationsWithFullRefund %100 iade. Süre dolumu: '
@@ -252,7 +252,7 @@ return [
         . 'isteklerini eşzamanlı gönderir; ikisi de OK olur. '
         . 'ReservationRepositoryContractTest::testOverlapQueryUsesHalfOpenInterval çıkış günü 12 yeni girişe '
         . 'açıktır, giriş günü 10 önceki çıkış olabilir, bir gece kesişince çakışma bulunur. Kural bozma '
-        . 'yari-acik-aralik deneyi bu depo testini kırar (2/384).',
+        . 'yari-acik-aralik deneyi bu depo testini kırar (2/407).',
     'CS-04' => 'ReservationFlowTest::testCs04StalePreviewIsRejectedAtConfirmation: müşteri önizlemeyi alır (available '
         . 'true), başka müşteri aynı 10-12 Kasım\'ı ödeyip alır, ilk müşterinin create çağrısı (önizlemedeki '
         . 'toplamla) ConflictException verir; eski ekran bilgisi geçerli sayılmaz. Gerçek eşzamanlı bir yarış değil, '
@@ -274,7 +274,7 @@ return [
         . 'kalanlar CONFLICT, ilk rezervasyon İptal Edildi, tutarlılık denetimi boş. '
         . 'ReservationRepositoryContractTest::testConditionalUpdateOnlyChangesTheExpectedStatus ikinci (geç kalan) '
         . 'durum güncellemesinin false döndüğünü ve durumun iptal kaldığını doğrular. Kural bozma kosullu-guncelleme '
-        . 'deneyi bu sözleşme testini kırar (1/384). MySQL tarafı VT-07 testleridir.',
+        . 'deneyi bu sözleşme testini kırar (1/407). MySQL tarafı VT-07 testleridir.',
     'CS-08' => 'ReservationFlowTest::testT09HostCannotCloseReservedNights: rezervasyonlu geceleri kapatma '
         . 'ValidationException ile reddedilir, rezervasyonsuz geceler kapatılır. İlan sahibi kapatma ile müşteri '
         . 'rezervasyonunun gerçekten eşzamanlı yarıştığı bir test yoktur; yalnızca ardışık çalışma ve ortak çakışma '
@@ -302,11 +302,11 @@ return [
         . 'depo ve MySQL düzeyinde doğrular; JsonDatabaseTest::testInterruptedCommitIsCompletedFromJournal yarım '
         . 'kalan JSON yazmasının günlükten tamamlanıp .journal.json dosyasının silindiğini sınar. Gerçek sunucu '
         . 'kesilmesi değil enjekte edilmiş hata kullanılır. Kural bozma gece-benzersizligi deneyi bu testleri kırar '
-        . '(3/384).',
+        . '(3/407).',
     'T-01' => 'DateRangeTest::testSrsOverlapTable SRS 4.2 örnek tablosundaki 8 durumu veri güdümlü doğrular: 12-14 ve '
         . '8-10 çakışmaz; 9-11, 11-13, 10-12, 9-13, 10-11 çakışır; 12-12 geçersiz (0 gece); çakışma iki yönde '
         . 'simetriktir. Kural bozma yari-acik-aralik deneyi (<=) bu birim testini değil depo sözleşmesi testlerini '
-        . 'kırar (ReservationRepositoryContractTest, 2/384).',
+        . 'kırar (ReservationRepositoryContractTest, 2/407).',
     'T-02' => 'ReservationStateTest::testTransitionTable 6 x 6 durum çiftinin tamamını SRS tablosuyla karşılaştırır '
         . '(Beklemede > Onaylandı, Reddedildi, İptal, Süresi Doldu; Onaylandı > İptal, Tamamlandı; diğerleri son '
         . 'durum); ReservationStateTest::testOnlyPendingAndConfirmedHoldNights ve '
@@ -358,7 +358,7 @@ return [
         . '(sezonun son gecesi 31 Temmuz dahil, 30 Haziran dışarıda), '
         . 'testCalendarExceptionOverridesSeasonAndWeekend, testHigherPrioritySeasonWins, testLongStayThresholds (6 '
         . 'gece indirimsiz, 7 gece %10, 28 gece %20) ve testAc24LongStayDiscountAndTax. Kural bozma hafta-sonu '
-        . '(5/384) ve uzun-konaklama (1/384) deneyleri bu testleri kırar.',
+        . '(5/407) ve uzun-konaklama (1/407) deneyleri bu testleri kırar.',
     'T-13' => 'PricingServiceTest::testRoundingIsPerNightAndLinesSumToTotal: 333,33 TL temel fiyatla Cuma gecesi 51999 '
         . 'kuruş (519,99 TL), kalemlerin toplamı (linesTotal) toplam fiyata, gecelik fiyat toplamı konaklama '
         . 'toplamına eşit, iki çağrı aynı sonucu verir, ilk kalem KonaklamaGecesi türündedir. '
