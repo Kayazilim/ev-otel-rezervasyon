@@ -102,7 +102,33 @@ Tüm demo hesaplarının parolası: `Demo1234!` (yalnızca yerel demo verisi, `s
 
 Örnek veri: 15 kullanıcı, 8 ilan, 16 oda/birim, 6 oda tipi, 54 rezervasyon (tamamlanan, devam eden, bekleyen, iptal, ret, süresi dolan), 43 yorum (her ilanda 4–7, yalnızca tamamlanmış konaklamalardan). Ayrıca takvim istisnaları, sezon/hafta sonu/uzun konaklama kuralları, KDV ve temizlik ücreti var.
 
-**Büyük hacimli sentetik veri (yalnızca MySQL):** `composer migrate:fresh` / `composer seed` MySQL deposunda el yapımı verinin üstüne sabit tohumlu sentetik veri ekler: toplam 215 kullanıcı, 68 ilan (20 şehir), 230 birim, 10.098 rezervasyon (her durumdan), 3.900 yorum, 9.513 ödeme, 436 favori, 2.149 bildirim, 20 şikâyet. Sentetik veri de aynı servislerle (fiyat, iade, durum makinesi) üretilir; tutarlılık denetimi 0 ihlal verir. Yükleme WAMP'ta yaklaşık 1–1,5 dakika sürer. Hacim `config/app.php` içinde `demo_ek_ilan`, `demo_ek_musteri`, `demo_ek_ilan_sahibi` ayarlarıyla değişir (0 = yalnızca el yapımı veri). JSON deposu (`EVOTEL_STORAGE=json`) yalnızca el yapımı demo verisiyle kalır; ilk web isteğiyle tetiklenen otomatik yükleme de yalnızca el yapımı veriyi yükler.
+**Büyük hacimli sentetik veri (yalnızca MySQL):** `composer migrate:fresh` / `composer seed` MySQL deposunda el yapımı verinin üstüne sabit tohumlu sentetik veri ekler: toplam 215 kullanıcı (5'i kısıtlı), 68 ilan (20 şehir; 1'i yönetici tarafından kaldırılmış), 230 birim, 10.098 rezervasyon (her durumdan), 3.900 yorum, 10.230 ödeme kaydı (664'ü başarısız deneme), 436 favori, 2.229 bildirim, 21 şikâyet, 26.152 denetim kaydı. Sentetik veri de aynı servislerle (fiyat, iade, durum makinesi) üretilir; tutarlılık denetimi 0 ihlal verir. Yükleme WAMP'ta yaklaşık 1–1,5 dakika sürer. Hacim `config/app.php` içinde `demo_ek_ilan`, `demo_ek_musteri`, `demo_ek_ilan_sahibi` ayarlarıyla değişir (0 = yalnızca el yapımı veri). JSON deposu (`EVOTEL_STORAGE=json`) yalnızca el yapımı demo verisiyle kalır; ilk web isteğiyle tetiklenen otomatik yükleme de yalnızca el yapımı veriyi yükler.
+
+### Senaryo rehberi (örnek veride neyi nerede görürsünüz)
+
+Aşağıdakiler `composer migrate:fresh` (veya `schema.sql` + `ornek-veri.sql`) sonrası MySQL'de hazır gelir. Örnek veri sabit tohumla üretilir: aynı gün iki kez kurulduğunda birebir aynı veri çıkar (tarihler kurulum gününe göre kayar). Komut yolu ile SQL dosyası yolu aynı veriyi verir.
+
+| İş akışı / senaryo | Hesap | Nerede |
+| --- | --- | --- |
+| Arama, filtre, sayfalama, müsaitlik takvimi, fiyat dökümü (sezon, hafta sonu, uzun konaklama indirimi, KDV, temizlik ücreti) | Oturumsuz veya herhangi bir hesap | `/ara`, ilan sayfası |
+| Anında onaylı rezervasyon + simüle ödeme (başarılı/başarısız seçilebilir) | `ali@evotel.test` | Gümüşhane Şehir Oteli veya Karadeniz Otel → Rezervasyon yap |
+| Onaylı modda bekleyen talep, ilan sahibinin onayı/reddi (24 saat bekletme) | `ayse@evotel.test` (Uzungöl Dağ Evi), `mehmet@evotel.test` (Sultanahmet Süit) | Panel → Rezervasyonlar |
+| Devam eden konaklama (giriş dün) | `deniz@evotel.test` | Rezervasyonlarım → Karadeniz Otel 301 Süit |
+| Müşteri iptali ve politika anlık görüntüsüne göre iade | `ali@evotel.test` | Rezervasyonlarım → Karadeniz Otel 201 (İptal Edildi) |
+| Reddedilen talep (tam iade), süresi dolan bekletme | `can@evotel.test`, `deniz@evotel.test` | Rezervasyonlarım |
+| Başarısız ödeme | Sentetik veri: süresi dolan taleplerin yarısında tek başarısız deneme; her 20. onaylı/tamamlanmış rezervasyonda önce başarısız, sonra başarılı ödeme | Veritabanında `payments.status = 'basarisiz'` (arayüz başarısız denemeleri listelemez; canlı denemek için önizleme ekranında "Başarısız" seçin) |
+| Yorum (yalnızca tamamlanan konaklama), puan dağılımı | `elif@`, `emre@`, `merve@` … `@evotel.test` | İlan sayfası → Yorumlar |
+| Yorum denetimi (gizlenen / incelemede yorumlar) | `yonetici@evotel.test` | Yönetim → Yorum denetimi; Denetim kaydı (`yorum_denetimi`) |
+| Şikâyet akışı (Yeni → İnceleniyor → Çözüldü / Reddedildi, sahibine bildirim) | `ali@evotel.test` (yeni şikâyet), `yonetici@evotel.test` | Şikâyetlerim; Yönetim → Şikâyetler (21) |
+| Hesap kısıtlama (kısıtlı hesap giriş yapamaz) | `yonetici@evotel.test`; kısıtlı hesaplar ör. `busra.ozkan@evotel.test` | Yönetim → Kullanıcılar (durum: kısıtlı, 5 hesap); Denetim kaydı (`hesap_durumu`) |
+| İlan kaldırma: gelecek rezervasyonlar %100 iadeyle iptal, müşterilere ve sahibine bildirim | `yonetici@evotel.test` | Yönetim → İlanlar: Kadıköy Business Otel "kaldırıldı" (58 rezervasyon "Yönetici:" nedeniyle iptal) |
+| Takvim istisnası (kapalı gün, özel fiyat) | `ayse@evotel.test` | Panel → Takvim / Fiyat (Karadeniz 103 bakımda; Uzungöl yılbaşı özel fiyat) |
+| Taslak / pasif ilan, pasif oda | Sentetik ilan sahipleri | Yönetim → İlanlar (2 taslak, 3 pasif); 9 pasif birim |
+| Favoriler, bildirimler | Müşteri hesapları | Favorilerim, 🔔 Bildirimler |
+| Doluluk ve gelir raporu (JOIN'li sorgu), CSV | `ayse@evotel.test` (kendi ilanları), `yonetici@evotel.test` (tümü) | Panel → Doluluk ve gelir; Yönetim → Rapor |
+| Denetim kaydı ve çift rezervasyon tutarlılık denetimi | `yonetici@evotel.test` | Yönetim → Denetim kaydı; Yönetim paneli (0 sorun) |
+
+Kapsam: her rol (müşteri 191, ilan sahibi 23, yönetici 1) ve şemadaki her durum değeri (rezervasyon, ilan, birim, ödeme, yorum, şikâyet, takvim, fiyat kuralı) en az bir kayıtla temsil edilir. Yalnızca ödeme "beklemede" durumu yoktur, çünkü uygulama o durumu hiç kullanmaz. `photos` (ders kuralı: görsel üretilmez), `login_attempts` ve `password_reset_tokens` (çalışma anında dolan güvenlik tabloları) boş gelir. Kapsamı denetleyen testler: `tests/Integration/SyntheticDataSeederTest.php` (`composer test:mysql`).
 
 **Fotoğraflar:** ders kuralı gereği resim, ikon veya çizim dosyası hazırlanmaz; örnek veride ilanlar emoji yer tutucuyla görünür. Gerçek fotoğraflar ilan sahibi panelinden (İlanlarım → Fotoğraflar) yüklenir (FR-46). Örnek veri fotoğraf üretmez; çizim üreten kod depoda yoktur.
 

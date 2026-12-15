@@ -225,8 +225,131 @@ final class SyntheticDataSeeder
         $this->seedCalendar();
         $this->seedFavorites();
         $this->seedComplaints();
+        $this->seedScenarioHistory();
 
         return $this->stats;
+    }
+
+    /**
+     * Yönetici ve ödeme senaryolarının izleri. Rastgele sayı tüketmez: önceki adımların ürettiği veri aynen kalır.
+     *  - Kısıtlanan hesap, yorum denetimi ve şikâyet güncellemesi denetim kaydına yöneticinin işlemi olarak yazılır
+     *    (uygulamadaki UserService, ReviewService ve ComplaintService ile aynı eylem adları); şikâyet sahibine bildirim gider.
+     *  - Başarısız ödeme: süresi dolan taleplerin bir kısmında ödeme denemesi başarısız olmuş, yeniden denenmemiştir;
+     *    bazı onaylı/tamamlanmış rezervasyonlarda ilk deneme başarısız, ikincisi başarılıdır (yeniden deneme senaryosu).
+     *  - Yönetici bir ilanı gerçek servisle (PropertyService::removeByAdmin) kaldırır: ilan "kaldırıldı" olur,
+     *    gelecekteki rezervasyonları %100 iadeyle iptal edilir, müşterilere ve ilan sahibine bildirim gider (FR-39).
+     */
+    private function seedScenarioHistory(): void
+    {
+        $adminId = $this->c->users()->findByEmail('yonetici@evotel.test')->id
+            ?? throw new \RuntimeException('Senaryo verisi için DemoSeeder yönetici hesabı (yonetici@evotel.test) bulunamadı.');
+
+        $unitIds = array_map(static fn (BookableUnit $u): int => (int) $u->id, $this->units);
+        $reservations = $this->c->reservations()->findByUnits($unitIds);
+        $syntheticReservation = [];
+        foreach ($reservations as $reservation) {
+            $syntheticReservation[(int) $reservation->id] = true;
+        }
+        $syntheticReviews = array_values(array_filter($this->c->reviews()->all(), static fn (Review $r): bool => isset($syntheticReservation[$r->reservationId])));
+        $complaints = array_values(array_filter($this->c->complaints()->all(), fn (Complaint $c): bool => isset($this->properties[(int) $c->propertyId])));
+
+        // Kısıtlama, müşterinin son işleminden (rezervasyon, kendi iptali, yorum, şikâyet) sonra yapılır:
+        // kısıtlı hesap giriş yapamadığı için (AuthService) kısıtlamadan sonra müşteri işlemi olamaz.
+        $lastActivity = [];
+        $touch = static function (int $customerId, DateTimeImmutable $at) use (&$lastActivity): void {
+            $lastActivity[$customerId] = max($lastActivity[$customerId] ?? $at, $at);
+        };
+        foreach ($reservations as $reservation) {
+            $touch($reservation->customerId, $reservation->createdAt);
+            if ($reservation->cancelledAt !== null) {
+                $touch($reservation->customerId, $reservation->cancelledAt);
+            }
+        }
+        foreach ($syntheticReviews as $review) {
+            $touch($review->customerId, $review->createdAt);
+        }
+        foreach ($complaints as $complaint) {
+            $touch($complaint->senderId, $complaint->createdAt);
+        }
+        $restrictReasons = ['Ödeme yapılmayan tekrarlı rezervasyon talepleri', 'İlan sahiplerine uygunsuz mesajlar', 'Sahte yorum girişimi'];
+        $restricted = 0;
+        foreach ($this->customers as $customer) {
+            if ($customer->status !== UserStatus::Kisitli) {
+                continue;
+            }
+            $last = $lastActivity[(int) $customer->id] ?? null;
+            $at = $last !== null ? min($last->modify('+1 day'), $this->now) : min($customer->createdAt->modify('+30 days'), $this->now->modify('-1 day'));
+            $reason = $restrictReasons[$restricted++ % count($restrictReasons)];
+            $this->c->auditLogs()->add(new AuditLog(null, $adminId, 'user', (int) $customer->id, 'hesap_durumu', UserStatus::Aktif->value, UserStatus::Kisitli->value, $reason, $at));
+        }
+
+        // Yorum denetimi: en az bir gizlenmiş yorum bulunur (küçük hacimde olasılığa bırakılmaz; büyük hacimde zaten vardır).
+        $hidden = array_filter($syntheticReviews, static fn (Review $r): bool => $r->moderationStatus === ModerationStatus::Gizlendi);
+        if ($hidden === [] && $syntheticReviews !== []) {
+            $low = array_values(array_filter($syntheticReviews, static fn (Review $r): bool => $r->rating <= 2));
+            $target = $low[0] ?? $syntheticReviews[0];
+            $target->moderationStatus = ModerationStatus::Gizlendi;
+            $this->c->reviews()->save($target);
+        }
+        foreach ($syntheticReviews as $review) {
+            if ($review->moderationStatus === ModerationStatus::Yayinda) {
+                continue;
+            }
+            $reason = $review->moderationStatus === ModerationStatus::Gizlendi
+                ? 'Yorumda kişisel bilgi ve hakaret içeren ifadeler var.'
+                : 'İlan sahibi yorumu şikâyet etti; açıklaması bekleniyor.';
+            $at = min($review->createdAt->modify('+1 day'), $this->now);
+            $this->c->auditLogs()->add(new AuditLog(null, $adminId, 'review', (int) $review->id, 'yorum_denetimi', ModerationStatus::Yayinda->value, $review->moderationStatus->value, $reason, $at));
+        }
+
+        foreach ($complaints as $complaint) {
+            if ($complaint->status === ComplaintStatus::Yeni) {
+                continue;
+            }
+            $at = min($complaint->createdAt->modify('+2 days'), $this->now);
+            $this->c->auditLogs()->add(new AuditLog(null, $adminId, 'complaint', (int) $complaint->id, 'sikayet_guncellendi', ComplaintStatus::Yeni->value, $complaint->status->value, $complaint->adminNote, $at));
+            $this->notify($complaint->senderId, 'sikayet', sprintf('Şikâyetiniz #%d güncellendi: %s.%s', $complaint->id, $complaint->status->label(), $complaint->adminNote !== null ? ' Yönetici notu: ' . $complaint->adminNote : ''), $at, true);
+        }
+
+        // Başarısız ödeme: süresi dolan taleplerin yarısında tek, başarısız deneme; her 20. onaylı/tamamlanmış
+        // rezervasyonda başarılı ödemeden (+2 dk) önce başarısız bir deneme (+1 dk) vardır.
+        foreach ($reservations as $reservation) {
+            $id = (int) $reservation->id;
+            $retried = in_array($reservation->status, [ReservationStatus::Onaylandi, ReservationStatus::Tamamlandi], true) && $id % 20 === 0;
+            if (($reservation->status === ReservationStatus::SuresiDoldu && $id % 2 === 0) || $retried) {
+                $ref = 'SIM-SYNF' . str_pad((string) $id, 6, '0', STR_PAD_LEFT);
+                $this->c->payments()->save(new Payment(null, $id, $ref, $reservation->totalPrice, 0, 'TRY', PaymentStatus::Basarisiz, $reservation->createdAt->modify('+1 minute')));
+                $this->stats['ödeme']++;
+            }
+        }
+
+        // Kaldırılacak ilan: gelecekte onaylı rezervasyonu olan, bugün girişi olan engelleyen rezervasyonu
+        // olmayan ilk aktif sentetik ilan (giriş günü iptal yapılmaz, BR-17).
+        $unitProperty = [];
+        foreach ($this->units as $unit) {
+            $unitProperty[(int) $unit->id] = $unit->propertyId;
+        }
+        $hasFuture = [];
+        $arrivesToday = [];
+        foreach ($reservations as $reservation) {
+            $propertyId = $unitProperty[$reservation->unitId];
+            $blocking = in_array($reservation->status, [ReservationStatus::Beklemede, ReservationStatus::Onaylandi], true);
+            if ($blocking && $reservation->checkIn->format('Y-m-d') === $this->today->format('Y-m-d')) {
+                $arrivesToday[$propertyId] = true;
+            }
+            if ($reservation->status === ReservationStatus::Onaylandi && $reservation->checkIn > $this->today) {
+                $hasFuture[$propertyId] = true;
+            }
+        }
+        foreach ($this->properties as $propertyId => $property) {
+            if ($property->status !== PropertyStatus::Aktif || !isset($hasFuture[$propertyId]) || isset($arrivesToday[$propertyId])) {
+                continue;
+            }
+            $cancelled = $this->c->propertyService()->removeByAdmin($adminId, $propertyId, 'İşletme belgesinin süresi doldu; ilan sahibi belgeyi yenileyene kadar yayından kaldırıldı.');
+            $property->status = PropertyStatus::Kaldirildi;
+            $this->stats['bildirim'] += $cancelled + 1;
+            break;
+        }
     }
 
     private function seedUsers(int $ownerCount, int $customerCount, string $hash): void
@@ -236,7 +359,7 @@ final class SyntheticDataSeeder
         }
         for ($i = 0; $i < $customerCount; $i++) {
             // Her 40 müşteriden biri yönetici tarafından kısıtlanmış (FR-41) olarak gelir.
-            $status = $i % 40 === 39 ? UserStatus::Kisitli : UserStatus::Aktif;
+            $status = $i % 40 === 7 ? UserStatus::Kisitli : UserStatus::Aktif;
             $this->customers[] = $this->newUser(Role::Musteri, $status, $hash);
         }
     }
@@ -633,7 +756,7 @@ final class SyntheticDataSeeder
             ComplaintStatus::Inceleniyor->value => 'İlan sahibinden açıklama istendi.',
         ];
         $statuses = [ComplaintStatus::Yeni, ComplaintStatus::Inceleniyor, ComplaintStatus::Cozuldu, ComplaintStatus::Cozuldu, ComplaintStatus::Reddedildi];
-        $count = max(1, intdiv(count($this->properties), 3));
+        $count = max(2, intdiv(count($this->properties), 3)); // en az biri "Yeni" dışında (yönetici güncellemesi)
         $customers = array_keys($this->stayedAt);
         for ($i = 0; $i < $count && $customers !== []; $i++) {
             $senderId = $customers[$this->rnd->getInt(0, count($customers) - 1)];
