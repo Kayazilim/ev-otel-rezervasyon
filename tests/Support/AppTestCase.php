@@ -54,9 +54,28 @@ abstract class AppTestCase extends TestCase
             if (!self::$mysqlSchemaReady) {
                 $this->c->mysqlDatabase()->createDatabaseIfMissing();
                 $this->c->migrator()->fresh();
+                self::disableCleanupEvent($this->c);
                 self::$mysqlSchemaReady = true;
             }
             $this->c->resetStorage();
+        }
+    }
+
+    /**
+     * Günlük temizlik olayı (ev_temizlik, 005) sunucu saatindeki NOW() ile çalışır; testlerin FrozenClock ile yazdığı
+     * jeton ve kilit satırlarını (2026-11) silebilir. Test veritabanında (adı _test ile biter) olay kapatılır; gövdesi
+     * MySqlAdvancedObjectsTest içinde elle çalıştırılarak denenir. migrator->fresh() yeniden ENABLE oluşturduğu için
+     * her fresh() sonrası çağrılır.
+     */
+    public static function disableCleanupEvent(Container $c): void
+    {
+        $name = $c->settings->dbName;
+        if (!str_ends_with($name, "_test")) {
+            return;
+        }
+        $exists = $c->mysqlDatabase()->one("SELECT 1 AS n FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() AND EVENT_NAME = ?", ["ev_temizlik"]);
+        if ($exists !== null) {
+            $c->mysqlDatabase()->exec("ALTER EVENT ev_temizlik DISABLE");
         }
     }
 

@@ -382,12 +382,21 @@ final class MySqlSchemaErTest extends AppTestCase
         $files = array_map('basename', glob($this->root() . '/database/migrations/*.sql') ?: []);
         sort($files);
         self::assertSame($files, $names, 'schema_migrations migration dosyalarının tamamını içermeli');
-        foreach (['001_', '002_', '003_', '004_'] as $prefix) {
+        foreach (['001_', '002_', '003_', '004_', '005_', '006_'] as $prefix) {
             self::assertNotEmpty(array_filter($names, static fn (string $n): bool => str_starts_with($n, $prefix)), $prefix . ' kayıtlı olmalı');
         }
 
         $migrator = new Migrator($db, $this->root() . '/database/migrations');
         self::assertSame([], $migrator->migrate(), 'schema.sql sonrası bekleyen migration kalmamalı');
+    }
+
+    /** schema.sql ile (migration-taze) kurulan veritabanında olay ENABLED durumundadır; test veritabanında ise AppTestCase kapatır. */
+    #[Group('VT-03')]
+    public function testCleanupEventIsEnabledInFreshSqlFileDatabase(): void
+    {
+        $this->importSqlFiles();
+        $row = $this->importedDb()->one("SELECT STATUS AS s FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() AND EVENT_NAME = 'ev_temizlik'");
+        self::assertSame('ENABLED', $row['s'] ?? null);
     }
 
     #[Group('VT-03')]
@@ -663,6 +672,13 @@ final class MySqlSchemaErTest extends AppTestCase
             $sql = (string) file_get_contents($this->root() . '/database/' . $file);
             $sql = preg_replace('/^(CREATE DATABASE IF NOT EXISTS|USE)\s+evotel\b/mi', '$1 ' . self::SQL_FILE_DB, $sql, -1, $count) ?? '';
             self::assertGreaterThan(0, $count, $file . ' içinde veritabanı adı değiştirilemedi');
+            if ($file === 'schema.sql') {
+                // schema.sql DELIMITER satırları içerir (istemci komutu); Migrator ile aynı bölücü kullanılır.
+                foreach (Migrator::splitStatements($sql) as $part) {
+                    $pdo->exec($part);
+                }
+                continue;
+            }
             $statement = $pdo->query($sql);
             if ($statement !== false) {
                 do {

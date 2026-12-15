@@ -8,6 +8,7 @@
  * @var array<string, string> $input
  * @var string $action
  * @var string $scope
+ * @var App\Service\Dto\AnalyticsReport|null $analytics yalnızca yönetici raporunda
  * @var App\Model\User $currentUser
  */
 use App\Model\Role;
@@ -91,5 +92,8 @@ $table = function (string $heading, array $rows) use ($view, $pct): string {
         <?= $table('Oda tipi bazında', $report->byRoomType) ?>
         <?= $table('Ay bazında', $report->byMonth) ?>
         <?= $table('Birim bazında', $report->byUnit) ?>
+        <?php if (isset($analytics)): // gelişmiş analizler yalnızca yönetici raporunda ?>
+            <?= $view->partial('reports/analiz', ['analytics' => $analytics]) ?>
+        <?php endif; ?>
     </div>
 </div>

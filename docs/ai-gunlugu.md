@@ -37,6 +37,9 @@ Aşağıdaki örnekler kayıtlardan derlendi. Her birinde yapay zekânın öneri
 | 15.12 | Seeder'a yeni metodu metin eşleşmesiyle yerleştiren düzenleme | Eşleşme yanlış yere denk geldi, dosyanın büyük bir bölümü silindi. | `php -l` geçtiği hâlde metot listesi ve diff boyutu kontrol edilirken | Dosya `git checkout` ile geri alındı; değişiklik "tam olarak bir eşleşme" denetimli betikle yeniden uygulandı. |
 | 15.12 | Önceki oturumda "üç kurulum birebir aynı" doğrulaması | Doğrulama aynı saat diliminde, aynı saatlerde yapılmıştı; örnek verinin kurulum saatine bağlı olduğu gözden kaçtı. | Temiz klon denemesi öğlen yapılınca rezervasyon sayısı 10.098 yerine 10.319 çıktı | Rastgele sayı çeken iki koşul gün sınırına bağlandı, saat bağımsızlığı testi eklendi (hata kaydı H-11). |
 | 15.12 | İlk README düzenlemesindeki "Testler `config/yerel.php`'yi okumaz" cümlesi | `SettingsTest` yerel dosyayı okuyor; `yerel.php`'de ayar adı değiştiren herkeste `composer test` kırılıyordu. | Bağımsız denetçi kodu okuyunca | Metin düzeltildi; `SettingsTest` yerel dosyayı hesaba katacak şekilde güncellendi. |
+| 15.12 | Veri hacmi ajanı (C): tam hacim ölçümünü `php -d memory_limit=1G` ile yapıp raporladı | Varsayılan 128M sınırında seeder çöküyordu (önce tepe 146 MB); ajan bunu bildirmedi, kurulum komutu başka makinede çökecekti. | Bağımsız inceleme (opus) ölçümü kendisi tekrarlayınca | Birimler parça parça okunur hâle getirildi (tepe 44 MB), `seed_memory_limit` ayarı eklendi, `migrate.php` ve `seed.php` bunu uygular; 128M ile kurulum denendi. |
+| 15.12 | Analiz ajanı (B): en az rezervasyon, ilk N ve trend ay sayısı eşiklerini koda gömdü | CLAUDE.md Bölüm 4'e aykırı: sayısal ayarlar yalnızca `config/app.php`'de olmalı. | Bağımsız inceleme ve `SettingsTest` kuralı | `analiz_min_rezervasyon`, `analiz_ilk_n`, `analiz_trend_ay` anahtarlarına taşındı. |
+| 15.12 | SQL nesneleri ajanı (A): `ev_temizlik` olayını test veritabanında da açık bıraktı | Olay gerçek `NOW()` ile çalışır; testlerin `FrozenClock` ile yazdığı eski jeton ve kilit satırlarını silebilirdi. Ajan bu riski düşünmedi. | Bağımsız inceleme | Test veritabanlarında olay `DISABLE` edilir (`AppTestCase::disableCleanupEvent()`); `schema.sql`'den kurulan taze veritabanında etkin olduğu ayrı testle doğrulanır. |
 
 Reddedilen veya değiştirilen öneriler:
 
@@ -45,6 +48,40 @@ Reddedilen veya değiştirilen öneriler:
 - Bildirim sayacının 15 saniye olan yenileme aralığı, ders kalıbındaki "birkaç saniyede bir" ifadesine göre 5 saniyeye indirildi (PR #85).
 
 ## Kayıtlar
+
+### 15.12.2026 · Kaan Şahin · Claude Code (Opus 5.5) · MySQL geliştirme: SQL nesneleri, analiz raporları, veri hacmi
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Kullanıcı veritabanı çalışmasını "çok az" buldu. Ölçüm: 20 tablo ve yaklaşık 100 bin satır vardı; görünüm, saklı yordam, tetikleyici ve olay yoktu. Kullanıcı üç yön seçti: gelişmiş SQL nesneleri, yönetici analiz raporları, daha büyük ve gerçekçi veri hacmi. ER'ye yeni tablo eklenmesi seçilmedi. |
+| İstem özeti | (1) `005_gelismis.sql`: 3 görünüm, 1 saklı yordam, 3 tetikleyici, 1 olay; `Migrator` DELIMITER desteği. (2) Yönetici rapor ekranında 4 analiz (şehir performansı `RANK`, aylık trend `LAG`, iptal/ret oranı, müşteri segmenti `NTILE`), SQL'leri `database/sorgular/analiz-*.sql`, eşikleri `config/app.php` `analiz_*`. (3) Veri hacmi: 3 yıllık geçmiş (`demo_gecmis_gun` 1095, `demo_gelecek_gun` 180), 80 ek ilan, 600 ek müşteri, 40 ek ilan sahibi, 30 şehir, ilanların zamanla yayına girmesi, mevsimsellik. (4) `006_analiz_indeksleri.sql`. |
+| Çıktı | `database/migrations/005_gelismis.sql`, `006_analiz_indeksleri.sql`; `database/sorgular/analiz-*.sql` (4 dosya); `src/Service/AnalyticsService.php`, `AnalyticsRepositoryInterface`, `JsonAnalyticsRepository`, `MySqlAnalyticsRepository`, `views/reports/analiz.php`; `Migrator`, `SyntheticDataSeeder`, `bin/migrate.php`, `bin/seed.php`, `config/app.php` (`seed_memory_limit` 1G); `database/schema.sql`, `ornek-veri.sql` (yaklaşık 32 MB); yeni testler (`MySqlAdvancedObjectsTest`, `MigratorSplitTest`, `MySqlAnalyticsTest`, `AnalyticsRepositoryTest`, `AnalyticsServiceTest`, `AnalyticsWebTest`); `docs/veritabani.md` bölüm 8; README ve CLAUDE.md güncellemeleri. Sonuç: 20 tablo + 3 görünüm + 1 yordam + 3 tetikleyici + 1 olay; 655 kullanıcı, 88 ilan, 280 birim, 27.749 rezervasyon, 28.196 ödeme, 75.354 denetim kaydı. |
+| Alt ajan kullanımı | A `veritabani-uzmani` (sonnet): SQL nesneleri (005). B `gelistirici` (sonnet): analiz raporları; API bağlantı hatasıyla yarıda kaldı, ikinci bir `gelistirici` işi tamamladı. C `gelistirici` (sonnet): veri hacmi (seeder). Bağımsız inceleyici (opus): tüm değişiklikleri okudu. `test-dogrulayici` (sonnet): test, analiz ve stil kapıları. F1 ve F2 düzeltme ajanları (sonnet): inceleme bulgularının giderilmesi, 006 indeksi ve EXPLAIN ölçümü. Üretim ajanı: `ornek-veri.sql` yeniden üretimi ve istatistikler. `belge-yazici` (sonnet): belgeler. |
+| Doğrulama | `composer test` (JSON) 358 test OK, 74 atlandı; MySQL tam paket 358 test, 14.427 doğrulama, 1 atlandı, hata yok; `composer analiz` ve `composer stil` 0 hata. `composer migrate:fresh` 206 sn; `php -d memory_limit=128M bin/migrate.php --fresh --seed` 211 sn, tepe bellek 44 MB. Tutarlılık denetimi 0 ihlal. `schema.sql` + `ornek-veri.sql` ayrı veritabanına aktarılınca satır sayıları ve rezervasyon parmak izi `migrate:fresh` ile aynı. Analiz sonuçları JSON ve MySQL depolarında eşitlik testleriyle karşılaştırıldı. EXPLAIN: 006 sonrası müşteri segmenti ve iptal/ret `reservations` satırı 26.863'ten 726'ya indi; aylık trend yavaşladı (138 → 213 ms), `docs/veritabani.md` 8.6'da yazılı. |
+
+**Kabul edilen**
+
+- İlan silme tetikleyicisinin `foreign_key_checks` ölçütü. Gerekçe: yedek geri yükleme ve test boşaltma `foreign_key_checks = 0` ile çalıştığı için bozulmaz. Ancak "son savunma" değil "kazara silme koruması" olarak adlandırıldı; `CASCADE` ve ayar kapalıyken atlanabildiği açıkça yazıldı.
+- `payments` için tetikleyici eklenmemesi. Gerekçe: `refund_amount` sınırı `ck_payments_money` CHECK kısıtıyla zaten korunuyor.
+- Olayın rezervasyonlara dokunmaması (yalnızca eski jeton ve kilit satırlarını siler). Gerekçe: denetim kaydı, bildirim ve iade uygulamadadır; `php bin/gorev.php` yapar.
+- JSON ve MySQL analiz depolarının eşitlik testleri. Gerekçe: iki depo aynı sonucu vermezse biri sessizce yanlış olur.
+
+**Değiştirilerek kabul edilen**
+
+- Analiz eşikleri (en az rezervasyon, ilk N, trend ay sayısı) koda gömülmüştü; `config/app.php` `analiz_*` anahtarlarına taşındı. Gerekçe: CLAUDE.md Bölüm 4, sayısal ayarlar yalnızca config'de.
+- Şehir gruplaması ikili (büyük/küçük harf ve aksan duyarlı) karşılaştırmaya alındı. Gerekçe: JSON deposuyla aynı sonucu vermesi.
+- Taslak ilanların filtresi iki depoda tutarlı hâle getirildi. Gerekçe: şehir net gelirleri toplamı rapor toplamıyla eşleşmeli.
+- Seeder bellek sınırı koda gömülüyken `seed_memory_limit` ayarına taşındı; `bin/migrate.php` ve `bin/seed.php` bunu kendileri uygular. Gerekçe: varsayılan 128M'de tam hacim çöküyordu; birimler 20'şerlik parçalarla okunarak tepe bellek 44 MB'a indi, parmak izi değişmedi.
+- Seeder'da `launchDay` sınırı (`max(launchDay, redrawn)`) eklendi. Gerekçe: bir ilan yayına girmeden önce rezervasyon alamaz; rastgele sayı tüketimi değişmediği için veri aynı kaldı.
+- Olay test veritabanında kapatıldı (`AppTestCase::disableCleanupEvent()`). Gerekçe: testler `FrozenClock` ile eski tarihli jeton yazar; olay gerçek saatle çalışırsa siler.
+- `Migrator` sınırlamaları (DELIMITER bölücüsünün neleri tanıdığı) `docs/veritabani.md`'de belgelendi. Gerekçe: bölücü SQL ayrıştırıcı değildir.
+
+**Reddedilen**
+
+- ER'ye yeni tablo. Gerekçe: kullanıcı bu yönü seçmedi; ER diyagramı bağlayıcı.
+- Rezervasyon durumlarını değiştiren `EVENT`. Gerekçe: denetim kaydı, bildirim ve iade uygulamada yapılır; olay bunları atlardı.
+- Son durumlarda tüm `UPDATE`'leri reddeden tetikleyici. Gerekçe: uygulama iptal/iade alanlarını durum geçişiyle birlikte yazar; aynı durumda kalan güncellemeye bilinçli izin verildi.
+- Seeder'daki üretim sabitlerini (mevsimsellik tablosu) `config/app.php`'ye taşımak. Gerekçe: bunlar üretim verisinin parçasıdır, iş ayarı değildir; değişirse parmak izi değişir.
 
 ### 15.12.2026 · Kaan Şahin · Claude Code (Opus 5.5) · README kurulum açıklaması ve saat bağımlı örnek veri hatası (H-11)
 

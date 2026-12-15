@@ -50,6 +50,13 @@ final class Settings
         public readonly int $demoExtraProperties = 0,
         public readonly int $demoExtraCustomers = 0,
         public readonly int $demoExtraOwners = 0,
+        public readonly int $demoHistoryDays = 300,
+        public readonly int $demoFutureDays = 150,
+        public readonly int $reportMaxDays = 731,
+        public readonly int $analysisMinReservations = 3,
+        public readonly int $analysisTopN = 10,
+        public readonly int $analysisTrendMonths = 12,
+        public readonly string $seedMemoryLimit = '1G',
     ) {
     }
 
@@ -132,6 +139,13 @@ final class Settings
             demoExtraProperties: max(0, $int('demo_ek_ilan', 0)),
             demoExtraCustomers: max(0, $int('demo_ek_musteri', 0)),
             demoExtraOwners: max(0, $int('demo_ek_ilan_sahibi', 0)),
+            demoHistoryDays: max(30, $int('demo_gecmis_gun', 300)),
+            demoFutureDays: max(30, $int('demo_gelecek_gun', 150)),
+            reportMaxDays: max(1, $int('report_max_days', 731)),
+            analysisMinReservations: max(1, $int('analiz_min_rezervasyon', 3)),
+            analysisTopN: max(1, $int('analiz_ilk_n', 10)),
+            analysisTrendMonths: max(1, $int('analiz_trend_ay', 12)),
+            seedMemoryLimit: $str('seed_memory_limit', '1G'),
         );
     }
 }

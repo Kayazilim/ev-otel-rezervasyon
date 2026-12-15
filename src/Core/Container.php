@@ -18,6 +18,7 @@ use App\Controller\ReservationController;
 use App\Controller\ReviewController;
 use App\Exception\StorageUnavailableException;
 use App\Repository\AmenityRepositoryInterface;
+use App\Repository\AnalyticsRepositoryInterface;
 use App\Repository\AuditLogRepositoryInterface;
 use App\Repository\BookableUnitRepositoryInterface;
 use App\Repository\CalendarRepositoryInterface;
@@ -25,6 +26,7 @@ use App\Repository\ComplaintRepositoryInterface;
 use App\Repository\DataSnapshotInterface;
 use App\Repository\FavoriteRepositoryInterface;
 use App\Repository\Json\JsonAmenityRepository;
+use App\Repository\Json\JsonAnalyticsRepository;
 use App\Repository\Json\JsonAuditLogRepository;
 use App\Repository\Json\JsonBookableUnitRepository;
 use App\Repository\Json\JsonCalendarRepository;
@@ -46,6 +48,7 @@ use App\Repository\Json\JsonTransactionManager;
 use App\Repository\Json\JsonUserRepository;
 use App\Repository\MySql\Migrator;
 use App\Repository\MySql\MySqlAmenityRepository;
+use App\Repository\MySql\MySqlAnalyticsRepository;
 use App\Repository\MySql\MySqlAuditLogRepository;
 use App\Repository\MySql\MySqlBookableUnitRepository;
 use App\Repository\MySql\MySqlCalendarRepository;
@@ -78,6 +81,7 @@ use App\Repository\ReviewRepositoryInterface;
 use App\Repository\TransactionManagerInterface;
 use App\Repository\UserRepositoryInterface;
 use App\Router;
+use App\Service\AnalyticsService;
 use App\Service\AuditService;
 use App\Service\AuthService;
 use App\Service\AvailabilityService;
@@ -320,6 +324,12 @@ final class Container
         return $this->repository(AuditLogRepositoryInterface::class, JsonAuditLogRepository::class, MySqlAuditLogRepository::class);
     }
 
+    /** Yönetici analiz sorguları (JOIN + pencere fonksiyonu). */
+    public function analytics(): AnalyticsRepositoryInterface
+    {
+        return $this->repository(AnalyticsRepositoryInterface::class, JsonAnalyticsRepository::class, MySqlAnalyticsRepository::class);
+    }
+
     // ------------------------------------------------------------ servisler
 
     public function auditService(): AuditService
@@ -531,7 +541,18 @@ final class Container
 
     public function reportService(): ReportService
     {
-        return $this->once('reportService', fn (): ReportService => new ReportService($this->properties(), $this->units(), $this->reservations()));
+        return $this->once('reportService', fn (): ReportService => new ReportService($this->properties(), $this->units(), $this->reservations(), $this->settings->reportMaxDays));
+    }
+
+    public function analyticsService(): AnalyticsService
+    {
+        return $this->once('analyticsService', fn (): AnalyticsService => new AnalyticsService(
+            $this->analytics(),
+            $this->settings->analysisMinReservations,
+            $this->settings->analysisTopN,
+            $this->settings->analysisTrendMonths,
+            $this->settings->reportMaxDays,
+        ));
     }
 
     public function photoService(): PhotoService
@@ -665,6 +686,7 @@ final class Container
                 $this->complaintService(),
                 $this->reviewService(),
                 $this->reportService(),
+                $this->analyticsService(),
                 $this->auditService(),
                 $this->scheduledTaskService(),
                 $this->consistencyAuditService(),

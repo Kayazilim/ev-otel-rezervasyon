@@ -30,7 +30,7 @@ final class Migrator
             if (in_array($name, $applied, true)) {
                 continue;
             }
-            foreach ($this->statements((string) file_get_contents($file)) as $statement) {
+            foreach (self::splitStatements((string) file_get_contents($file)) as $statement) {
                 $this->db->exec($statement);
             }
             $this->db->execute('INSERT INTO schema_migrations (name, applied_at) VALUES (?, NOW())', [$name]);
@@ -47,6 +47,16 @@ final class Migrator
      */
     public function fresh(): array
     {
+        // Görünüm, saklı yordam ve olaylar tablolardan bağımsız nesnelerdir; önce onlar silinir (tetikleyiciler tabloyla birlikte gider).
+        foreach ($this->objectNames("SHOW FULL TABLES WHERE Table_type = 'VIEW'") as $view) {
+            $this->db->exec('DROP VIEW IF EXISTS `' . $view . '`');
+        }
+        foreach ($this->objectNames('SELECT ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_TYPE = \'PROCEDURE\'') as $routine) {
+            $this->db->exec('DROP PROCEDURE IF EXISTS `' . $routine . '`');
+        }
+        foreach ($this->objectNames('SELECT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE()') as $event) {
+            $this->db->exec('DROP EVENT IF EXISTS `' . $event . '`');
+        }
         $this->withoutForeignKeys(function (): void {
             foreach ($this->tables(true) as $table) {
                 $this->db->exec('DROP TABLE IF EXISTS `' . $table . '`');
@@ -101,17 +111,33 @@ final class Migrator
     private function tables(bool $includeMigrations): array
     {
         $tables = [];
-        foreach ($this->db->select('SHOW TABLES') as $row) {
-            $name = (string) array_values($row)[0];
-            if (!preg_match('/^[a-z_]+$/', $name)) {
-                throw new PersistenceException('Beklenmeyen tablo adı: ' . $name);
-            }
+        // Görünümler veri tutmaz; boşaltma ve silme yalnızca gerçek tablolar için yapılır.
+        foreach ($this->objectNames("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'") as $name) {
             if ($includeMigrations || $name !== 'schema_migrations') {
                 $tables[] = $name;
             }
         }
 
         return $tables;
+    }
+
+    /**
+     * Sorgunun ilk sütunundaki nesne adlarını döndürür; adlar SQL'e eklendiği için biçimi doğrulanır.
+     *
+     * @return list<string>
+     */
+    private function objectNames(string $sql): array
+    {
+        $names = [];
+        foreach ($this->db->select($sql) as $row) {
+            $name = (string) array_values($row)[0];
+            if (!preg_match('/^[A-Za-z0-9_]+$/', $name)) {
+                throw new PersistenceException('Beklenmeyen nesne adı: ' . $name);
+            }
+            $names[] = $name;
+        }
+
+        return $names;
     }
 
     private function withoutForeignKeys(callable $fn): void
@@ -125,18 +151,56 @@ final class Migrator
     }
 
     /**
-     * SQL dosyasını komutlara böler (satır sonundaki ';' ile); "--" ile başlayan satırlar açıklamadır.
+     * SQL dosyasını komutlara böler. Komut, satır sonunda geçerli ayraçla biter (varsayılan ';').
+     * mysql istemcisi ve phpMyAdmin ile aynı biçimde `DELIMITER $$` ... `DELIMITER ;` satırları desteklenir:
+     * saklı yordam, tetikleyici ve olay gövdelerindeki ';' komutu bölmez; DELIMITER satırları sunucuya gönderilmez.
+     * `DELIMITER $$ -- açıklama` biçimi (ayraçtan sonra satır sonu açıklaması) da DELIMITER satırı olarak tanınır.
+     *
+     * Bilinen sınırlamalar (bu bölücü SQL ayrıştırıcısı değildir; migration yazarken şunlara uyulur):
+     *  a) Yalnızca satırı "--" ile BAŞLAYAN satırlar açıklamadır ve atılır. Satır sonundaki "-- açıklama" komutun
+     *     içinde kalır (sunucu onu açıklama sayar); ayraç o açıklamanın arkasındaysa satır ayraçla bitmediği için
+     *     komut kapanmaz. Ayraçtan sonra açıklama yazılmaz.
+     *  b) Dize sabitleri izlenmez: çok satırlı bir dizenin içinde satır başında "--" varsa o satır atılır; satır sonu
+     *     ayraçla bitiyorsa komut dizenin ortasında bölünür. Çok satırlı dize sabiti kullanılmaz.
+     *  c) "#" açıklamaları ve slash-yıldız blok açıklamaları tanınmaz; olduğu gibi sunucuya gönderilir (içlerindeki
+     *     satır sonu ayraçları komutu bitirir). Yalnızca "--" açıklaması kullanılır.
+     *  d) DELIMITER yalnızca komutlar arasında (tampon boşken) tanınır.
+     * Bu davranışlar MigratorSplitTest ile sabitlenmiştir.
      *
      * @return list<string>
      */
-    private function statements(string $sql): array
+    public static function splitStatements(string $sql): array
     {
-        $lines = array_filter(
-            preg_split('/\R/', $sql) ?: [],
-            fn (string $line): bool => !str_starts_with(ltrim($line), '--')
-        );
-        $parts = preg_split('/;\s*(?:\R|$)/', implode("\n", $lines)) ?: [];
+        $delimiter = ';';
+        $statements = [];
+        $buffer = '';
+        foreach (preg_split('/\R/', $sql) ?: [] as $line) {
+            $trimmed = trim($line);
+            if (str_starts_with($trimmed, '--')) {
+                continue;
+            }
+            if ($buffer === '') {
+                if ($trimmed === '') {
+                    continue;
+                }
+                if (preg_match('/^DELIMITER\s+(\S+)(?:\s+--.*)?$/i', $trimmed, $m) === 1) {
+                    $delimiter = $m[1];
+                    continue;
+                }
+            }
+            $buffer .= ($buffer === '' ? '' : "\n") . rtrim($line);
+            if (str_ends_with($buffer, $delimiter)) {
+                $statement = trim(substr($buffer, 0, -strlen($delimiter)));
+                if ($statement !== '') {
+                    $statements[] = $statement;
+                }
+                $buffer = '';
+            }
+        }
+        if (trim($buffer) !== '') {
+            $statements[] = trim($buffer);
+        }
 
-        return array_values(array_filter(array_map('trim', $parts), fn (string $s): bool => $s !== ''));
+        return $statements;
     }
 }

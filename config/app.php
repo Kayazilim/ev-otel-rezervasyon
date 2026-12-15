@@ -64,12 +64,24 @@ $ayarlar = [
     'password_reset_minutes' => 60,           // FR-04
     'upload_max_bytes' => 2 * 1024 * 1024,    // NFR-19: en çok 2 MB
     'per_page' => 6,                          // bonus: sayfalama
+    // Raporlar (FR-30): dönem en çok 731 gün (2 yıl); ReportService ve AnalyticsService aynı sınırı kullanır.
+    'report_max_days' => 731,
+    // Yönetici analizi: ilan iptal/ret oranına girmek için en az rezervasyon, listelerde ilk N kayıt, trend ay sayısı.
+    'analiz_min_rezervasyon' => 3,
+    'analiz_ilk_n' => 10,
+    'analiz_trend_ay' => 12,
+    // composer migrate:fresh / seed tam hacimde ~27 bin rezervasyon üretir; PHP varsayılanı 128M yetmez.
+    'seed_memory_limit' => '1G',
     // Örnek veri hacmi (composer seed / migrate:fresh): el yapımı demo verisinin üstüne sabit tohumlu
     // sentetik ilan, müşteri ve ilan sahibi üretilir; yalnızca MySQL deposunda (JSON deposu el yapımı demo
     // verisiyle kalır). 0 = yalnızca el yapımı demo verisi (testlerin varsayılanı).
-    'demo_ek_ilan' => 60,
-    'demo_ek_musteri' => 180,
-    'demo_ek_ilan_sahibi' => 20,
+    'demo_ek_ilan' => 80,
+    'demo_ek_musteri' => 600,
+    'demo_ek_ilan_sahibi' => 40,
+    // Sentetik rezervasyon aralığı: bugünden geriye ve ileriye gün sayısı (yaklaşık 3 yıllık geçmiş).
+    // Hacim gün sayısıyla orantılıdır; ornek-veri.sql boyutu ve migrate:fresh süresi buna bağlıdır.
+    'demo_gecmis_gun' => 1095,
+    'demo_gelecek_gun' => 180,
 ];
 
 // Yerel ayarlar (git'e girmez) varsa üzerine yazılır.
