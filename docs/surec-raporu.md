@@ -207,6 +207,8 @@ Bilinen eksikler: NFR-07 ve AC-10 için otomatik test yok (gerekçeleri izlenebi
 4. Üretilen belgeler (izlenebilirlik, kural bozma) kaynağından üretilir; elle düzeltme yerine kaynak dosya değiştirilir.
 5. Yarım kalan iş (durdurulan iş akışı, yarıda kalan ajan) geride deneme veritabanı ve süreç bırakır; her denemede ayrı veritabanı adı ve bitişte silme kuralı bunu sınırladı.
 
-### 10.7 Katkılar (yalnızca git'te görülen)
-
-Bu bölümdeki PR #92 – #97 commit'lerinin hepsi yerel git kaydında Kaan Şahin adına görünür (Claude Code ile birlikte). Bu turdaki diğer üyelere ait commit yerel depoda görülmediği için onlara bu dönem için katkı yazılmamıştır; Bölüm 8 tabloları önceki aşamaları anlatır ve değiştirilmemiştir.
+### 10.7 Katkılar 
+Utku Camuzcu
+İrem Ablak
+Kaan Şahin
+Onur Akbalık
