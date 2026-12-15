@@ -275,4 +275,55 @@ final class SyntheticDataSeederTest extends AppTestCase
 
         self::assertSame($fingerprint(), $fingerprint(), 'Sabit tohum: aynı gün aynı veri');
     }
+
+    /**
+     * H-11: aynı gün içinde kurulum saati değişince veri (kayıt sayıları, durumlar, tarihler, tutarlar) değişmemeli.
+     * Saate bağlı koşullar içinde rastgele sayı çekilirse Mt19937 akışı kayar ve sonraki tüm veri farklılaşır.
+     * Zaman damgaları (createdAt vb.) saate göreli olduğundan parmak izine girmez.
+     */
+    #[Group('mysql')]
+    #[Group('VT-04')]
+    public function testSeedResultDoesNotDependOnTheTimeOfDay(): void
+    {
+        if (!$this->usesMySql()) {
+            self::markTestSkipped('Sentetik veri yalnızca MySQL deposunda: composer test:mysql (EVOTEL_TEST_STORAGE=mysql).');
+        }
+        $fingerprint = function (string $at): array {
+            $c = new \App\Core\Container($this->settings(), new \App\Support\FrozenClock($at));
+            $c->resetStorage();
+            (new DemoSeeder($c))->run();
+
+            $reservations = $c->reservations()->all();
+            $payments = $c->payments()->all();
+            $removed = array_values(array_map(
+                static fn ($p): string => $p->name,
+                array_filter($c->properties()->all(), static fn ($p): bool => $p->status === PropertyStatus::Kaldirildi),
+            ));
+
+            return [
+                'sayilar' => [
+                    'kullanici' => count($c->users()->all()),
+                    'ilan' => count($c->properties()->all()),
+                    'birim' => count($c->units()->all()),
+                    'rezervasyon' => count($reservations),
+                    'gece' => count($c->reservations()->allNights()),
+                    'odeme' => count($payments),
+                    'yorum' => count($c->reviews()->all()),
+                    'sikayet' => count($c->complaints()->all()),
+                    'denetim' => count($c->auditLogs()->all()),
+                ],
+                'rezervasyon_durum' => array_count_values(array_map(static fn ($r): string => $r->status->value, $reservations)),
+                'odeme_durum' => array_count_values(array_map(static fn ($p): string => $p->status->value, $payments)),
+                'toplam_tutar' => array_sum(array_map(static fn ($r): int => $r->totalPrice, $reservations)),
+                'tarihler' => array_map(static fn ($r): string => $r->unitId . '|' . $r->checkIn->format('Y-m-d') . '|' . $r->checkOut->format('Y-m-d'), $reservations),
+                'kullanicilar' => array_map(static fn ($u): string => $u->email . '|' . $u->status->value, $c->users()->all()),
+                'kaldirilan_ilan' => $removed,
+            ];
+        };
+
+        $reference = $fingerprint('2026-12-15 00:30:00');
+        foreach (['2026-12-15 04:28:00', '2026-12-15 12:04:00', '2026-12-15 23:50:00'] as $at) {
+            self::assertSame($reference, $fingerprint($at), 'Aynı gün ' . $at . ' kurulumu 00:30 kurulumuyla aynı veriyi üretmeli');
+        }
+    }
 }

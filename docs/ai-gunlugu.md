@@ -35,6 +35,8 @@ Aşağıdaki örnekler kayıtlardan derlendi. Her birinde yapay zekânın öneri
 | 15.12 | Sentetik örnek verinin JSON deposunda da (1/6 hacimle) üretilmesi ve bunun için `JsonDatabase` benzersizlik denetimine dizin eklenmesi | Tam hacimde JSON yüklemesi 160 sn sürüp 128 MB bellek sınırını aştı; küçültmek için ek ayar (`demo_ek_json_bolen`) ve JSON çekirdek koduna değişiklik gerekti. Kullanıcı JSON deposunun olduğu gibi kalmasını istedi. | Ölçüm (süre/bellek) ve kullanıcının değerlendirmesi | `JsonDatabase` değişikliği geri alındı, bölen ayarı kaldırıldı; sentetik veri yalnızca MySQL'de üretiliyor, JSON'da 0 olduğu testle doğrulanıyor. |
 | 15.12 | Örnek veride yönetici kısıtlamasının tarihini "hesap açılışı + 30 gün" yapan ilk sürüm | Kısıtlı hesaplar kısıtlamadan aylar sonra rezervasyon, yorum ve şikâyet yapıyor görünüyordu; uygulamada kısıtlı hesap giriş yapamaz. | Bağımsız inceleme iş akışı (doğrulayıcı ajan da gerçek dedi) | Kısıtlama son müşteri işleminden sonraya alındı; teste sıra denetimi eklendi (eski kodla kırıldığı denendi). |
 | 15.12 | Seeder'a yeni metodu metin eşleşmesiyle yerleştiren düzenleme | Eşleşme yanlış yere denk geldi, dosyanın büyük bir bölümü silindi. | `php -l` geçtiği hâlde metot listesi ve diff boyutu kontrol edilirken | Dosya `git checkout` ile geri alındı; değişiklik "tam olarak bir eşleşme" denetimli betikle yeniden uygulandı. |
+| 15.12 | Önceki oturumda "üç kurulum birebir aynı" doğrulaması | Doğrulama aynı saat diliminde, aynı saatlerde yapılmıştı; örnek verinin kurulum saatine bağlı olduğu gözden kaçtı. | Temiz klon denemesi öğlen yapılınca rezervasyon sayısı 10.098 yerine 10.319 çıktı | Rastgele sayı çeken iki koşul gün sınırına bağlandı, saat bağımsızlığı testi eklendi (hata kaydı H-11). |
+| 15.12 | İlk README düzenlemesindeki "Testler `config/yerel.php`'yi okumaz" cümlesi | `SettingsTest` yerel dosyayı okuyor; `yerel.php`'de ayar adı değiştiren herkeste `composer test` kırılıyordu. | Bağımsız denetçi kodu okuyunca | Metin düzeltildi; `SettingsTest` yerel dosyayı hesaba katacak şekilde güncellendi. |
 
 Reddedilen veya değiştirilen öneriler:
 
@@ -43,6 +45,37 @@ Reddedilen veya değiştirilen öneriler:
 - Bildirim sayacının 15 saniye olan yenileme aralığı, ders kalıbındaki "birkaç saniyede bir" ifadesine göre 5 saniyeye indirildi (PR #85).
 
 ## Kayıtlar
+
+### 15.12.2026 · Kaan Şahin · Claude Code (Opus 5.5) · README kurulum açıklaması ve saat bağımlı örnek veri hatası (H-11)
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Ders şartı: README'de ortam ve sürümler, bağımlılık kurulumu, veritabanı ayarları, şema ve örnek veri yükleme, başlatma, demo hesaplar ve testlerin anlatılması; gerçek parola yerine doldurulabilir ayar örneği (`config/yerel.ornek.php`). |
+| İstem özeti | README kurulum bölümünün ders şartına göre tamamlanması ve temiz klonda harfiyen izlenerek denenmesi; denemede çıkan sorunların düzeltilmesi. |
+| Çıktı | `README.md` kurulum bölümü (gereksinim tablosu, adımlar, PowerShell notu), `config/yerel.ornek.php` (aktif kısım yalnızca `db`; `storage` ve SMTP yorumda), `src/Seed/SyntheticDataSeeder.php` düzeltmesi, `tests/Integration/SyntheticDataSeederTest.php::testSeedResultDoesNotDependOnTheTimeOfDay`, `tests/Unit/Support/SettingsTest.php` güncellemesi, `docs/hata-kayitlari.md` H-11. |
+| Alt ajan kullanımı | `gelistirici` (sonnet): README + `yerel.ornek.php` ilk düzenleme, H-11 düzeltmesi + test + SettingsTest. `test-dogrulayici` (sonnet): temiz klonda README'yi harfiyen izleyerek kurulum (ayrı `evotel_kurulum` veritabanı, `yerel.php` ile) ve giriş denemeleri. Genel amaçlı bağımsız denetçi. `belge-yazici` (sonnet): README düzeltmeleri. `veritabani-uzmani` (sonnet): tam hacimde 4 saat ölçümü. |
+| Doğrulama | Temiz klon kurulumu README adımlarıyla yapıldı, demo hesaplarla giriş denendi. Saat testi eski kodla kırıldı (624 → 578), düzeltmeyle geçti. Tam hacimde 4 saatte parmak izi aynı; mevcut `ornek-veri.sql` aynı parmak izini verdi. Sonuçlar PR açıklamasında. |
+
+**Kabul edilen**
+
+- Gereksinim tablosu: denenmiş sürümler PHP 8.3.28, Composer 2.10.3, MySQL 8.4.7; MariaDB iddiası yazılmadı. Gerekçe: denenmedi.
+- `yerel.ornek.php` aktif kısmının yalnızca `db` olması, SMTP'nin yorumda kalması. Gerekçe: dosya kopyalanınca posta gerçek SMTP'ye geçmesin; dosyada gerçek parola yok.
+- H-11'in gün sınırına bağlanarak düzeltilmesi. Gerekçe: koşulsuz çekim tüm veriyi kaydırırdı; bu yol mevcut dökümü korudu ve doğrulandı.
+- `SettingsTest`'in `yerel.php`'yi hesaba katması. Gerekçe: atlamak yerine kuralı doğrulamaya devam eder.
+
+**Değiştirilerek kabul edilen**
+
+- Belge ajanının "komut ve SQL yolu aynı veriyi verir" cümlesi "döküm alındığı gün" diye daraltıldı ve SQL dökümünün sabit tarihli olduğu yazıldı. Gerekçe: döküm 15.12.2026'ya sabit.
+- İlk ajan "Testler `yerel.php`'yi okumaz" yazmıştı; denetim `SettingsTest`'in okuduğunu buldu, metin düzeltildi.
+- Ajanın `yerel.ornek.php` dosyasında `'storage' => 'mysql'` satırı aktifti; ana oturum yoruma aldı. Gerekçe: `yerel.php` ortam değişkenlerinin üstüne yazdığı için dosyayı kopyalayan biri README'deki `EVOTEL_STORAGE=json` yolunu kullanamazdı (kopyalanmış dosyayla `EVOTEL_STORAGE=json` denenip doğrulandı).
+- Ajanın komut satırı örneği `bash` bloğunda Windows ters eğik çizgili yol kullanıyordu (Git Bash'te çalışmaz); ana oturum `mysql -u root --default-character-set=utf8mb4 < …` biçimine ve WAMP için `/c/wamp64/...` yoluna çevirdi.
+- PowerShell `cmd /c` notu ajanın kendi eklemesiydi; PowerShell'de `<` yönlendirmesi gerçekten çalışmadığı için tutuldu.
+
+**Reddedilen**
+
+- Kullanıcının `evotel` veritabanında deneme yapmak. Gerekçe: ayrı `evotel_kurulum` / `evotel_saat` kullanıldı ve silindi.
+- `ornek-veri.sql`'i yeniden üretmek. Gerekçe: parmak izi aynı çıktı; gereksiz büyük diff.
+- MariaDB uyumluluk iddiası. Gerekçe: denenmedi.
 
 ### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; inceleme iş akışı 4 alt ajan, Claude Opus) · Örnek veri senaryo kapsamı ve tekrarlanabilirlik
 

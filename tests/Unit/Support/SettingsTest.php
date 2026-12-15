@@ -59,9 +59,16 @@ final class SettingsTest extends TestCase
         if (getenv('EVOTEL_STORAGE') !== false && getenv('EVOTEL_STORAGE') !== '') {
             self::markTestSkipped('EVOTEL_STORAGE ortam değişkeni tanımlı.');
         }
+        // config/yerel.php (git'e girmez) varsa app.php'nin üstüne yazar; beklenti "varsayılan + yerel.php" olarak hesaplanır.
+        $yerelDosya = __DIR__ . '/../../../config/yerel.php';
+        $yerel = is_file($yerelDosya) ? (array) (static fn (string $dosya): mixed => require $dosya)($yerelDosya) : [];
+        $beklenen = array_replace_recursive(
+            ['storage' => 'mysql', 'db' => ['host' => '127.0.0.1', 'port' => 3306, 'name' => 'evotel', 'user' => 'root', 'password' => '']],
+            array_intersect_key($yerel, ['storage' => 1, 'db' => 1]),
+        );
         $settings = Settings::fromArray(self::config());
-        self::assertSame('mysql', $settings->storage);
-        self::assertTrue($settings->usesMySql());
+        self::assertSame($beklenen['storage'], $settings->storage);
+        self::assertSame($beklenen['storage'] === 'mysql', $settings->usesMySql());
         // Ders ayarı: root, boş şifre, 3306, evotel. Ortamdan verilen bağlantı değerleri geçici olarak kaldırılır.
         $saklanan = [];
         foreach (['EVOTEL_DB_HOST', 'EVOTEL_DB_PORT', 'EVOTEL_DB_NAME', 'EVOTEL_DB_USER', 'EVOTEL_DB_PASSWORD'] as $ad) {
@@ -71,7 +78,7 @@ final class SettingsTest extends TestCase
         try {
             $varsayilan = Settings::fromArray(self::config());
             self::assertSame(
-                ['127.0.0.1', 3306, 'evotel', 'root', ''],
+                [$beklenen['db']['host'], (int) $beklenen['db']['port'], $beklenen['db']['name'], $beklenen['db']['user'], $beklenen['db']['password']],
                 [$varsayilan->dbHost, $varsayilan->dbPort, $varsayilan->dbName, $varsayilan->dbUser, $varsayilan->dbPassword],
             );
         } finally {
