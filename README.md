@@ -46,7 +46,7 @@ Kurulum sırası özeti: teslim paketini açma (0) → MySQL'i başlatma (1) →
 2. Depoyu indirin ve klasörüne girin (adım 0'daki `.zip` ile açtıysanız atlayın):
 
 ```bash
-git clone https://github.com/Kayazilim/ev-otel-rezervasyon.git
+git clone https://github.com/utkucamuzcu07/ev-otel-rezervasyon.git
 cd ev-otel-rezervasyon
 ```
 
