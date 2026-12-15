@@ -91,6 +91,16 @@ final class WebTest extends AppTestCase
     }
 
     #[Group('NFR-14')]
+    public function testSecurityHeadersAreSent(): void
+    {
+        $response = $this->get('/');
+
+        self::assertSame('nosniff', $response->headers['X-Content-Type-Options'] ?? null);
+        self::assertSame('DENY', $response->headers['X-Frame-Options'] ?? null);
+        self::assertSame('same-origin', $response->headers['Referrer-Policy'] ?? null);
+    }
+
+    #[Group('NFR-14')]
     public function testPostWithoutCsrfTokenIsRejected(): void
     {
         $response = $this->post('/giris', ['eposta' => 'ali@evotel.test', 'parola' => 'x'], false);

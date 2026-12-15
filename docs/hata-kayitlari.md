@@ -10,7 +10,7 @@ Bu dosyada denemelerde ve incelemelerde bulunan hatalar kayıtlıdır. Her kayı
 - düzeltme,
 - düzeltmeyi doğrulayan test.
 
-Yeni bir hata bulunduğunda aynı biçimde sıradaki numarayla (`H-11`, `H-12`…) eklenir. Numaralar hatanın bulunduğu tarihe göre değil, bu dosyaya yazıldığı sıraya göre verilir.
+Yeni bir hata bulunduğunda aynı biçimde sıradaki numarayla (`H-15`, `H-16`…) eklenir. Numaralar hatanın bulunduğu tarihe göre değil, bu dosyaya yazıldığı sıraya göre verilir.
 
 ## Özet
 
@@ -27,6 +27,13 @@ Yeni bir hata bulunduğunda aynı biçimde sıradaki numarayla (`H-11`, `H-12`�
 | H-09 | 13.11 | Profilden parola değişince eski sıfırlama bağlantısı geçerli kalıyordu | Kod okuma | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
 | H-10 | 13.11 | Şikâyette seçilen ilan rezervasyonun ilanı olmasa da kayıt açılıyordu | Kod okuma | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
 | H-11 | 15.12 | Sentetik örnek veri aynı gün farklı saatlerde kurulunca farklı çıkıyordu | Temiz klon kurulum denemesi | [#96](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/96) |
+| H-12 | 15.12 | Parola sıfırlama bağlantısının adresi istekteki `Host` başlığından kuruluyordu (reset poisoning) | `docs/guvenlik.md` denetimi (kod okuma, #23) | PR bekleniyor (#98 planlandı) |
+| H-13 | 15.12 | Giriş dışındaki uç noktalarda (kayıt, parola sıfırlama isteği, rezervasyon) genel hız sınırı yoktu | `docs/guvenlik.md` denetimi (kod okuma, #29) | PR bekleniyor (#98 planlandı) |
+| H-14 | 15.12 | Sunucu günlüğü sınırsız büyüyordu; hata birikse de kimse uyarılmıyordu | `docs/guvenlik.md` denetimi (kod okuma, #48) | PR bekleniyor (#98 planlandı) |
+| H-15 | 07.12 | Takvim AJAX yenileme URL'lerinde `&amp;` çift kaçışı: ay geçişi sıfırlanıyor, `fiyat=1` kayboluyordu | Chrome QA (tarayıcı testi, Bug #1) | — |
+| H-16 | 07.12 | `/favicon.ico` 404 hatası (tüm sayfalarda konsol hatası) | Chrome QA (tarayıcı testi, Bug #2) | — |
+| H-17 | 07.12 | `/ara` canlı aramada özet metni ve "Filtreleri temizle" eski konumu gösteriyordu | Chrome QA (tarayıcı testi, Bug #3) | — |
+| H-18 | 07.12 | `/profil` parola formunda `autocomplete="username"` alanı yoktu (Chrome DOM uyarısı) | Chrome QA (tarayıcı testi, Bug #4) | — |
 
 13.11 denetiminde uygulama, gerçek veriye dokunmadan geçici bir veri klasörüyle çalıştırıldı. Dört rolle (misafir, müşteri, ilan sahibi, yönetici) her sayfa geçersiz tarih, sayı, dizi ve uzun metinle istendi (7332 istek), her form tuhaf alan değerleriyle gönderildi (1351 istek). Başka kullanıcının ilanını, odasını, fiyat kuralını, takvimini ve rezervasyonunu değiştirme denemelerinin (23 deneme) hepsi 403 ile reddedildi; veri dosyaları değişmedi.
 
@@ -164,6 +171,90 @@ Yeni bir hata bulunduğunda aynı biçimde sıradaki numarayla (`H-11`, `H-12`�
 | Düzeltme | İki koşul gün sınırına (`$this->today`, gece yarısı) bağlandı; geçerlilik korunur (oluşturma < bugün ≤ şimdi; süresi dolanın `expires` < bugün). Diğer `now` kullanımları tarandı: yalnızca `min(..., now)` zaman damgası kıskacı veya koşulsuz çekim; sorun yok. |
 | Doğrulayan testler | `tests/Integration/SyntheticDataSeederTest.php::testSeedResultDoesNotDependOnTheTimeOfDay` (eski kodla 23:50'de kırıldı: rezervasyon 624 → 578). Tam hacimde 4 saatte parmak izi aynı (20 tablo sayımı, durum dağılımları, tutar toplamları, rezervasyon ve kullanıcı listesi sha1). Mevcut `database/ornek-veri.sql` aynı parmak izini veriyor; yeniden üretilmedi. |
 | Durum | Düzeltildi: [Kayazilim/ev-otel-rezervasyon](https://github.com/Kayazilim/ev-otel-rezervasyon), dal `readme-kurulum`, PR [#96](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/96). |
+
+## H-12 · Parola sıfırlama bağlantısı istekteki Host başlığından kuruluyor (reset poisoning)
+
+| Alan | İçerik |
+| --- | --- |
+| Bulan, tarih | `docs/guvenlik.md` denetimi (kod okuma, madde #23), 15.12.2026 |
+| Belirti | Kullanıcıya gelen sıfırlama e-postasındaki bağlantının alan adı, isteği gönderenin verdiği `Host` başlığından geliyordu. Saldırgan başkasının adresi için sahte `Host` ile sıfırlama isteseydi, kurban e-postadaki bağlantıya tıkladığında jetonu saldırganın sitesine gönderebilirdi. |
+| Yeniden üretme | `HTTP_HOST=saldirgan.example` ile `POST /parola-sifirla` gönderip posta kutusundaki iletiye bakmak; veya `PasswordResetWebTest::testForgedHostHeaderDoesNotPoisonTheResetLink`. Düzeltme geri alınınca testin kırıldığı ayrıca çalıştırılıp denenmedi. |
+| Kök neden | `AuthController::forgot` mutlak adresi `$request->header('Host')` değerinden kuruyordu; başlık istemcinin denetimindedir ve beyaz listeyle doğrulanmıyordu. |
+| Düzeltme | Adres `config/app.php` içindeki `app_url` ayarından (`EVOTEL_APP_URL`, varsayılan `http://localhost:8000`; sondaki `/` atılır) alınır. `AuthController` yapıcısına `appUrl` verilir (`src/Core/Container.php`), `Settings::appUrl` okur. Canlıda gerçek alan adı `config/yerel.php`'ye yazılır. |
+| Doğrulayan testler | `tests/Integration/PasswordResetWebTest.php::testForgedHostHeaderDoesNotPoisonTheResetLink` (ileti sayfasında `saldirgan.example` yok; bağlantı `http://localhost:8000/parola-sifirla/<64 hex>`). |
+| Durum | Düzeltildi (kodda ve testte); PR bekleniyor (#98 olarak planlandı, commit edilmedi). |
+
+## H-13 · Giriş dışındaki uç noktalarda genel hız sınırı yok
+
+| Alan | İçerik |
+| --- | --- |
+| Bulan, tarih | `docs/guvenlik.md` denetimi (kod okuma, madde #29), 15.12.2026 |
+| Belirti | Yalnızca girişte e-posta bazlı kilit vardı (5 hatalı giriş → 15 dk). Kayıt, parola sıfırlama isteği ve rezervasyon oluşturma sınırsız tekrarlanabiliyordu (hesap/e-posta doldurma, posta kutusunu boğma, rezervasyon yağdırma). |
+| Yeniden üretme | Aynı IP'den `POST /kayit` (veya `/parola-sifirla`, `/rezervasyon`) isteğini art arda göndermek; düzeltmeden önce hiçbiri 429 vermiyordu. Düzeltme sonrası `RateLimitTest::testLoginIsBlockedWithRetryAfterAfterTheLimit` ve `::testRegistrationPasswordResetAndReservationPostsAreLimited`. |
+| Kök neden | IP veya uç nokta bazlı sayaç yoktu; `Kernel` POST isteklerini CSRF'den sonra doğrudan yetki kontrolüne ve denetleyiciye iletiyordu. |
+| Düzeltme | `Kernel`, CSRF'den sonra ve rota yetki kontrolünden önce `/giris`, `/kayit`, `/parola-sifirla`, `/rezervasyon` POST'larını sayar (`RATE_LIMITED_POSTS`). Sabit pencere sayacı `src/Service/RateLimiter.php`, depo `src/Support/FileRateLimitStore.php` (`storage/ratelimit/<kova>.json`, `flock`); anahtar IP'nin gizli tuzla HMAC-SHA256 özetidir (takma adlı; tuzsuz özet IPv4 uzayında geri çözülebildiği için denetim sonrası eklendi; tuz `storage/ratelimit/tuz.key`), ham IP yazılmaz. IPv6 adresleri /64 önekine indirgenir, kova başına kayıt sayısı `hiz_siniri_kova_tavan` ile sınırlıdır, yazma `.tmp` + `rename()` ile atomiktir (kilit `<kova>.lock`), süresi dolan kayıtlar `bin/gorev.php` ile de temizlenir. IP yalnızca `REMOTE_ADDR`'dan okunur (`Request::clientIp()`; `X-Forwarded-For` sahteleştirilebildiği için kullanılmaz). Aşımda `TooManyRequestsException` → HTTP 429 + `Retry-After`. Sınırlar `config/app.php` `hiz_siniri`: giriş 20/15 dk, kayıt 5/saat, parola sıfırlama 5/saat, rezervasyon 30/saat. Depo yazılamazsa 503 (sınır sessizce atlanmaz). |
+| Doğrulayan testler | `tests/Integration/RateLimitTest.php` (16 test; ör. `testForwardedForHeaderIsIgnored`, `testKeyIsSaltedHmacNotPlainSha256`, `testIpv6AddressesInTheSame64PrefixShareOneCounter`, `testLimitAppliesAgainAfterTheWindowPasses`, `testRawIpIsNeverWrittenToTheStore`, `testGetRequestsAreNeverLimited`) ve `SettingsTest::testRateLimitSettingsComeFromConfig`. Geliştirici raporuna göre `Kernel`'deki `hit` çağrısı devre dışı bırakılınca 6 test kırıldı. |
+| Durum | Düzeltildi (kodda ve testte); PR bekleniyor (#98 olarak planlandı, commit edilmedi). Sınırlama: ters vekil arkasında tüm istekler tek IP görünür. |
+
+## H-14 · Sunucu günlüğü büyüyor ve hata birikmesi uyarılmıyor
+
+| Alan | İçerik |
+| --- | --- |
+| Bulan, tarih | `docs/guvenlik.md` denetimi (kod okuma, madde #48), 15.12.2026 |
+| Belirti | `storage/logs/app.log` tek dosyaydı ve sınırsız büyüyordu; kısa sürede çok sayıda `HATA` kaydı oluşsa bile hiçbir yönetici haberdar olmuyordu. |
+| Yeniden üretme | `Logger`'ı küçük `maxBytes` ile oluşturup satır yazmak (dosya döndürülmüyordu); eşiği aşan sayıda `error()` yazıp yöneticinin bildirimlerine bakmak (bildirim yoktu). Düzeltme sonrası `LogRotationAndAlertTest`. |
+| Kök neden | `Logger` yalnızca ekleme yapıyordu; döndürme ve olay uyarısı için bir mekanizma yoktu. |
+| Düzeltme | `Logger` boyut bazlı döndürme yapar (`app.log` → `app.log.1` … `.N`, en eskisi silinir; `app.log.lock` üzerinde tek `flock`). `src/Service/LogAlertService.php` son `log_uyari_pencere_dk` dakikadaki `HATA` sayısı `log_uyari_esik` değerini aşarsa etkin yöneticilere `gunluk_uyari` türünde tek bildirim yazar; son uyarı zamanı `storage/logs/uyari-durumu.txt` içinde tutulur (`src/Support/LogAlertState.php`, ER'ye tablo eklenmedi) ve aynı pencerede ikinci bildirim üretilmez. `bin/gorev.php` her çalışmada `check()` çağırır. Ayarlar `config/app.php`: `log_max_bytes` 5 MB, `log_max_files` 5, `log_uyari_pencere_dk` 15, `log_uyari_esik` 10. Bildirim metni yalnızca sayıları içerir. |
+| Doğrulayan testler | `tests/Integration/LogRotationAndAlertTest.php` (7 test: `testFailedRotationDoesNotShiftOrDeleteOlderFiles`, `testRotatesBySizeAndDeletesTheOldestFile`, `testErrorsAboveThresholdNotifyEveryActiveAdminOnce`, `testNoDuplicateNotificationInTheSameWindowButAgainAfterIt` …) ve `SettingsTest::testLogRotationAndAlertSettingsComeFromConfig`. Düzeltmenin geri alınınca kırılması mutasyonla ayrıca denenmedi. |
+| Durum | Düzeltildi (kodda ve testte); PR bekleniyor (#98 olarak planlandı, commit edilmedi). Sınırlama: merkezî (dış) izleme yok; uyarı uygulama içi bildirimdir. |
+
+## H-15 · Takvim ay geçişi ve fiyat modu AJAX yenilemede sıfırlanıyor (`&amp;` çift kaçışı)
+
+| Alan | İçerik |
+| --- | --- |
+| Bulan, tarih | Chrome QA (Google Chrome DevTools), 07.12.2026. Ayrıntı: [tarayici-test-raporu.md](tarayici-test-raporu.md) bölüm 1, Bug #1 |
+| Belirti | `/ilan/1?birim=2` sayfasında sonraki ay (Ocak 2027) seçilince 5 sn'lik yenileme takvimi kendiliğinden Aralık 2026'ya dönüyordu. `/panel/takvim` sayfasında ay geçişi aynı şekilde sıfırlanıyor ve gecelik fiyatlar hücrelerden siliniyordu. |
+| Yeniden üretme | `/ilan/1?birim=2` sayfasında sonraki ay ile Ocak 2027'ye geçip 5 sn beklemek; `ayse@evotel.test` ile `/panel/takvim` açıp 5 sn beklemek. Tarayıcı ağ kaydında `GET /parca/takvim?birim=2&amp;ay=2027-01` ve `GET /parca/takvim?birim=1&amp;ay=2026-12&amp;fiyat=1` isteklerini gösteriyordu. |
+| Kök neden | Satır içi `<script>` bloğundaki `bolumIstegi(...)` URL'si `e($view->url(...))` ile HTML-kaçışlı yazılıyordu (`views/property/show.php`, `views/host/calendar.php`). Tarayıcı `&` yerine `&amp;` gönderiyordu; PHP `$_GET['ay']` ve `$_GET['fiyat']` yerine `$_GET['amp;ay']` ve `$_GET['amp;fiyat']` alıyordu. |
+| Düzeltme | Her iki görünümde URL `json_encode($view->url(...), JSON_UNESCAPED_SLASHES \| JSON_HEX_TAG \| JSON_THROW_ON_ERROR)` ile yazılıyor (`<script>` içinde `e()` kullanılmıyor). |
+| Doğrulayan testler | Otomatik test kaydı yok. Canlı doğrulama: `/ilan/1?birim=2&ay=2027-01` 6,5 sn boyunca Ocak 2027'de kaldı, istek `&amp;` içermedi; `/panel/takvim?ilan=1&birim=1&ay=2027-01` `fiyat=1` modunu korudu (tarayici-test-raporu.md bölüm 3, #1a–#1b). |
+| Durum | Düzeltildi ve Chrome'da doğrulandı. PR: — |
+
+## H-16 · `/favicon.ico` 404 hatası
+
+| Alan | İçerik |
+| --- | --- |
+| Bulan, tarih | Chrome QA (Google Chrome DevTools), 07.12.2026. Ayrıntı: [tarayici-test-raporu.md](tarayici-test-raporu.md) bölüm 1, Bug #2 |
+| Belirti | Her sayfa yüklemesinde konsolda `Failed to load resource: the server responded with a status of 404` hatası oluşuyordu. |
+| Yeniden üretme | Herhangi bir sayfayı açıp Chrome konsolunu ve ağ kaydını incelemek; tarayıcı `GET /favicon.ico` istiyor, sunucu 404 dönüyordu. |
+| Kök neden | `views/layout.php` `<head>` bölümünde simge bağlantısı yoktu; tarayıcı varsayılan `/favicon.ico` yolunu istiyordu. |
+| Düzeltme | Ders kuralı gereği yeni simge dosyası eklenmeden `views/layout.php` içine `<link rel="icon" href="data:,">` eklendi. |
+| Doğrulayan testler | Otomatik test kaydı yok. Canlı doğrulama: tüm sayfalarda 0 adet `/favicon.ico` 404'ü ve 0 konsol hatası (tarayici-test-raporu.md bölüm 3, #2). |
+| Durum | Düzeltildi ve Chrome'da doğrulandı. PR: — |
+
+## H-17 · `/ara` canlı aramada özet metni ve "Filtreleri temizle" eski konumu gösteriyor
+
+| Alan | İçerik |
+| --- | --- |
+| Bulan, tarih | Chrome QA (Google Chrome DevTools), 07.12.2026. Ayrıntı: [tarayici-test-raporu.md](tarayici-test-raporu.md) bölüm 1, Bug #3 |
+| Belirti | `Antalya` filtresiyle açılmış `/ara` sayfasında canlı aramayla `Trabzon` yazılınca ilan kartları güncelleniyor, ama başlık altındaki özet (`Antalya · 20.12.2026 – 22.12.2026 · 2 kişi`) ve "Filtreleri temizle" bağlantısı eski konumu gösteriyordu. |
+| Yeniden üretme | `/ara?konum=Antalya&giris=2026-12-20&cikis=2026-12-22&kisi=2` sayfasında "Konum / Şehir" kutusuna canlı arama ile `Trabzon` yazmak. |
+| Kök neden | Canlı arama yanıtı yalnızca ilan kartlarını yeniliyordu; özet metni, temizleme bağlantısı ve adres satırı (`history`) güncellenmiyordu (`views/property/search.php`). |
+| Düzeltme | Canlı arama yanıtında `#arama-ozeti` ve `#filtre-temizle` güncelleniyor; `history.replaceState` ile adres satırı da yeni aramaya eşitleniyor. |
+| Doğrulayan testler | Otomatik test kaydı yok. Canlı doğrulama: kartlar, özet (`Trabzon · 20.12.2026 – 22.12.2026 · 2 kişi · Tümü`), temizleme bağlantısı ve adres satırı anında güncellendi (tarayici-test-raporu.md bölüm 3, #3). |
+| Durum | Düzeltildi ve Chrome'da doğrulandı. PR: — |
+
+## H-18 · `/profil` parola formunda kullanıcı adı alanı yok
+
+| Alan | İçerik |
+| --- | --- |
+| Bulan, tarih | Chrome QA (Google Chrome DevTools), 07.12.2026. Ayrıntı: [tarayici-test-raporu.md](tarayici-test-raporu.md) bölüm 1, Bug #4 |
+| Belirti | `/profil` sayfasında Chrome konsolu `[DOM] Password forms should have (optionally hidden) username fields for accessibility` uyarısı veriyordu. Parola yöneticilerinin hangi hesaba ait parola olduğunu anlaması zorlaşıyordu. |
+| Yeniden üretme | `/profil` sayfasını Chrome DevTools konsoluyla açmak. |
+| Kök neden | Parola değiştirme formunda kullanıcı adı alanı yoktu (`views/profile/edit.php`, satır 52–57). |
+| Düzeltme | Parola formuna gizli `autocomplete="username"` alanı eklendi. |
+| Doğrulayan testler | Otomatik test kaydı yok. Canlı doğrulama: `/profil` konsolunda hiç uyarı kalmadı (tarayici-test-raporu.md bölüm 3, #4). |
+| Durum | Düzeltildi ve Chrome'da doğrulandı. PR: — |
 
 ## Önceki incelemelerde bulunan hatalar
 

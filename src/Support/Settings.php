@@ -9,6 +9,14 @@ namespace App\Support;
  */
 final class Settings
 {
+    /** NFR-15 IP bazlı hız sınırı varsayılanları: kova => [istek, saniye]; asıl değerler config/app.php 'hiz_siniri'. */
+    private const DEFAULT_RATE_LIMITS = [
+        'giris' => [20, 900],
+        'kayit' => [5, 3600],
+        'sifre_sifirlama' => [5, 3600],
+        'rezervasyon' => [30, 3600],
+    ];
+
     public function __construct(
         public readonly string $appName = 'EvOtel',
         public readonly string $timezone = 'Europe/Istanbul',
@@ -57,7 +65,30 @@ final class Settings
         public readonly int $analysisTopN = 10,
         public readonly int $analysisTrendMonths = 12,
         public readonly string $seedMemoryLimit = '1G',
+        public readonly string $rateLimitDir = '',
+        /** @var array<string, array{int, int}> kova => [en çok istek, pencere (sn)] */
+        public readonly array $rateLimits = self::DEFAULT_RATE_LIMITS,
+        public readonly int $logMaxBytes = 5242880,
+        public readonly int $logMaxFiles = 5,
+        public readonly int $logAlertWindowMinutes = 15,
+        public readonly int $logAlertThreshold = 10,
+        public readonly string $appUrl = 'http://localhost:8000',
+        public readonly int $rateLimitMaxEntries = 10000,
     ) {
+    }
+
+    /**
+     * app_url yalnızca köken (şema + sunucu + port) olmalıdır; klasör yolu View::url'in basePath'inden gelir.
+     * Yol yazılmışsa atılır (WAMP'ta http://localhost/klasor/ yazılırsa bağlantıda yol iki kez çıkmaz).
+     */
+    public static function normalizeOrigin(string $url, string $fallback): string
+    {
+        $parts = parse_url(trim($url));
+        if (!is_array($parts) || !isset($parts['scheme'], $parts['host']) || !in_array($parts['scheme'], ['http', 'https'], true)) {
+            return rtrim($fallback, '/');
+        }
+
+        return $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
     }
 
     /**
@@ -84,6 +115,26 @@ final class Settings
     public function usesSmtp(): bool
     {
         return $this->mailDriver === 'smtp';
+    }
+
+    /**
+     * 'hiz_siniri' => kova => [istek, saniye]. Anahtar yoksa varsayılanlar; geçersiz girdi atlanır, değerler en az 1.
+     *
+     * @return array<string, array{int, int}>
+     */
+    private static function parseRateLimits(mixed $raw): array
+    {
+        if (!is_array($raw)) {
+            return self::DEFAULT_RATE_LIMITS;
+        }
+        $limits = [];
+        foreach ($raw as $bucket => $pair) {
+            if (is_string($bucket) && is_array($pair) && is_int($pair[0] ?? null) && is_int($pair[1] ?? null)) {
+                $limits[$bucket] = [max(1, $pair[0]), max(1, $pair[1])];
+            }
+        }
+
+        return $limits;
     }
 
     /** @param array<string, mixed> $config */
@@ -146,6 +197,14 @@ final class Settings
             analysisTopN: max(1, $int('analiz_ilk_n', 10)),
             analysisTrendMonths: max(1, $int('analiz_trend_ay', 12)),
             seedMemoryLimit: $str('seed_memory_limit', '1G'),
+            rateLimitDir: $str('rate_limit_dir', ''),
+            rateLimits: self::parseRateLimits($config['hiz_siniri'] ?? null),
+            logMaxBytes: max(1, $int('log_max_bytes', 5242880)),
+            logMaxFiles: max(1, $int('log_max_files', 5)),
+            logAlertWindowMinutes: max(1, $int('log_uyari_pencere_dk', 15)),
+            logAlertThreshold: max(1, $int('log_uyari_esik', 10)),
+            appUrl: self::normalizeOrigin($str('app_url', 'http://localhost:8000'), 'http://localhost:8000'),
+            rateLimitMaxEntries: max(1, $int('hiz_siniri_kova_tavan', 10000)),
         );
     }
 }

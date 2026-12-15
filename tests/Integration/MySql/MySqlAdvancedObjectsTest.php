@@ -197,8 +197,9 @@ final class MySqlAdvancedObjectsTest extends AppTestCase
     // ---------------------------------------------------------------- tetikleyiciler
 
     #[Group('VT-02')]
-    #[Group('VT-08')]
-    #[Group('BR-14')]
+    #[Group('FR-15')]
+    #[Group('BR-12')]
+    #[Group('NFR-20')]
     public function testReservationStatusTriggerRejectsLeavingFinalStates(): void
     {
         [$res, $unit] = $this->scenario();
@@ -225,7 +226,9 @@ final class MySqlAdvancedObjectsTest extends AppTestCase
     }
 
     #[Group('VT-02')]
-    #[Group('BR-14')]
+    #[Group('FR-15')]
+    #[Group('BR-12')]
+    #[Group('NFR-20')]
     public function testReservationStatusTriggerRejectsTransitionsMissingFromTable(): void
     {
         [$res] = $this->scenario();

@@ -19,7 +19,7 @@ Yazılım Gereksinimleri Belirtim Dokümanı (SRS)
 | Alan | Değer |
 | --- | --- |
 | **Doküman Sürümü** | 2.4 |
-| **Durum** | Revize edildi – ekip gözden geçirmesine hazır |
+| **Durum** | Son sürüm – teslime hazır |
 | **Doküman Dili** | Türkçe |
 | **Ürün Türü** | Web tabanlı rezervasyon uygulaması |
 | **Hazırlanma Amacı** | Yazılım kapsamını, gereksinimlerini ve kabul koşullarını tanımlamak; çekirdek problemlerin (tarih çakışması, dinamik fiyat, iptal/iade, çift rezervasyon önleme) tasarım ve test için yeterince kesin tanımlanmasını sağlamak |
@@ -65,6 +65,7 @@ Yazılım Gereksinimleri Belirtim Dokümanı (SRS)
 | **11.4, Ek A** | Örnek veri hacmi, analiz eşikleri ve rapor dönemi sınırı varsayım tablosunda yoktu; Ek A yönetici analizlerini anmıyordu. | 11.4'e üç satır, Ek A'ya bir cümle eklendi. |
 | **Ek B** | FR-47, NFR-20, NFR-21 izlenemiyordu. | Matrise üç satır eklendi (FR-47, NFR-20, NFR-21). FR-47 hiçbir kullanıcı hikâyesine bağlanmadı (B.1 notu). İçindekiler'e 3.9, 6.4, 6.5 ve 7.2 alt başlıkları ve yeni kodlar eklendi. |
 | **FR-30, NFR-05, NFR-08 (Geçmiş)** | Aşama 3 ile birlikte bu kartların destekleyici bilgisi eksik kaldı. | Yalnızca Destekleyici Materyal / Geçmiş alanlarına v2.4 notu; açıklama, ölçüt ve kimlikler aynı. |
+| **FR-04, NFR-10, NFR-15 (Geçmiş), 11.4** | `docs/guvenlik.md` denetiminde üç eksik bulundu (Host başlığıyla bağlantı kurulması, genel hız sınırı yokluğu, günlük döndürme/uyarı yokluğu); H-12, H-13, H-14. | Kartların yalnızca Geçmiş alanlarına v2.4 notu; 11.4'e üç ayar satırı. Açıklama, ölçüt ve kimlikler aynı; yeni gereksinim kodu yok. |
 
 ## İçindekiler
 
@@ -270,7 +271,7 @@ Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir
 | **Müşteri Memnuniyeti** | 3 / 5 |
 | **Müşteri Memnuniyetsizliği** | 3 / 5 |
 | **Destekleyici Materyal** | AuthController → AuthService; Bölüm 7 (PasswordResetToken); NFR-02. |
-| **Geçmiş** | v2.0: tanımlandı; v2.3: Volere gereksinim kartı biçimine dönüştürüldü. |
+| **Geçmiş** | v2.0: tanımlandı; v2.3: Volere gereksinim kartı biçimine dönüştürüldü; v2.4: e-postadaki bağlantının adresi `Host` başlığından değil `app_url` ayarından alınır (H-12); parola sıfırlama isteği IP başına hız sınırına tabidir (NFR-15). |
 
 | Alan | Değer |
 | --- | --- |
@@ -522,7 +523,7 @@ Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir
 | **Gereksinim Türü** | 9 – Fonksiyonel |
 | **Olay / Kullanım Senaryosu** | UC-02 Rezervasyon oluşturma (adım 5, A3 Ödeme başarısız) |
 | **Öncelik** | Zorunlu |
-| **Açıklama** | Sistem, anında rezervasyon modunda simüle ödeme akışı sunmalı ve Payment kaydı oluşturmalıdır; başarılı ödemede rezervasyon Onaylandı olmalı, başarısız ödemede Beklemede kalmalı ve bekletme süresi dolana kadar yeniden denenebilmelidir. Kart verisi saklanmamalıdır. |
+| **Açıklama** | Sistem, her iki rezervasyon modunda da talep anında simüle ödeme akışı sunmalı ve Payment kaydı oluşturmalıdır; anında modda başarılı ödemede rezervasyon Onaylandı olmalı, onaylı modda başarılı ödeme talebi Beklemede bırakır ve ilan sahibine "ödeme alındı" bildirimi gider (onay FR-23 ile verilir); başarısız ödemede Beklemede kalmalı ve bekletme süresi dolana kadar yeniden denenebilmelidir. Kart verisi saklanmamalıdır. |
 | **Gerekçe** | İlk sürümde gerçek para tahsilatı kapsam dışıdır (Bölüm 11.2); ancak ödeme akışının durum davranışı gerçek sağlayıcıdan önce doğrulanmalıdır. |
 | **Kaynak** | İlan sahibi / işletme; Müşteri (ziyaretçi / kayıtlı müşteri) |
 | **Çakışmalar** | Yok. |
@@ -560,7 +561,7 @@ Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir
 | **Gerekçe** | İlan sahibi fiyatını sezona ve talebe göre kendisi yönetebilmelidir; kurallar tek bir hesap sırasıyla uygulanmazsa fiyat tutarsızlaşır. |
 | **Kaynak** | Ders proje tanımı (ders yürütücüsü); İlan sahibi / işletme |
 | **Çakışmalar** | Yok. |
-| **Uygunluk Ölçütü** | İlan sahibi üç kural türünü de tanımlayabilir. Aynı geceyi kapsayan iki sezon kuralında yalnızca yüksek öncelikli olan uygulanır; önceliği eşit iki sezon kuralı tanımlanırken hata gösterilir (BR-26). Takvim istisnası olan gecede sezon ve hafta sonu farkı uygulanmaz (AC-25, T-12). |
+| **Uygunluk Ölçütü** | İlan sahibi üç kural türünü de tanımlayabilir. Aynı geceyi kapsayan iki sezon kuralında yalnızca yüksek öncelikli olan uygulanır; önceliği eşit iki sezon kuralı tanımlanırken hata gösterilir (BR-26); aynı vergi veya aynı uzun konaklama eşiği tekrar eklenemez (H-07). Takvim istisnası olan gecede sezon ve hafta sonu farkı uygulanmaz (AC-25, T-12). |
 | **Müşteri Memnuniyeti** | 4 / 5 |
 | **Müşteri Memnuniyetsizliği** | 4 / 5 |
 | **Destekleyici Materyal** | HostController → PricingService; Bölüm 4.10; BR-23 – BR-26; AC-25; T-12; Bölüm 7 (Fiyat Kuralı). |
@@ -622,11 +623,11 @@ Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir
 | **Gereksinim Türü** | 9 – Fonksiyonel |
 | **Olay / Kullanım Senaryosu** | Zamanlanmış görev: çıkış tarihi geçen rezervasyon |
 | **Öncelik** | Zorunlu |
-| **Açıklama** | Sistem, çıkış tarihi geçen Onaylandı rezervasyonları otomatik olarak Tamamlandı durumuna almalıdır. |
+| **Açıklama** | Sistem, çıkış tarihi bugüne eşit veya bugünden önce olan (çıkış <= bugün) Onaylandı rezervasyonları otomatik olarak Tamamlandı durumuna almalıdır. |
 | **Gerekçe** | Yorum yapılabilmesi (BR-09) ve doluluk/gelir raporları (BR-30) tamamlanmış konaklamaları gerektirir. |
 | **Kaynak** | Proje ekibi (mimari) |
 | **Çakışmalar** | Yok. |
-| **Uygunluk Ölçütü** | Zamanlanmış görev (dakikada bir, Bölüm 11.4) çalıştıktan sonra çıkış tarihi geçmiş her Onaylandı rezervasyon Tamamlandı olur ve gece kayıtları silinir; çıkış tarihi gelmemiş rezervasyonlar değişmez (Bölüm 4.3). |
+| **Uygunluk Ölçütü** | Zamanlanmış görev (dakikada bir, Bölüm 11.4) çalıştıktan sonra çıkış tarihi bugün veya daha önce olan her Onaylandı rezervasyon Tamamlandı olur ve gece kayıtları silinir; çıkış tarihi gelmemiş rezervasyonlar değişmez (Bölüm 4.3). |
 | **Müşteri Memnuniyeti** | 3 / 5 |
 | **Müşteri Memnuniyetsizliği** | 4 / 5 |
 | **Destekleyici Materyal** | Zamanlanmış görev → ReservationService; Bölüm 2.1; Bölüm 4.3; BR-09; BR-30. |
@@ -676,7 +677,7 @@ Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir
 | **Gerekçe** | Pasife alma veya silme mevcut müşterilerin rezervasyonunu bozmamalı; fiziksel silme geçmiş rezervasyon kayıtlarını bozar (Bölüm 7.1). |
 | **Kaynak** | İlan sahibi / işletme |
 | **Çakışmalar** | Yok. |
-| **Uygunluk Ölçütü** | Başkasının ilanını düzenleme isteği reddedilir (AC-07). Pasife alınan ilanda mevcut Beklemede/Onaylandı rezervasyonlar değişmez ve yeni rezervasyon reddedilir. Gelecekte Onaylandı rezervasyonu olan ilanın silme isteği reddedilir; silinen ilan veritabanında durum "kaldırıldı" ile kalır. |
+| **Uygunluk Ölçütü** | Başkasının ilanını düzenleme isteği reddedilir (AC-07). Pasife alınan ilanda mevcut Beklemede/Onaylandı rezervasyonlar değişmez ve yeni rezervasyon reddedilir. Gelecekte Beklemede veya Onaylandı (engelleyen) rezervasyonu olan ilanın silme isteği reddedilir; silinen ilan veritabanında durum "kaldırıldı" ile kalır. |
 | **Müşteri Memnuniyeti** | 4 / 5 |
 | **Müşteri Memnuniyetsizliği** | 4 / 5 |
 | **Destekleyici Materyal** | HostController → PropertyService; AC-07; BR-08; Bölüm 7.1; Bölüm 11.4 (ilan silme). |
@@ -704,7 +705,7 @@ Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir
 | **Gereksinim Türü** | 9 – Fonksiyonel |
 | **Olay / Kullanım Senaryosu** | UC-05 Rezervasyon talebinin onaylanması / reddedilmesi |
 | **Öncelik** | Zorunlu **· ÇEKİRDEK** |
-| **Açıklama** | Sistem, ilan sahibinin kendi ilanlarına ait rezervasyonları görüntülemesini ve onaylı modda Beklemede olan talepleri onaylamasını veya reddetmesini sağlamalıdır. Onay yalnızca bekletme süresi dolmadan yapılabilir; ret hâlinde geceler serbest bırakılır. |
+| **Açıklama** | Sistem, ilan sahibinin kendi ilanlarına ait rezervasyonları görüntülemesini ve onaylı modda Beklemede olan talepleri onaylamasını veya reddetmesini sağlamalıdır. Onay yalnızca bekletme süresi dolmadan ve müşterinin ödemesi alındıktan sonra yapılabilir (ödemesiz talep onaylanamaz); ret hâlinde geceler serbest bırakılır. |
 | **Gerekçe** | Onaylı modda ilan sahibi kimin konaklayacağına karar verir; yanıtsız talep geceleri süresiz bloke etmemelidir. |
 | **Kaynak** | İlan sahibi / işletme |
 | **Çakışmalar** | Yok. |
@@ -854,7 +855,7 @@ Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir
 | **Gerekçe** | Kullanıcı kendi bilgilerini güncel tutabilmeli; ancak rol gibi yetki alanları değiştirilememelidir. |
 | **Kaynak** | Müşteri (ziyaretçi / kayıtlı müşteri) |
 | **Çakışmalar** | Yok. |
-| **Uygunluk Ölçütü** | Kullanıcı profilini görür ve yalnızca izin verilen alanları günceller; izin verilmeyen bir alanı (ör. rol) değiştirme isteği reddedilir. Güncellenebilir alanların listesi Bölüm 11.5'te açık karardır. |
+| **Uygunluk Ölçütü** | Kullanıcı profilini görür ve yalnızca izin verilen alanları günceller; izin verilmeyen bir alanı (ör. rol) değiştirme isteği reddedilir. Güncellenebilir alanlar ad, soyad ve paroladır; e-posta ve rol değişmez (karar Bölüm 11.5'te kapanmıştır). |
 | **Müşteri Memnuniyeti** | 3 / 5 |
 | **Müşteri Memnuniyetsizliği** | 3 / 5 |
 | **Destekleyici Materyal** | ProfileController → UserService; NFR-03; Bölüm 11.5 (açık karar). |
@@ -923,7 +924,7 @@ Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir
 | **Uygunluk Ölçütü** | Bilinen test verisiyle üretilen doluluk oranı ve net gelir, BR-30 formüllerinin elle hesaplanmış sonuçlarıyla birebir aynıdır; yönetici tüm ilanları, ilan sahibi yalnızca kendi ilanlarını görür (AC-30, T-15). |
 | **Müşteri Memnuniyeti** | 4 / 5 |
 | **Müşteri Memnuniyetsizliği** | 3 / 5 |
-| **Destekleyici Materyal** | AdminController → ReportService; BR-30; AC-30; T-15; FR-47 (yönetici ekranındaki ek analizler); `database/sorgular/doluluk-gelir-raporu.sql` ve `ReservationRepositoryInterface::reportRows()` (JOIN'li rapor sorgusu); `docs/veritabani.md` bölüm 3. |
+| **Destekleyici Materyal** | HostController (ilan sahibi) ve AdminController (yönetici) → ReportService; BR-30; AC-30; T-15; FR-47 (yönetici ekranındaki ek analizler); `database/sorgular/doluluk-gelir-raporu.sql` ve `ReservationRepositoryInterface::reportRows()` (JOIN'li rapor sorgusu); `docs/veritabani.md` bölüm 3. |
 | **Geçmiş** | v2.0: tanımlandı; v2.2: güncellendi; v2.3: Volere gereksinim kartı biçimine dönüştürüldü; v2.4: açıklama ve ölçüt değişmedi; MySQL'de JOIN'li sorgu ve `sp_doluluk_gelir_raporu` yordamı (NFR-20) aynı sonucu verir, rapor dönemi en çok 731 gündür (`report_max_days`), yönetici ekranına FR-47 analizleri eklendi. |
 
 | Alan | Değer |
@@ -1343,7 +1344,7 @@ Bu bölümdeki fonksiyonel olmayan gereksinimler de Bölüm 3.1'deki Volere gere
 | **Uygunluk Ölçütü** | Her gün için en az bir yedek vardır ve son 7 yedek saklanır; proje dönemi boyunca en az bir geri yükleme denemesi yapılmış ve sonucu belgelenmiştir. |
 | **Müşteri Memnuniyeti** | 3 / 5 |
 | **Müşteri Memnuniyetsizliği** | 4 / 5 |
-| **Destekleyici Materyal** | Bölüm 2.3; Bölüm 7. |
+| **Destekleyici Materyal** | BackupService (`php bin/yedek.php`, günlük yedek `bin/gorev.php` içinde); `docs/yedekleme.md`; Bölüm 2.3; Bölüm 7. |
 | **Geçmiş** | v2.0: tanımlandı; v2.1: ölçülebilir hâle getirildi; v2.3: Volere gereksinim kartı biçimine dönüştürüldü. |
 
 ### 6.3 İşletim ve Çevresel (Tür 13)
@@ -1396,7 +1397,7 @@ Bu bölümdeki fonksiyonel olmayan gereksinimler de Bölüm 3.1'deki Volere gere
 | **Müşteri Memnuniyeti** | 2 / 5 |
 | **Müşteri Memnuniyetsizliği** | 3 / 5 |
 | **Destekleyici Materyal** | NFR-18; Bölüm 2.4. |
-| **Geçmiş** | v2.0: tanımlandı; v2.3: Volere gereksinim kartı biçimine dönüştürüldü. |
+| **Geçmiş** | v2.0: tanımlandı; v2.3: Volere gereksinim kartı biçimine dönüştürüldü; v2.4: günlük dosyası boyuta göre döndürülür ve hata sayısı eşiği aşarsa yöneticiye bildirim yazılır (H-14; Bölüm 11.4). |
 
 | Alan | Değer |
 | --- | --- |
@@ -1424,7 +1425,7 @@ Bu bölümdeki fonksiyonel olmayan gereksinimler de Bölüm 3.1'deki Volere gere
 | **Gerekçe** | Sunumda ve değerlendirmede aynı kurulum aynı sonucu vermelidir; aynı gün içinde kurulum saatine göre değişen örnek veri (H-11, `docs/hata-kayitlari.md`) hem sayıları hem testleri güvenilmez kılar. Senaryo kapsamı, her rolün ve her durumun elle denenebilmesi içindir. |
 | **Kaynak** | Proje ekibi (test ve veritabanı); Ders proje tanımı (ders yürütücüsü; örnek veri şartı, AC-29) |
 | **Çakışmalar** | AC-29 (en az 10 birim ve 3 oda tipi) ile uyumludur, onu aşar. FR-47 ve FR-30 raporları hacimli veride daha ağır çalışır; bu bilinçli bir ödünleşimdir. Hacim büyüdükçe kurulum süresi uzar (`composer migrate:fresh` WAMP'ta yaklaşık 3,5 dakika). |
-| **Uygunluk Ölçütü** | (1) Aynı tohumla art arda iki kurulum aynı ilan ve rezervasyon parmak izini verir; (2) aynı gün içinde farklı saatlerde kurulan veri (kullanıcı, ilan, birim, rezervasyon sayıları, durumlar, tarihler, tutarlar) değişmez, yalnızca saate göreli zaman damgaları farklı olabilir; (3) Tutarlılık denetim sorgusu 0 ihlal döner (T-11), yorumlar yalnızca tamamlanmış konaklamaya bağlıdır; (4) her kullanıcı rolü (müşteri, ilan sahibi, yönetici) ve şemadaki her durum değeri (rezervasyon, ilan, birim, ödeme, yorum, şikâyet, takvim, fiyat kuralı) en az bir kayıtla temsil edilir; tek bilinçli istisna ödeme durumu `beklemede`dir (simüle ödeme eşzamanlı sonuçlandığı için uygulama bu durumu hiç oluşturmaz, ENUM değeri gerçek sağlayıcı için ayrılmıştır; örnek veride üretmek uygulamanın asla oluşturmadığı kayıt uydurmak olurdu); (5) `database/schema.sql` ve `database/ornek-veri.sql` ayrı bir test veritabanına hatasız içe aktarılır ve içe aktarılan veride en az 10 birim ve 3 oda tipi bulunur, aynı (birim, gece) için birden fazla gece kaydı ve kesişen engelleyen rezervasyon yoktur, hiçbir yabancı anahtar öksüz satır bırakmaz; (6) JSON deposuna sentetik veri eklenmez, yalnızca el yapımı demo verisi yüklenir; (7) fotoğraf, ikon veya çizim dosyası üretilmez; (8) hacim ve tohum `config/app.php` ayarlarıyla (`demo_ek_ilan`, `demo_ek_musteri`, `demo_ek_ilan_sahibi`, `demo_gecmis_gun`, `demo_gelecek_gun`) belirlenir. Testler: `tests/Integration/SyntheticDataSeederTest.php` (`#[Group('NFR-21')]`, `composer test:mysql`), `tests/Integration/MySql/MySqlSchemaErTest.php` (SQL dosyalarının içe aktarımı ve tutarlılığı). İki kurulum yolunun aynı veriyi vermesi ve ölçüt (4) `tests/Integration/MySql/SampleDataDumpEquivalenceTest.php::testDumpImportGivesTheSameDataAsMigrateFresh` ile sınanır (`#[Group('mysql')]`, VT-04, NFR-21; yavaş test: yalnızca `EVOTEL_TEST_SLOW=1` ile koşar, komut `composer test:mysql:yavas`, yaklaşık 4 dakika). Test tam hacimde `DemoSeeder`'ı `ornek-veri.sql` başlığındaki üretim gününe (2026-12-15 12:00) dondurulmuş saatle çalıştırıp parmak izini (tablo sayıları, durum dağılımları, toplam tutar, rezervasyon başına birim/giriş/çıkış/durum/tutar, kullanıcı e-posta ve durumu, kaldırılan ilan; zaman damgaları hariç) alır, tabloları boşaltıp `ornek-veri.sql`'i içe aktarır ve parmak izinin aynı çıktığını doğrular; ayrıca içe aktarılan veride her kullanıcı rolünün ve her durum/tür değerinin (kullanıcı durumu, rezervasyon, ilan, birim, ödeme, yorum denetimi, şikâyet, takvim, fiyat kuralı türü, ek fiyat kuralı türü) en az bir kayıtla bulunduğunu doğrular. Tek bilinçli istisna ödeme durumu `beklemede`dir: simüle ödeme eşzamanlı sonuçlandığı için kaynak kodda bu durum hiç yazılmaz, ENUM değeri gerçek sağlayıcı için ayrılmıştır; örnek veride üretmek uygulamanın asla oluşturmadığı kayıt uydurmak olurdu. Normal `composer test` ve `composer test:mysql` bu yavaş testi atlar (`docs/test-raporu.md` Bölüm 12 ve 14). |
+| **Uygunluk Ölçütü** | (1) Aynı tohumla art arda iki kurulum aynı ilan ve rezervasyon parmak izini verir; (2) aynı gün içinde farklı saatlerde kurulan veri (kullanıcı, ilan, birim, rezervasyon sayıları, durumlar, tarihler, tutarlar) değişmez, yalnızca saate göreli zaman damgaları farklı olabilir; (3) Tutarlılık denetim sorgusu 0 ihlal döner (T-11), yorumlar yalnızca tamamlanmış konaklamaya bağlıdır; (4) her kullanıcı rolü (müşteri, ilan sahibi, yönetici) ve şemadaki her durum değeri (rezervasyon, ilan, birim, ödeme, yorum, şikâyet, takvim, fiyat kuralı) en az bir kayıtla temsil edilir; tek bilinçli istisna ödeme durumu `beklemede`dir (simüle ödeme eşzamanlı sonuçlandığı için uygulama bu durumu hiç oluşturmaz, ENUM değeri gerçek sağlayıcı için ayrılmıştır; örnek veride üretmek uygulamanın asla oluşturmadığı kayıt uydurmak olurdu); (5) `database/schema.sql` ve `database/ornek-veri.sql` ayrı bir test veritabanına hatasız içe aktarılır ve içe aktarılan veride en az 10 birim ve 3 oda tipi bulunur, aynı (birim, gece) için birden fazla gece kaydı ve kesişen engelleyen rezervasyon yoktur, hiçbir yabancı anahtar öksüz satır bırakmaz; (6) JSON deposuna sentetik veri eklenmez, yalnızca el yapımı demo verisi yüklenir; (7) fotoğraf, ikon veya çizim dosyası üretilmez; (8) hacim ve tohum `config/app.php` ayarlarıyla (`demo_ek_ilan`, `demo_ek_musteri`, `demo_ek_ilan_sahibi`, `demo_gecmis_gun`, `demo_gelecek_gun`) belirlenir. Testler: `tests/Integration/SyntheticDataSeederTest.php` (`#[Group('NFR-21')]`, `composer test:mysql`), `tests/Integration/MySql/MySqlSchemaErTest.php` (SQL dosyalarının içe aktarımı ve tutarlılığı). İki kurulum yolunun aynı veriyi vermesi ve ölçüt (4) `tests/Integration/MySql/SampleDataDumpEquivalenceTest.php::testDumpImportGivesTheSameDataAsMigrateFresh` ile sınanır (`#[Group('mysql')]`, VT-04, NFR-21; yavaş test: yalnızca `EVOTEL_TEST_SLOW=1` ile koşar, komut `composer test:mysql:yavas`, yaklaşık 4 dakika). Test tam hacimde `DemoSeeder`'ı `ornek-veri.sql` başlığındaki üretim gününe (2026-12-15 12:00) dondurulmuş saatle çalıştırıp parmak izini (tablo sayıları, durum dağılımları, toplam tutar, rezervasyon başına birim/giriş/çıkış/durum/tutar, kullanıcı e-posta ve durumu, kaldırılan ilan; zaman damgaları hariç) alır, tabloları boşaltıp `ornek-veri.sql`'i içe aktarır ve parmak izinin aynı çıktığını doğrular; ayrıca içe aktarılan veride her kullanıcı rolünün ve her durum/tür değerinin (kullanıcı durumu, rezervasyon, ilan, birim, ödeme, yorum denetimi, şikâyet, takvim, fiyat kuralı türü, ek fiyat kuralı türü) en az bir kayıtla bulunduğunu doğrular. Normal `composer test` ve `composer test:mysql` bu yavaş testi atlar (`docs/test-raporu.md` Bölüm 12 ve 14). |
 | **Müşteri Memnuniyeti** | 3 / 5 |
 | **Müşteri Memnuniyetsizliği** | 3 / 5 |
 | **Destekleyici Materyal** | `src/Seed/DemoSeeder.php`, `src/Seed/SyntheticDataSeeder.php`, `bin/seed.php`, `bin/migrate.php`; `database/ornek-veri.sql`; `docs/veritabani.md` bölüm 1.3; `README.md` "Senaryo rehberi"; H-11; T-11; AC-29; Bölüm 11.4 (örnek veri). |
@@ -1526,7 +1527,7 @@ Bu bölümdeki fonksiyonel olmayan gereksinimler de Bölüm 3.1'deki Volere gere
 | **Müşteri Memnuniyeti** | 3 / 5 |
 | **Müşteri Memnuniyetsizliği** | 4 / 5 |
 | **Destekleyici Materyal** | FR-02; NFR-14. |
-| **Geçmiş** | v2.1: tanımlandı; v2.3: Volere gereksinim kartı biçimine dönüştürüldü. |
+| **Geçmiş** | v2.1: tanımlandı; v2.3: Volere gereksinim kartı biçimine dönüştürüldü; v2.4: giriş, kayıt, parola sıfırlama isteği ve rezervasyon oluşturma POST'larına IP başına hız sınırı (aşımda 429, H-13) ve sıfırlama bağlantısında `Host` yerine `app_url` (H-12) eklendi; ayarlar Bölüm 11.4'tedir. |
 
 | Alan | Değer |
 | --- | --- |
@@ -1599,6 +1600,7 @@ Sistemde en az aşağıdaki temel veri varlıklarının bulunması öngörülür
 | **Şikâyet** | Şikâyet ID (PK), gönderen ID (FK), ilgili ilan/rezervasyon (FK), açıklama, durum (ENUM), yönetici notu. | Complaint / ComplaintRepositoryInterface |
 | **Denetim Kaydı** | Kayıt ID (PK), işlemi yapan kullanıcı ID (FK, sistem işlemleri için boş), varlık türü, varlık ID, işlem, eski değer, yeni değer, neden, zaman (DATETIME). | AuditLog / AuditLogRepositoryInterface |
 | **Parola Sıfırlama Jetonu** | Jeton ID (PK), kullanıcı ID (FK), jeton özeti (UK), bitiş zamanı (DATETIME), kullanım zamanı (boş olabilir). | PasswordResetToken / PasswordResetTokenRepositoryInterface |
+| **Giriş Denemesi** | E-posta (PK), başarısız deneme sayısı, son başarısız deneme zamanı (DATETIME), kilit bitiş zamanı (DATETIME, boş olabilir). 5 hatalı girişte 15 dakika kilit için kullanılır. | LoginAttempt / LoginAttemptRepositoryInterface |
 
 ### 7.1 Veri Bütünlüğü ve 3NF Kuralları
 - Her kullanıcı, ilan, birim, rezervasyon ve ödeme kaydının benzersiz bir kimliği (PK) olmalıdır.
@@ -1635,7 +1637,7 @@ Mevcut önemli indeksler ve koruduğu kural: `ix_reservations_overlap (unit_id, 
 | **BR-02** | Konaklama süresi, çıkış tarihi eksi giriş tarihi olarak hesaplanır; aynı gün giriş ve çıkış temel sürümde geçersizdir. |
 | **BR-03** | Rezervasyondaki kişi sayısı, ilgili birimin kapasitesini aşmamalıdır. |
 | **BR-04** | Müsaitlik, ilgili birim ve tarih aralığı bazında kontrol edilmelidir (oda tipi bazında değil, tekil birim bazında). |
-| **BR-05** | Rezervasyonun kesinleşme koşulu ilanın rezervasyon moduna göre belirlidir: **Anında** modda başarılı (simüle) ödeme; **Onaylı** modda ilan sahibinin onayı. Her iki modda da rezervasyon, kesinleşene kadar Beklemede durumunda gecelerini tutar. |
+| **BR-05** | Rezervasyonun kesinleşme koşulu ilanın rezervasyon moduna göre belirlidir: **Anında** modda başarılı (simüle) ödeme; **Onaylı** modda talep anında alınan başarılı (simüle) ödemenin ardından ilan sahibinin onayı; ilan sahibi ödemesi alınmamış talebi onaylayamaz. Her iki modda da rezervasyon, kesinleşene kadar Beklemede durumunda gecelerini tutar. |
 | **BR-06** | İptal ve iade koşulları rezervasyon öncesinde kullanıcıya gösterilmelidir. |
 | **BR-07** | Rezervasyonun toplam fiyatı, kullanıcı onayından önce kalemleriyle birlikte gösterilmelidir. |
 | **BR-08** | Yalnızca ilan sahibi kendi ilanını ve o ilana ait rezervasyonları yönetebilmelidir. |
@@ -1656,7 +1658,7 @@ Mevcut önemli indeksler ve koruduğu kural: `ix_reservations_overlap (unit_id, 
 | **BR-23** | **(Çekirdek)** Gece fiyatı: takvim istisnası varsa o fiyat kesindir; yoksa temel fiyat × (1 + sezon yüzdesi) × (1 + hafta sonu yüzdesi). Hafta sonu geceleri Cuma ve Cumartesi geceleridir. |
 | **BR-24** | **(Çekirdek)** Uzun konaklama indirimi, konaklama toplamına, ulaşılan en yüksek asgari gece eşiğinin yüzdesiyle uygulanır ve ayrı eksi kalem olarak gösterilir. Vergi ve ek ücretler indirimli tutar üzerinden hesaplanır. |
 | **BR-25** | **(Çekirdek)** Tüm parasal değerler DECIMAL(10,2) ve TRY'dir; her gece fiyatı, indirim ve vergi kalemi kuruşa yarıdan yukarı yuvarlanır. Gecelik döküm toplamı toplam konaklama tutarına eşit olmalıdır. |
-| **BR-26** | **(Çekirdek)** Aynı geceyi kapsayan birden fazla sezon kuralı varsa yalnızca en yüksek öncelikli kural uygulanır; öncelikleri eşitse ilan sahibine tanımlama sırasında hata gösterilir. |
+| **BR-26** | **(Çekirdek)** Aynı geceyi kapsayan birden fazla sezon kuralı varsa yalnızca en yüksek öncelikli kural uygulanır; öncelikleri eşitse ilan sahibine tanımlama sırasında hata gösterilir. Aynı vergi ve aynı uzun konaklama eşiği ikinci kez tanımlanamaz (tekillik; H-07, `docs/hata-kayitlari.md`). |
 | **BR-27** | **(Çekirdek)** İade tutarı = ödenen toplam × politika oranı; kesinti = ödenen − iade; iade ödenen tutarı aşamaz. Kalan gün = giriş tarihi − iptal tarihi. |
 | **BR-28** | **(Çekirdek)** İlan sahibi reddi, ilan sahibi/yönetici kaynaklı iptal ve süre dolumunda ödenmiş tutarın %100'ü iade edilir. |
 | **BR-29** | **(Çekirdek)** İptal politikası, rezervasyon oluşturulurken rezervasyonla saklanır; ilan politikası sonradan değişse de mevcut rezervasyonun iade koşulu değişmez. |
@@ -1679,7 +1681,7 @@ Mevcut önemli indeksler ve koruduğu kural: `ix_reservations_overlap (unit_id, 
 | --- | --- |
 | **Aktör** | Kayıtlı müşteri; ikincil aktörler: sistem, ilan sahibi |
 | **Ön koşul** | Kullanıcı oturum açmış olmalı; ilan ve birim aktif olmalı. |
-| **Temel akış** | 1. Kullanıcı ilanı ve birimi seçer, tarih ve kişi sayısını girer.<br>2. Sistem ön kontrol yapar (müsaitlik, kapasite) ve gecelik dökümü, indirimi, vergi/ek ücretleri ve iptal koşullarını içeren fiyat dökümünü gösterir (Bölüm 4.10). Bu aşamada geceler henüz tutulmaz.<br>3. Kullanıcı rezervasyonu onaylar; form idempotency anahtarını taşır.<br>4. Sistem tek atomik işlemde: birim satırını kilitler, süresi dolmuş bekletmeleri temizler, Bölüm 4.4 kuralını yeniden doğrular, fiyatı yeniden hesaplar, rezervasyonu Beklemede olarak (expires_at, fiyat kalemleri ve iptal politikası anlık görüntüsüyle) kaydeder, gecelerini ayırır ve benzersiz numara üretir (FR-11, 12, 13, 33).<br>5. Anında modda sistem simüle ödemeyi başlatır; başarılıysa durum Onaylandı olur. Onaylı modda ilan sahibine bildirim gider ve talep Beklemede kalır.<br>6. Sistem durumu, numarayı ve (Beklemede ise) kalan süreyi gösterir; ilgili bildirimleri oluşturur. |
+| **Temel akış** | 1. Kullanıcı ilanı ve birimi seçer, tarih ve kişi sayısını girer.<br>2. Sistem ön kontrol yapar (müsaitlik, kapasite) ve gecelik dökümü, indirimi, vergi/ek ücretleri ve iptal koşullarını içeren fiyat dökümünü gösterir (Bölüm 4.10). Bu aşamada geceler henüz tutulmaz.<br>3. Kullanıcı rezervasyonu onaylar; form idempotency anahtarını taşır.<br>4. Sistem tek atomik işlemde: birim satırını kilitler, süresi dolmuş bekletmeleri temizler, Bölüm 4.4 kuralını yeniden doğrular, fiyatı yeniden hesaplar, rezervasyonu Beklemede olarak (expires_at, fiyat kalemleri ve iptal politikası anlık görüntüsüyle) kaydeder, gecelerini ayırır ve benzersiz numara üretir (FR-11, 12, 13, 33).<br>5. Her iki modda da talep anında simüle ödeme alınır. Anında modda ödeme başarılıysa durum Onaylandı olur. Onaylı modda ilan sahibine bildirim gider; ödeme başarılıysa talep Beklemede kalır ve ilan sahibi onayını bekler (ödemesiz talep onaylanamaz).<br>6. Sistem durumu, numarayı ve (Beklemede ise) kalan süreyi gösterir; ilgili bildirimleri oluşturur. |
 | **Alternatif akış** | **A1 — Çakışma:** Tarihler başka bir engelleyen rezervasyonla çakışıyorsa veya geceler kapatılmışsa işlem geri alınır, hiçbir kayıt oluşmaz; kullanıcıya mesaj ve en çok 3 alternatif aralık gösterilir (FR-36).<br>**A2 — Geçersiz giriş:** Geçersiz tarih veya kapasiteyi aşan kişi sayısı form hatası olarak gösterilir.<br>**A3 — Ödeme başarısız:** Rezervasyon Onaylandı olmaz; Beklemede kalır, süre dolana dek yeniden denenebilir; süre dolunca Süresi Doldu olur.<br>**A4 — Çift gönderim:** Aynı idempotency anahtarı, mevcut rezervasyonu gösterir; yeni kayıt oluşmaz.<br>**A5 — Fiyat değişmiş:** Yeni döküm gösterilir ve kullanıcıdan yeniden onay alınır (BR-16).<br>**A6 — Oturum yok:** Kullanıcı girişe yönlendirilir; seçimleri korunur.<br>**A7 — Sistem hatası / kilit zaman aşımı:** İşlem geri alınır, kullanıcıya "tekrar deneyin" mesajı gösterilir. |
 | **Son koşul** | Başarıda: bir rezervasyon kaydı, çıkış − giriş adet gece kaydı ve bildirim vardır. Başarısızlıkta: sistem durumu işlem öncesiyle aynıdır. |
 
@@ -1712,6 +1714,54 @@ Mevcut önemli indeksler ve koruduğu kural: `ix_reservations_overlap (unit_id, 
 | **Temel akış** | 1. İlan sahibi gelen talepler listesinden rezervasyonu açar.<br>2. Onaylar veya reddeder.<br>3. Onayda durum Onaylandı olur, geceler korunur. Retde durum Reddedildi olur ve geceler serbest bırakılır.<br>4. Sistem müşteriye bildirim gönderir. |
 | **Alternatif akış** | Bekletme süresi (24 saat) dolmuşsa onay reddedilir ve rezervasyon Süresi Doldu durumundadır. İlan sahibi başka bir sahibin rezervasyonunu yönetmeye çalışırsa erişim engellenir. |
 | **Son koşul** | Rezervasyon Onaylandı veya Reddedildi durumundadır; müşteri bilgilendirilmiştir. |
+
+### 9.6 Senaryo UC-06: Üyelik ve Giriş
+
+| Alan | Değer |
+| --- | --- |
+| **Aktör** | Ziyaretçi, müşteri |
+| **Temel akış** | 1. Ziyaretçi kayıt formunu doldurur; sistem e-posta benzersizliğini ve parola kurallarını doğrular, kullanıcıyı müşteri rolüyle oluşturur.<br>2. Kullanıcı e-posta ve parolayla giriş yapar; sistem oturumu yeniler (`session_regenerate_id`) ve rolüne uygun sayfaya yönlendirir.<br>3. Parolasını unutursa sıfırlama bağlantısı ister; tek kullanımlık, 60 dakikalık jetonla yeni parola belirler. |
+| **Alternatif akış** | 5 hatalı girişte hesap 15 dakika kilitlenir; 60 dakika işlem yapılmazsa oturum kapanır. |
+
+### 9.7 Senaryo UC-07: Rezervasyon ve Profil Yönetimi
+
+| Alan | Değer |
+| --- | --- |
+| **Aktör** | Müşteri |
+| **Temel akış** | 1. Müşteri rezervasyonlarım ekranında kendi rezervasyonlarını, durumlarını ve fiyat dökümlerini görür.<br>2. Profilinde ad, soyad ve parolasını günceller (FR-31); e-posta ve rol değişmez.<br>3. Favori ilanları ve bildirimlerini yönetir. |
+| **Alternatif akış** | Başkasının rezervasyonuna veya profiline erişim engellenir (kayıt sahipliği sunucuda denetlenir). |
+
+### 9.8 Senaryo UC-08: Yorum ve Şikâyet
+
+| Alan | Değer |
+| --- | --- |
+| **Aktör** | Müşteri |
+| **Temel akış** | 1. Konaklaması Tamamlandı olan müşteri rezervasyon başına bir kez 1–5 puan ve yorum yazar (BR-09).<br>2. Müşteri bir ilan veya rezervasyon hakkında şikâyet gönderir.<br>3. Yönetici yorumu ve şikâyeti inceler (UC-09). |
+| **Alternatif akış** | Tamamlanmamış konaklama için veya ikinci kez yorum yazılamaz. |
+
+### 9.9 Senaryo UC-09: Yönetici Denetimi
+
+| Alan | Değer |
+| --- | --- |
+| **Aktör** | Yönetici |
+| **Temel akış** | 1. Yönetici kullanıcıları, ilanları, yorumları ve şikâyetleri listeler.<br>2. Gerekirse kullanıcıyı kısıtlar, yorumu gizler, şikâyeti çözer veya reddeder ve yönetici notu yazar.<br>3. Sistem her işlemi denetim kaydına yazar (işlemi yapan, eski ve yeni değer, neden). |
+| **Alternatif akış** | Yönetici olmayan kullanıcı yönetim sayfalarına eriştiğinde 403 döner. |
+
+### 9.10 Senaryo UC-10: Doluluk ve Gelir Raporu
+
+| Alan | Değer |
+| --- | --- |
+| **Aktör** | İlan sahibi, yönetici |
+| **Temel akış** | 1. Kullanıcı tarih aralığı seçer (en çok 731 gün).<br>2. Sistem BR-30 formülleriyle doluluk oranı, net gelir ve rezervasyon sayısını ilan, birim, oda tipi ve ay kırılımında gösterir (FR-30).<br>3. Yönetici ayrıca şehir, aylık trend, iptal/ret oranı ve müşteri segmenti analizlerini görür (FR-47). |
+| **Alternatif akış** | İlan sahibi yalnızca kendi ilanlarının raporunu görür. |
+
+### 9.11 Senaryo UC-11: Otomatik Durum Geçişi
+
+| Alan | Değer |
+| --- | --- |
+| **Aktör** | Sistem (zamanlanmış görev, `php bin/gorev.php`, dakikada bir) |
+| **Temel akış** | 1. Görev süresi dolan Beklemede rezervasyonları Süresi Doldu yapar ve gecelerini serbest bırakır (FR-34).<br>2. Çıkış tarihi bugün veya geçmişte olan Onaylandı rezervasyonları Tamamlandı yapar (FR-40).<br>3. Günlük yedeği alır (NFR-09). |
+| **Alternatif akış** | Görev çalışmasa da süresi dolan bekletme yeni rezervasyonu engellemez (lazy expiry, BR-15). |
 
 ## 10. Kabul Kriterleri
 AC-05 netleştirilmiş, AC-03 ve AC-09 genişletilmiş, AC-11 – AC-32 yeni eklenmiştir. Son sütun, kriterin çekirdek test gereksinimiyle (Bölüm 4.8) bağlantısını gösterir.
@@ -1794,6 +1844,9 @@ Aşağıdaki sayısal değerler bu revizyonda öneri olarak belirlenmiştir; eki
 | **Örnek veri hacmi (v2.4)** | El yapımı demo verisinin üstüne sabit tohumlu sentetik veri: `demo_ek_ilan` 80, `demo_ek_musteri` 600, `demo_ek_ilan_sahibi` 40, `demo_gecmis_gun` 1095, `demo_gelecek_gun` 180 (yaklaşık 3 yıllık geçmiş; tam hacimde 27 bini aşan rezervasyon); testlerin varsayılanı yalnızca el yapımı veridir | NFR-21 |
 | **Yönetici analiz eşikleri (v2.4)** | İptal/ret oranına girmek için en az 3 rezervasyon (`analiz_min_rezervasyon`), listelerde ilk 10 (`analiz_ilk_n`), trend 12 ay (`analiz_trend_ay`) | FR-47 |
 | **Rapor dönemi sınırı (v2.4)** | En çok 731 gün (`report_max_days`); FR-30 ve FR-47 aynı sınırı kullanır | FR-30, FR-47 |
+| **Parola sıfırlama bağlantı adresi (v2.4)** | Mutlak adres `app_url` ayarından (`EVOTEL_APP_URL`, varsayılan `http://localhost:8000`) alınır; istekteki `Host` başlığına güvenilmez | FR-04, NFR-15 |
+| **IP başına hız sınırı (v2.4)** | `hiz_siniri` (kova => [istek, saniye]): giriş POST'u 15 dakikada 20, kayıt saatte 5, parola sıfırlama isteği saatte 5, rezervasyon oluşturma saatte 30; aşımda HTTP 429 ve `Retry-After`; sayaç dizini `rate_limit_dir` | NFR-15 |
+| **Günlük döndürme ve uyarı (v2.4)** | `log_max_bytes` 5 MB, `log_max_files` 5; son `log_uyari_pencere_dk` = 15 dakikadaki HATA kaydı sayısı `log_uyari_esik` = 10'u aşarsa yöneticilere tek bildirim (`bin/gorev.php`) | NFR-10 |
 | **Resim sınırları** | JPEG/PNG/WebP, en çok 2 MB | NFR-19 |
 | **Alternatif tarih önerisi** | En çok 3 öneri | FR-36, AC-12 |
 | **Eşzamanlılık test yükü** | 50 paralel istek | NFR-05, NFR-13, AC-13 |
@@ -1813,7 +1866,7 @@ Aşağıdaki değerler ve kararlar Volere kartlarına dönüştürme sırasında
 | **† Kullanılabilirlik testi** | 5 test kullanıcısı; en az 4'ü arama–rezervasyon akışını yardım almadan 5 dakika içinde tamamlar. | NFR-06 |
 | **† Mobil tarayıcı kapsamı** | En az bir mobil tarayıcıda test edilir. Hangi tarayıcı ve cihaz kümesinin kullanılacağı ekip tarafından belirlenmelidir. | NFR-07, AC-10 |
 | **Açık karar: "uygunluk" sıralama ölçütü** | Formülü tanımlı değildir. Tanımlanana kadar FR-08 fiyat sıralamasıyla (artan ve azalan) otomatik testle doğrulanır; puana göre sıralama için otomatik test yoktur (izlenebilirlik gerekçesi FR-08). | FR-08 |
-| **Açık karar: profilde güncellenebilir alanlar** | Liste tanımlı değildir. Öneri: ad, soyad ve parola güncellenebilir; rol hiçbir koşulda kullanıcı tarafından değiştirilemez. | FR-31 |
+| **Karar (kapandı): profilde güncellenebilir alanlar** | Ad, soyad ve parola güncellenir; e-posta (giriş kimliği) ve rol kullanıcı tarafından değiştirilemez. | FR-31 |
 | **Dönüştürme kapsamı** | Bu revizyonda yalnızca FR ve NFR kartlandı. Bölüm 2.4 kısıtları, Bölüm 5 arayüz maddeleri, iş kuralları (Bölüm 8) ve kabul kriterleri (Bölüm 10) mevcut biçimiyle korunmuş; kabul kriterleri uygunluk ölçütlerinde bağlantı olarak kullanılmıştır. | Bölüm 2.4, 5, 8, 10 |
 
 ## Ek A. Önerilen Asgari Uygulama Kapsamı

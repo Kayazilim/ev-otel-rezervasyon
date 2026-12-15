@@ -1,8 +1,8 @@
-# Süreç Raporu · Aşama 2 (Veritabanısız Çalışan Prototip)
+# Süreç Raporu · Aşama 2 ve Aşama 3 (Final)
 
 Proje 12 · EvOtel · Otel / Kiralık Ev Rezervasyon Sistemi · Gümüşhane Üniversitesi, PHP Programlama
 Ekip: Kaan Şahin (proje yöneticisi), Utku Camuzcu (mimar), İrem Ablak (veritabanı ve test), Onur Akbalık (arayüz ve dokümantasyon)
-Rapor tarihi: 11.12.2026
+Rapor tarihi: 15.12.2026
 Tamamlayıcı teknik teslim belgesi: [asama2-teslim-dokumani.md](asama2-teslim-dokumani.md) (plan–dosya/fonksiyon eşlemesi, use case haritası, arayüzler, 10 analiz sonucu, 29 test dosyası haritası ve yapay zekâ düzeltmeleri) · Tarayıcı QA raporu: [tarayici-test-raporu.md](tarayici-test-raporu.md)
 
 > Not: Aşama 2'nin ilk 20 commit'lik katmanlı aktarımı 11.11.2026 tarihinde ekip deposuna (`utkucamuzcu07/ev-otel-rezervasyon`) PR #36, #37, #39 ve #40 ile birleştirilmiştir. 11.11 sonrası yapılan Aşama 2 güncelleme/hata düzeltmeleri ile Aşama 3 PDO + MySQL katmanını içeren 20 commit'lik tam senkronizasyon paketleri ve eleştirmen grubun GitHub Issue numaraları tamamlandıkça Bölüm 7 ve Bölüm 8'deki tablolara işlenir.
@@ -10,6 +10,8 @@ Tamamlayıcı teknik teslim belgesi: [asama2-teslim-dokumani.md](asama2-teslim-d
 ## 1. Proje ne yapıyor, çekirdek problem ne?
 
 EvOtel, otel odası ve kiralık ev rezervasyonu için bir web uygulamasıdır. İlan sahibi ilan ve oda (birim) açar, fiyat kurallarını ve takvimi yönetir; misafir tarih aralığına göre müsait yerleri arar, gecelik fiyat dökümünü görüp rezervasyon yapar ve iptal eder; yönetici kullanıcıları, ilanları ve şikâyetleri yönetir, doluluk ve gelir raporunu görür. Aşama 2'de veriler `storage/data` altındaki JSON dosyalarındadır; veritabanı yoktur.
+
+Aşama 3'te (15.12.2026) varsayılan veri deposu MySQL oldu: PDO hazırlanmış ifadeleriyle yazılmış 3NF şema (ER diyagramına uygun 20 tablo), görünüm, yordam, tetikleyici ve yönetici analiz sorguları eklendi. Rezervasyon oluşturma tek transaction içinde birim satır kilidiyle (`SELECT ... FOR UPDATE`) yapılır; sıfırdan kurulum (`composer migrate:fresh`) ve örnek veri doğrulandı; JSON deposu `EVOTEL_STORAGE=json` ile hâlâ seçilebilir.
 
 Çekirdek problem dört parçadır:
 
@@ -51,11 +53,11 @@ Tablodaki bilgiler git geçmişinden alındı. Aşama 2 kodu, Kaan Şahin taraf�
 2. **Yapay zekânın yazdığı koddaki hata:** 5 saniyede bir yenilenen bölümler oturumun son işlem zamanını her seferinde ilerletiyordu; bu yüzden (ilk hâlinde 30 dk, PR #90 sonrası 60 dk olan) oturum zaman aşımı hiç çalışmıyordu. Kod incelemesinde fark edildi. Zaman aşımı geçici sunucuda 1 dakikaya indirilip tarayıcıda denendi; düzeltildi ve testi yazıldı. 12.11'de aynı hata yeni JSON ucunda tekrarlandı, gözden geçirmede yakalandı.
 3. **Testlerin yetersiz kaldığı örnek:** Çekirdek birim testleri bellekteki sahte depoya taşındığında, JSON deposunun yarı açık aralık sorgusunu ve koşullu güncellemesini sınayan test kalmadı. `bin/kural-boz.php` deneyinde kural bozulunca 0 test kırıldı. Aynı testleri hem JSON deposunda hem sahte depoda çalıştıran sözleşme testi eklendi; deney yeniden çalıştırıldığında 7 kuralın 7'si yakalandı.
 
-*(Tüm 15 vaka ve reddedilen yapay zekâ önerileri için: [ai-gunlugu.md](ai-gunlugu.md) ve [asama2-teslim-dokumani.md Bölüm 6](asama2-teslim-dokumani.md#6-yapay-zekâ-kullanımı-hataları-ve-yapılan-düzeltmeler).)*
+*(Tüm kayıtlar ve reddedilen yapay zekâ önerileri için: [ai-gunlugu.md](ai-gunlugu.md) ve [asama2-teslim-dokumani.md Bölüm 6](asama2-teslim-dokumani.md#6-yapay-zekâ-kullanımı-hataları-ve-yapılan-düzeltmeler).)*
 
 ## 5. Testler
 
-- **Güncel sayı (15.12.2026):** JSON deposunda 358 test (2102 doğrulama, 74 test MySQL'e özel olduğu için atlanır), MySQL'de 358 test (14.430 doğrulama, 1 atlanan), 0 başarısız; ayrıntı Bölüm 10.4. Aşağıdaki sayılar Aşama 2 dönemine aittir.
+- **Güncel sayı (15.12.2026):** JSON deposunda 387 test (2207 doğrulama, 75 atlandı; MySQL'e özel testler JSON'da atlanır), MySQL'de 387 test (14.535 doğrulama, 2 atlanan), 0 başarısız; ayrıntı Bölüm 10.4. Aşağıdaki sayılar Aşama 2 dönemine aittir.
 - **Sayı (Aşama 2 dönemi):** ekip deposundaki yalnızca JSON sürümünde 248 test; MySQL depo sınıflarının da bulunduğu güncel çalışma deposunda JSON ile **255 test (1904 doğrulama; MySQL'e özel 7 test JSON'da atlanır)** ve 13.11 MySQL 8.4 çalıştırmasında 254 test (1909 doğrulama), hepsi geçti. Komut: `vendor/bin/phpunit` (veya `composer test`).
 - **Önemli sınır durumları:**
   - Çıkış günü yeni girişe açıktır: 10–12 rezervasyonu varken 12–14 kabul edilir, 11–13 reddedilir (`BookingConflictServiceTest::testCheckOutDayIsFreeForTheNextGuest`, `ReservationRepositoryContractTest::testOverlapQueryUsesHalfOpenInterval`).
@@ -64,7 +66,7 @@ Tablodaki bilgiler git geçmişinden alındı. Aşama 2 kodu, Kaan Şahin taraf�
 - **İzlenebilirlik tablosu:** [izlenebilirlik.md](izlenebilirlik.md). Kullanıcı hikâyeleri (US-01 – US-04) ve her FR/NFR/BR/AC/CS/T kodu, onu doğrulayan testlere bağlanır; tablo `composer izlenebilirlik` ile koddan üretilir.
 - **Tekrarlanabilirlik:** saat sabittir (`FrozenClock`). Çakışma ve fiyat birim testleri bellekteki sahte depoyla çalışır; entegrasyon testleri her test için ayrı geçici klasör kullanır; projenin `storage/data` dosyaları hiçbir testte açılmaz.
 - **Testlerin gerçekten ölçtüğünün kanıtı:** [kural-bozma-deneyi.md](kural-bozma-deneyi.md). 7 önemli kural (yarı açık aralık, süresi dolan bekletme, hafta sonu, uzun konaklama eşiği, iade oranı, koşullu güncelleme, gece benzersizliği) geçici olarak bozuldu; her birinde ilgili testler kırıldı.
-- **Statik analiz:** PHPStan seviye 6 (`src`, `bin`, `config`, `tests`, `public/index.php` — 261 dosya) hatasız; PHPCS (PSR-12 — 261 dosya) hatasız.
+- **Statik analiz:** PHPStan seviye 6 (`src`, `bin`, `config`, `tests`, `public/index.php` — 299 dosya) hatasız; PHPCS (PSR-12 — 299 dosya) hatasız.
 
 ## 6. Karşılaşılan üç önemli sorun ve çözümü
 
@@ -106,10 +108,10 @@ Eleştirmen gruptan GitHub Issue veya inceleme yorumu geldiğinde aşağıdaki t
 
 | Sıra | Üye | Dal / Paket | Commit | Dosya | Durum / PR |
 | :---: | --- | --- | ---: | ---: | --- |
-| 1 | Utku Camuzcu | `final-utku-cekirdek-mimari` (`final-1-utku.zip`) | 4 (2/10) | 21 | _Paket hazır, PR açılacak_ |
-| 2 | İrem Ablak | `final-irem-veritabani-mysql` (`final-2-irem.zip`) | 4 (2/10) | 31 | _Paket hazır, PR açılacak_ |
-| 3 | Onur Akbalık | `final-onur-test-panel-arayuz` (`final-3-onur.zip`) | 4 (2/10) | 32 | _Paket hazır, PR açılacak_ |
-| 4 | Kaan Şahin | `final-kaan-servis-arayuz-belgeler` (`final-4-kaan.zip`) | 8 (4/10) | 47 | _Paket hazır, PR açılacak_ |
+| 1 | Utku Camuzcu | `final-utku-cekirdek-mimari` (`final-1-utku.zip`) | 4 (2/10) | 21 | _Paket hazır; ekip deposuna PR açılmadı_ |
+| 2 | İrem Ablak | `final-irem-veritabani-mysql` (`final-2-irem.zip`) | 4 (2/10) | 31 | _Paket hazır; ekip deposuna PR açılmadı_ |
+| 3 | Onur Akbalık | `final-onur-test-panel-arayuz` (`final-3-onur.zip`) | 4 (2/10) | 32 | _Paket hazır; ekip deposuna PR açılmadı_ |
+| 4 | Kaan Şahin | `final-kaan-servis-arayuz-belgeler` (`final-4-kaan.zip`) | 8 (4/10) | 47 | _Paket hazır; ekip deposuna PR açılmadı_ |
 
 ## 9. Aşama 3'e (MySQL) geçiş
 
@@ -167,21 +169,25 @@ Bu turda (PR #97 sonrası) eklenenler henüz bir PR'a bağlı değildir ve yaln�
 | **README'nin temiz klonda denenmesi.** README yazılmış ama harfiyen izlenmemişti. | `test-dogrulayici` ajanı temiz klonda README adımlarını izledi (ayrı veritabanı, `yerel.php` ile); `config/yerel.ornek.php` aktif kısmı yalnızca `db` olacak şekilde düzeltildi (kopyalayan kişinin `EVOTEL_STORAGE=json` yolu bozulmasın diye), "testler `yerel.php`'yi okumaz" cümlesi düzeltildi (`SettingsTest` okur). |
 | **Olay (`ev_temizlik`) test verisini silebilirdi.** Olay gerçek saatle çalışır; testlerin `FrozenClock` ile yazdığı eski jetonları silebilirdi. | Test veritabanlarında olay kapatıldı (`AppTestCase::disableCleanupEvent()`), `schema.sql`'den kurulan veritabanında etkin olduğu ayrı testle doğrulanır. |
 
+### 10.3.1 Güvenlik eksiklerinin kapatılması (15.12.2026)
+
+`docs/guvenlik.md` denetiminde ❌ kalan üç madde kodda kapatıldı: sıfırlama bağlantısının `Host` başlığından kurulması (`app_url` ayarına alındı, H-12), genel hız sınırının olmaması (IP başına sabit pencere sayacı, aşımda 429, H-13) ve günlük döndürme ile olay uyarısının olmaması (boyuta göre döndürme, eşik aşımında yönetici bildirimi, H-14). İş, kullanıcının "Üçünü de kapat" kararıyla üç `gelistirici` (Sonnet) ajanına ayrı dosya kümeleriyle paralel verildi; belgeler `belge-yazici` ile güncellendi. Bağımsız denetim ve `test-dogrulayici` sonuçları bu rapor yazılırken henüz alınmamıştı ve ayrıca eklenecektir; bu değişiklikler henüz bir PR'a (#98 olarak planlandı) bağlı değildir ve commit edilmemiştir. Bağımsız denetim 13 bulgu raporladı: 9'u kabul edilip düzeltildi (app_url yalnızca köken, IP özetinin HMAC'e geçmesi, IPv6 /64 + kova tavanı + atomik yazım, `purge`, test adı, belge tutarlılığı, günlük döndürme sırası, uyarı kilidi, mkdir izni), 4'ü gerekçesiyle reddedildi (ayrıntı `docs/ai-gunlugu.md`). ER ve tablolar değişmedi. Ayrıntı: `docs/hata-kayitlari.md` H-12 – H-14, `docs/ai-gunlugu.md` "Güvenlik eksikleri turu".
+
 ### 10.4 Ölçülebilir sonuçlar (15.12.2026)
 
 Ortam: PHP 8.3.28, PHPUnit 11.5.57, MySQL 8.4.7 (WAMP, 127.0.0.1:3306, root, boş parola; ölçüm için ayrı bir test veritabanı kullanıldı ve bitince silindi).
 
 | Ölçüt | Sonuç |
 | --- | --- |
-| `composer test` (JSON) | 358 test, 2102 doğrulama, 74 atlandı (MySQL'e özel), 0 başarısız, 1 dk 02 sn |
-| MySQL tam paket | 358 test, 14.430 doğrulama, 1 atlandı, 0 başarısız, 5 dk 41 sn |
-| Dağılım | Unit 124, Integration 157, Integration/MySql 71, Concurrency 6 |
-| `composer analiz` / `composer stil` | PHPStan 290 dosya hatasız; PHPCS 290 dosya 0 hata/uyarı |
-| Eşzamanlılık | T-05 (50 paralel istek: 1 başarı, 49 çakışma) JSON'da ve MySQL'de geçti; T-05b (yalnızca UNIQUE ile 1 başarı) de geçti |
-| Satır kapsamı | Tüm kod %79,25 (4181/5276); çekirdek servisler hepsi ≥ %90: AnalyticsService %100, AvailabilityService %98,44, BookingConflictService %96,36, PaymentService %94,44, PricingService %96,77, RefundService %100, ReportService %98,73, ReservationService %99,71, ReservationStateMachine %100 |
-| Kural bozma (`php bin/kural-boz.php`) | 7 deneyin 7'si yakalandı (yarı açık aralık 2 test, süresi dolan bekletme 7, hafta sonu 5, uzun konaklama 1, iade oranı 1, koşullu güncelleme 1, gece benzersizliği 3); dosyalar geri yüklendi |
-| İzlenebilirlik (`composer izlenebilirlik`) | 4 hikâye, 162 gereksinim, 306 test metodu; FR 47/47, NFR 20/21 (NFR-07 testsiz), BR 30/30, AC 31/32 (AC-10 testsiz), UC 5/5, CS 12/12, T 15/15; MySQL tarafında VT-01…VT-08'in 8'inde test var |
-| Örnek veri | 655 kullanıcı, 88 ilan, 280 birim, 27.749 rezervasyon; `composer migrate:fresh` 206 sn; tutarlılık denetimi 0 ihlal |
+| `composer test` (JSON) | 387 test, 2207 doğrulama, 75 atlandı, 0 başarısız |
+| MySQL tam paket (`composer test:mysql`) | 387 test, 14.535 doğrulama, 2 atlandı, 0 başarısız (MySQL: 333 geçti, 2 atlandı) |
+| Dağılım (Unit / Integration / Integration/MySql / Concurrency) | — (kanit-ozet'te yok; bu turda ölçülmedi) |
+| `composer analiz` / `composer stil` | PHPStan seviye 6: 299 dosya, hata yok; PHPCS PSR-12: 299 dosya, 0 hata |
+| Eşzamanlılık | T-05 (50 paralel istek: 1 başarı, 49 çakışma) ve T-05b (yalnızca UNIQUE ile 1 başarı) testleri bu turdaki test koşularında geçti |
+| Satır kapsamı | — (bu turda ölçülmedi; kanit-ozet'te yok) |
+| Kural bozma (`php bin/kural-boz.php`) | 7 deneyin 7'si yakalandı; bozulmadan önce 381 test geçti, geri yüklendikten sonra 381 test, hepsi geçti; dosyalar geri yüklendi |
+| İzlenebilirlik (`composer izlenebilirlik`) | 4 hikâye, 168 gereksinim, 335 test (JSON); MySQL izlenebilirlik: 335 test (333 geçti, 0 kaldı, 2 atlandı), VT-01…VT-08'in 8'inde test var |
+| Örnek veri | 655 kullanıcı, 88 ilan, 27.749 rezervasyon; sıfırdan kurulumda 6 migration uygulandı (`001`–`006`); birim sayısı ve süre — (kanit-ozet'te yok) |
 
 Bilinen eksikler: NFR-07 ve AC-10 için otomatik test yok (gerekçeleri izlenebilirlik tablosunda yazılıdır); NFR-21 uygunluk ölçütü (4) ve `migrate:fresh` ile `ornek-veri.sql` eşdeğerliği yavaş testle (`SampleDataDumpEquivalenceTest`, `composer test:mysql:yavas`) sınanır; tek bilinçli istisna ödeme durumu `beklemede`dir, simüle ödeme onu hiç üretmez (`docs/test-raporu.md` Bölüm 12 ve 14). `docs/izlenebilirlik.md` üreteç başlığındaki "SRS v2.3" ifadesi bu turda "SRS v2.4" olarak düzeltildi.
 

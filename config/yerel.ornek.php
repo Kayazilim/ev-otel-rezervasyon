@@ -36,6 +36,11 @@ return [
     // EVOTEL_STORAGE ortam değişkenini geçersiz kılar (README'deki EVOTEL_STORAGE=json yolu çalışmaz).
     // 'storage' => 'mysql',
 
+    // Parola sıfırlama e-postasındaki bağlantının adresi (canlıda gerçek alan adınız; Host başlığı kullanılmaz).
+    // YALNIZCA KÖKEN (şema+sunucu+port) yazın, klasör yolu yazmayın (yol otomatik eklenir; yazılırsa atılır).
+    // WAMP'ta http://localhost/<klasör>/ ile çalışıyorsanız: 'http://localhost' (varsayılan http://localhost:8000 olduğu için gereklidir).
+    // 'app_url' => 'https://evotel.ornek.com',
+
     // Gerçek e-posta (SMTP) göndermek isterseniz bu bölümün yorumunu kaldırın.
     // Açılmazsa e-postalar gönderilmez, storage/mail klasörüne yazılır (Posta kutusu sayfası).
     // 'mail_driver' => 'smtp',

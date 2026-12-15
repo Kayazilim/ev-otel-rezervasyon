@@ -18,3 +18,4 @@
 !/storage/mail/.gitkeep
 /storage/backups/*
 !/storage/backups/.gitkeep
+/storage/ratelimit/

@@ -15,7 +15,7 @@
 SET @baslangic = '2026-11-01', @bitis_haric = '2026-12-01';
 
 WITH sehir AS (
-    SELECT pr.city AS sehir,
+    SELECT MIN(pr.city) AS sehir,
            COUNT(DISTINCT CASE WHEN pr.status IN ('aktif', 'pasif') THEN pr.id END) AS ilan_sayisi,
            COALESCE(SUM(CASE WHEN r.status IN ('onaylandi', 'tamamlandi')
                              THEN DATEDIFF(LEAST(r.check_out, CAST(@bitis_haric AS DATE)), GREATEST(r.check_in, CAST(@baslangic AS DATE))) END), 0) AS satilan_gece,

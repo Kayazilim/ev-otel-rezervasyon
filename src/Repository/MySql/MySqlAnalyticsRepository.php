@@ -27,7 +27,7 @@ final class MySqlAnalyticsRepository extends MySqlRepository implements Analytic
         $from = $period->checkIn->format('Y-m-d');
         $to = $period->checkOut->format('Y-m-d');
         $sql = "WITH sehir AS (
-                    SELECT pr.city AS sehir,
+                    SELECT MIN(pr.city) AS sehir,
                            COUNT(DISTINCT CASE WHEN pr.status IN ('aktif', 'pasif') THEN pr.id END) AS ilan_sayisi,
                            COALESCE(SUM(CASE WHEN r.status IN ('onaylandi', 'tamamlandi')
                                              THEN DATEDIFF(LEAST(r.check_out, CAST(? AS DATE)), GREATEST(r.check_in, CAST(? AS DATE))) END), 0) AS satilan_gece,
@@ -60,22 +60,32 @@ final class MySqlAnalyticsRepository extends MySqlRepository implements Analytic
         }
         $firstMonth = $firstMonth->modify('first day of this month');
         $in = $this->capturedPlaceholders();
-        $sql = "WITH RECURSIVE aylar (ay, sira) AS (
+        // Tek aralık taraması (ix_reservations_checkin); aylar özyinelemeli listeyle birleştirilir.
+        $sql = "WITH RECURSIVE donem_ozet AS (
+                    SELECT CAST(DATE_FORMAT(r.check_in, '%Y-%m-01') AS DATE) AS ay,
+                           COUNT(r.id) AS rezervasyon,
+                           COALESCE(SUM(o.odenen - o.iade), 0) AS net_gelir
+                    FROM reservations r
+                    LEFT JOIN (" . $this->paymentTotals($in) . ") o ON o.reservation_id = r.id
+                    WHERE r.check_in >= CAST(? AS DATE)
+                      AND r.check_in < DATE_ADD(CAST(? AS DATE), INTERVAL ? MONTH)
+                    GROUP BY CAST(DATE_FORMAT(r.check_in, '%Y-%m-01') AS DATE)
+                ),
+                aylar (ay, sira) AS (
                     SELECT CAST(? AS DATE), 1
                     UNION ALL
                     SELECT DATE_ADD(ay, INTERVAL 1 MONTH), sira + 1 FROM aylar WHERE sira < ?
                 ),
                 aylik AS (
-                    SELECT a.ay, COUNT(r.id) AS rezervasyon, COALESCE(SUM(o.odenen - o.iade), 0) AS net_gelir
+                    SELECT a.ay, COALESCE(d.rezervasyon, 0) AS rezervasyon, COALESCE(d.net_gelir, 0) AS net_gelir
                     FROM aylar a
-                    LEFT JOIN reservations r ON r.check_in >= a.ay AND r.check_in < DATE_ADD(a.ay, INTERVAL 1 MONTH)
-                    LEFT JOIN (" . $this->paymentTotals($in) . ") o ON o.reservation_id = r.id
-                    GROUP BY a.ay
+                    LEFT JOIN donem_ozet d ON d.ay = a.ay
                 )
                 SELECT ay, rezervasyon, net_gelir, LAG(net_gelir) OVER (ORDER BY ay) AS onceki_net_gelir
                 FROM aylik
                 ORDER BY ay";
-        $params = [$firstMonth->format('Y-m-d'), $months, ...$this->captured(), ...$this->captured()];
+        $first = $firstMonth->format('Y-m-d');
+        $params = [...$this->captured(), ...$this->captured(), $first, $first, $months, $first, $months];
 
         return $this->many($sql, $params, fn (array $r): MonthlyTrendPoint => new MonthlyTrendPoint(
             Row::date($r, 'ay'),

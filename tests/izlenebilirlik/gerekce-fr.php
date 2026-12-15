@@ -23,7 +23,8 @@ return [
         . 'reddedildiğini sınar. PasswordResetWebTest::testResetLinkFromTheMailboxSetsANewPassword uçtan uca akışı doğrular: '
         . 'e-postadaki bağlantıyla yeni parola belirlenir, aynı bağlantı ikinci kez 410 alır. '
         . 'testChangingThePasswordInvalidatesOpenResetLinks (H-09) parola değişince açık bağlantıların geçersiz olduğunu '
-        . 'gösterir.',
+        . 'gösterir. PasswordResetWebTest::testForgedHostHeaderDoesNotPoisonTheResetLink (H-12) sahte Host başlığıyla istenen '
+        . 'sıfırlamada e-postadaki bağlantının saldırgan alan adını değil app_url ayarını taşıdığını doğrular.',
     'FR-05' => 'WebTest::testRolesAreEnforcedOnTheServer müşteri için /panel ve /yonetim 403, ilan sahibi için /yonetim 403 (/panel '
         . '200), yönetici için /yonetim 200 verdiğini sınar; arayüz gizlemesine bağlı değildir. '
         . 'testGuestIsRedirectedToLoginKeepingTheTarget oturumsuz isteği /giris?donus=... adresine 303 ile yönlendirir; '
@@ -263,6 +264,7 @@ return [
         . 'sırasını, NTILE çeyreklerini ve çeyreğin LIMIT\'ten önce hesaplandığını doğrular. AnalyticsServiceTest '
         . 'değişimi baz puan olarak (+%50 = 5000, önceki ay 0 ise null), iptal oranı sıralamasını (oran, sonra iptal '
         . 'sayısı, sonra ilan kimliği, en çok 3) ve dönem doğrulamasını sınar. '
+        . 'SettingsTest::testAnalysisAndSeedSettingsComeFromConfig analiz eşiklerinin config/app.php değerlerinden geldiğini doğrular. '
         . 'MySqlAnalyticsTest::testJsonAndMySqlRepositoriesReturnTheSameResultsOnSeededData üç dönemde JSON ve MySQL '
         . 'sonuçlarının eşit olduğunu, testSqlFilesProduceTheSameRowsAsTheRepositoryQueries database/sorgular/analiz-*.sql '
         . 'dosyalarının depo sorgularıyla aynı satırları verdiğini, testQueriesUseJoinsGroupByAndWindowFunctions '

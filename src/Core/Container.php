@@ -100,15 +100,20 @@ use App\Service\PhotoService;
 use App\Service\PriceRuleService;
 use App\Service\PricingService;
 use App\Service\PropertyService;
+use App\Service\RateLimiter;
 use App\Service\RefundService;
 use App\Service\ReportService;
 use App\Service\ReservationService;
 use App\Service\ReservationStateMachine;
 use App\Service\ReviewService;
+use App\Service\LogAlertService;
 use App\Service\ScheduledTaskService;
 use App\Service\UserService;
 use App\Support\ClockInterface;
+use App\Support\LogAlertState;
+use App\Support\FileRateLimitStore;
 use App\Support\Logger;
+use App\Support\RateLimitStoreInterface;
 use App\Support\Settings;
 use App\Support\SystemClock;
 use InvalidArgumentException;
@@ -234,7 +239,7 @@ final class Container
 
     public function logger(): Logger
     {
-        return $this->once('logger', fn (): Logger => new Logger($this->settings->logFile, $this->clock));
+        return $this->once('logger', fn (): Logger => new Logger($this->settings->logFile, $this->clock, $this->settings->logMaxBytes, $this->settings->logMaxFiles));
     }
 
     // ------------------------------------------------------------ depolar (JSON veya MySQL)
@@ -500,6 +505,25 @@ final class Container
         ));
     }
 
+    /** IP bazlı hız sınırı sayaçları: veri deposu kipinden bağımsız tek dosya uygulaması (ER'ye tablo eklenmez). */
+    public function rateLimitStore(): RateLimitStoreInterface
+    {
+        $dir = $this->settings->rateLimitDir !== '' ? $this->settings->rateLimitDir : dirname(__DIR__, 2) . '/storage/ratelimit';
+
+        return $this->once('rateLimitStore', fn (): RateLimitStoreInterface => new FileRateLimitStore($dir, $this->settings->rateLimitMaxEntries));
+    }
+
+    public function rateLimiter(): RateLimiter
+    {
+        return $this->once('rateLimiter', function (): RateLimiter {
+            $store = $this->rateLimitStore();
+            // IP özetlerinin HMAC tuzu depo dizininde tutulur (dosya deposu dışındaki bir uygulamada tuz boştur).
+            $secret = $store instanceof FileRateLimitStore ? $store->secret() : '';
+
+            return new RateLimiter($store, $this->clock, $this->settings->rateLimits, $secret);
+        });
+    }
+
     public function userService(): UserService
     {
         return $this->once('userService', fn (): UserService => new UserService($this->users(), $this->auditService(), $this->tx()));
@@ -587,6 +611,19 @@ final class Container
         ));
     }
 
+    public function logAlertService(): LogAlertService
+    {
+        return $this->once('logAlertService', fn (): LogAlertService => new LogAlertService(
+            $this->logger(),
+            $this->users(),
+            $this->notificationService(),
+            $this->clock,
+            new LogAlertState(dirname($this->settings->logFile) . '/uyari-durumu.txt'),
+            $this->settings->logAlertWindowMinutes,
+            $this->settings->logAlertThreshold,
+        ));
+    }
+
     public function scheduledTaskService(): ScheduledTaskService
     {
         return $this->once('scheduledTaskService', fn (): ScheduledTaskService => new ScheduledTaskService($this->reservationService(), $this->logger()));
@@ -640,7 +677,7 @@ final class Container
         return match ($class) {
             ApiController::class => new ApiController($v, $s, $a, $this->reservationService(), $this->clock),
             HomeController::class => new HomeController($v, $s, $a, $this->propertyService()),
-            AuthController::class => new AuthController($v, $s, $a, $this->authService(), $this->clock),
+            AuthController::class => new AuthController($v, $s, $a, $this->authService(), $this->clock, $this->settings->appUrl),
             MailboxController::class => new MailboxController($v, $s, $a, $this->mailbox()),
             PropertyController::class => new PropertyController(
                 $v,

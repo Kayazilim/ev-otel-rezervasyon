@@ -32,8 +32,17 @@ $ayarlar = [
     'migrations_dir' => $kok . '/database/migrations',
     'upload_dir' => $kok . '/storage/uploads', // FR-46: web kökünün dışında
     'log_file' => $kok . '/storage/logs/app.log',
+    // NFR-10 / OWASP A09: boyut bazlı döndürme (app.log → app.log.1 … .N, en eskisi silinir) ve olay uyarısı
+    // (son N dakikadaki HATA sayısı eşiği aşarsa yöneticilere tek bildirim; bin/gorev.php).
+    'log_max_bytes' => 5 * 1024 * 1024,
+    'log_max_files' => 5,
+    'log_uyari_pencere_dk' => 15,
+    'log_uyari_esik' => 10,
     'mail_dir' => $kok . '/storage/mail',      // simüle e-posta kutusu (parola sıfırlama)
     'views_dir' => $kok . '/views',
+
+    // Parola sıfırlama bağlantısının mutlak adresi (Host başlığına güvenilmez: reset poisoning). Canlıda gerçek adres yazılır.
+    'app_url' => $ortam('EVOTEL_APP_URL', 'http://localhost:8000'),
 
     // FR-04 e-postası: 'dosya' (varsayılan; ileti storage/mail klasörüne yazılır, gerçek adrese gitmez)
     // veya 'smtp' (gerçek gönderim, ör. Gmail uygulama şifresiyle). SMTP değerleri config/yerel.php'ye yazılır.
@@ -61,6 +70,16 @@ $ayarlar = [
     'lock_retries' => 2,                      // SRS 4.5: en çok 2 yeniden deneme
     'login_max_attempts' => 5,                // NFR-15
     'login_lock_minutes' => 15,               // NFR-15
+    // NFR-15 / OWASP A04-A07: IP bazlı sabit pencere hız sınırı, kova => [en çok istek, pencere (sn)].
+    // Girişteki e-posta kilidine ek bir katmandır; aşılınca 429 + Retry-After. Sayaçlar storage/ratelimit altında (IP SHA-256 özetiyle).
+    'hiz_siniri' => [
+        'giris' => [20, 900],                 // POST /giris: 15 dk'da 20 deneme
+        'kayit' => [5, 3600],                 // POST /kayit: saatte 5 kayıt
+        'sifre_sifirlama' => [5, 3600],       // POST /parola-sifirla: saatte 5 talep
+        'rezervasyon' => [30, 3600],          // POST /rezervasyon: saatte 30 oluşturma
+    ],
+    'rate_limit_dir' => $kok . '/storage/ratelimit',
+    'hiz_siniri_kova_tavan' => 10000,         // kova başına en çok kayıt; aşılırsa en erken bitecekler atılır (yük artırma savunması)
     'password_reset_minutes' => 60,           // FR-04
     'upload_max_bytes' => 2 * 1024 * 1024,    // NFR-19: en çok 2 MB
     'per_page' => 6,                          // bonus: sayfalama

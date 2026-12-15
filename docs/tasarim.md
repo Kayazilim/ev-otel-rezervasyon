@@ -1,6 +1,6 @@
 # Tasarım Dokümanı: Otel / Kiralık Ev Rezervasyon Sistemi
 
-> Gereksinimler: [docs/srs.md](srs.md) (SRS v2.4). Bu belgedeki sınıf ve tablo adları, Aşama 2'de yazılan kodla (`src/`) ve SRS Bölüm 4.7 ile birebir aynıdır. Gereksinim–test eşlemesi koddan üretilir: [docs/izlenebilirlik.md](izlenebilirlik.md).
+> Gereksinimler: [docs/srs.md](srs.md) (SRS v2.4). Bu belgedeki sınıf ve tablo adları, Aşama 2 ve Aşama 3'te yazılan kodla (`src/`) ve SRS Bölüm 4.7 ile birebir aynıdır. Gereksinim–test eşlemesi koddan üretilir: [docs/izlenebilirlik.md](izlenebilirlik.md).
 
 ## 1. Mimari
 
@@ -25,6 +25,7 @@ ev-otel-rezervasyon/
 ├── config/              app.php (tüm sayısal ayarlar), routes.php (adres → controller + yetki)
 ├── bin/                 seed.php (örnek veri), gorev.php (zamanlanmış görev + günlük yedek),
 │                        migrate.php (MySQL şeması), yedek.php (NFR-09), izlenebilirlik.php,
+│                        izlenebilirlik-mysql.php, kural-boz.php (kural bozma deneyi),
 │                        eposta-dene.php (SMTP ayarını dener)
 ├── src/
 │   ├── Router.php
@@ -34,7 +35,7 @@ ev-otel-rezervasyon/
 │   ├── Service/         BookingConflict, Availability, Reservation, ReservationStateMachine,
 │   │   │                Pricing, PriceRule, Refund, Payment, Property, Auth, User,
 │   │   │                Favorite, Review, Notification, Complaint, Report, Photo,
-│   │   │                Audit, ScheduledTask, ConsistencyAudit, Analytics (FR-47)
+│   │   │                Audit, ScheduledTask, ConsistencyAudit, Analytics (FR-47), Backup (NFR-09)
 │   │   ├── Pricing/     PricingStrategyInterface, BaseRate, Seasonal, Weekend,
 │   │   │                LongStayDiscount stratejileri, PriceQuote
 │   │   ├── Refund/      CancellationPolicyInterface, Flexible, Moderate, Strict
@@ -50,7 +51,7 @@ ev-otel-rezervasyon/
 │   │                    PricingRule, Payment, Review, Favorite, Notification,
 │   │                    Complaint, AuditLog, PasswordResetToken, LoginAttempt + enum'lar,
 │   │                    Analytics/ (CityPerformance, MonthlyTrendPoint, PropertyCancellationCount, CustomerSegment)
-│   ├── Support/         DateRange, Money, Decimal, Clock, Logger, Paginator
+│   ├── Support/         DateRange, Money, Decimal, Clock, Logger, Paginator, Settings (config/app.php okuyucusu)
 │   ├── Exception/
 │   └── Seed/            DemoSeeder (el yapımı örnek veri), SyntheticDataSeeder (sabit tohumlu hacim; fotoğraf üretmez)
 ├── views/
@@ -514,6 +515,8 @@ sequenceDiagram
 
     T->>C: POST /rezervasyon (birimId, giriş, çıkış, kişi, idempotencyKey)
     C->>S: create(CreateReservationRequest)
+    S->>R: lockUnit(birimId) işlemin ilk adımı
+    Note over S,R: MySQL: BEGIN + SELECT ... FOR UPDATE (READ COMMITTED), JSON: flock(LOCK_EX) altında tek kritik bölüm. Kilit alınamazsa 2 yeniden denemeden sonra BusyException, "Yoğunluk var, lütfen tekrar deneyin" (kayıt yok)
     S->>R: findByIdempotencyKey(key)
 
     alt anahtar daha önce kullanılmış (çift gönderim, CS-06)
@@ -527,16 +530,8 @@ sequenceDiagram
             S-->>C: ValidationException
             C-->>T: formu hata mesajıyla tekrar göster (kayıt yok)
         else doğrulama geçerli
-            Note over S,R: Aşama 2: işlemin tamamı tek dışlayıcı dosya kilidi (flock) altında
             S->>B: assertAvailable(birimId, aralık)
-            B->>R: lockUnit(birimId)
-            alt kilit alınamadı (2 yeniden denemeden sonra)
-                R-->>B: BusyException
-                B-->>S: BusyException
-                S-->>C: BusyException
-                C-->>T: "Yoğunluk var, lütfen tekrar deneyin" (kayıt yok)
-            else kilit alındı
-                B->>R: expireStaleHolds(birimId)
+            B->>R: findExpiredHolds(now, birimId)
                 Note over B,R: Süresi dolmuş Beklemede kayıtlar işlem içinde<br/>Süresi Doldu yapılır ve geceleri serbest kalır (CS-05)
                 B->>R: findOverlapping(birimId, aralık)
                 B->>B: closedNights(birimId, aralık)
@@ -564,7 +559,6 @@ sequenceDiagram
                         end
                     end
                 end
-            end
         end
     end
 ```
@@ -619,7 +613,7 @@ sequenceDiagram
 | **R5** | Aşama 2'deki JSON depoda eşzamanlı yazmayla dosya bozulması veya çift kayıt | Çekirdek | Orta | Yüksek | 2 | 3 | 6 | Yüksek | flock(LOCK_EX) altında tek kritik bölüm. Önce geçici dosyaya yazıp yeniden adlandırma, yarım kalan yazma için günlük (journal). T-10 testi. | T-10, SRS 4.5 | SRS 4.9 |
 | **R6** | Yarım kayıt: rezervasyon yazıldıktan sonra gece kaydı eklenirken hata veya sunucu kesintisi | Çekirdek | Düşük | Yüksek | 1 | 3 | 3 | Orta | Rezervasyon, gece ve kalemler tek atomik işlemde yazılır (`createWithNights`). Hata durumunda geri alma. T-07 hata enjeksiyon testi. | T-07, FR-33, CS-12 | SRS 4.6 (CS-12) |
 | **R7** | Yapay zekâ üretimi kodun çakışma kontrolünü Controller'a veya yanlış katmana koyması | Çekirdek | Yüksek | Orta | 3 | 2 | 6 | Yüksek | Her istemde mimari tablo ve SRS Bölüm 4.7 bağlam olarak verilir. PR incelemesinde katman kuralı kontrol edilir (Controller → Repository oku yok). | SRS 4.7, katmanlı mimari | SRS 4.9 |
-| **R8** | Kapsamın büyümesi (46 FR, çok sayıda varlık, kısıtlı süre) | Genel | Yüksek | Orta | 3 | 2 | 6 | Yüksek | Backlog'ta önce çekirdek etiketli işler. SRS'deki kapsam dışı listesine (overbooking, kanal yöneticisi, gerçek ödeme) sadık kalmak. | SRS 4.1, SRS 11.2 | Kılavuz (projeye uyarlandı) |
+| **R8** | Kapsamın büyümesi (47 FR, çok sayıda varlık, kısıtlı süre) | Genel | Yüksek | Orta | 3 | 2 | 6 | Yüksek | Backlog'ta önce çekirdek etiketli işler. SRS'deki kapsam dışı listesine (overbooking, kanal yöneticisi, gerçek ödeme) sadık kalmak. | SRS 4.1, SRS 11.2 | Kılavuz (projeye uyarlandı) |
 | **R9** | Bir üyenin katkı vermemesi (4 kişilik ekip, 4 rol) | Genel | Orta | Yüksek | 2 | 3 | 6 | Yüksek | Her issue'ya sorumlu atamak, haftalık toplantı, sorunu erken bildirmek, panoda Group by Assignees ile iş dağılımını izlemek. | GitHub Projects backlog | Kılavuz |
 | **R10** | Aynı dosyada çakışan değişiklikler (Git) | Genel | Yüksek | Düşük | 3 | 1 | 3 | Orta | Dal + pull request, main için onay zorunluluğu, işleri dosya bazında bölmek. | Git dal ve PR akışı | Kılavuz |
 | **R11** | Ortam sorunları (PHP sürümü, Composer, MySQL) | Genel | Düşük | Orta | 1 | 2 | 2 | Düşük | İlk hafta kurulum ve doğrulama (composer install). Sorun olursa Laragon. PHP >= 8.2 sürümünün herkeste aynı olduğunu kontrol etmek. | Adım 0: Composer kurulumu | Kılavuz |
@@ -683,6 +677,7 @@ subgraph HER["Herkes (ziyaretçi dahil)"]
   G["Giriş"]
   K["Kayıt ol"]
   PW["Parola sıfırlama"]
+  PK["Posta kutusu (/posta-kutusu, yalnızca yerel)"]
 end
 subgraph MUS["Kayıtlı müşteri"]
   D["Rezervasyon onayı ve gecelik fiyat dökümü"] --> E["Rezervasyonlarım"]
@@ -692,6 +687,7 @@ subgraph MUS["Kayıtlı müşteri"]
   I["Profil"]
   BL["Bildirimler"]
   SK["Şikâyet oluştur"]
+  SM["Şikâyetlerim (/sikayetlerim)"]
 end
 subgraph ILN["İlan sahibi (yalnızca ilan sahibi)"]
   J["İlan sahibi paneli"] --> L1["İlanlarım ve odalar"]
@@ -706,6 +702,7 @@ subgraph YON["Yönetici (yalnızca yönetici)"]
   O --> SC["Şikâyetler"]
   O --> YD["Yorum denetimi"]
   O --> YR["Raporlar"]
+  O --> DN["Denetim kayıtları (/yonetim/denetim)"]
 end
 G --> A
 K --> G
@@ -715,16 +712,17 @@ A --> H
 A --> I
 A --> BL
 C -.-> SK
+SK -.-> SM
 G -->|"ilan sahibi rolü"| J
 G -->|"yönetici rolü"| O
 classDef her fill:#eef2f7,stroke:#5b6b82,color:#1b2430
 classDef mus fill:#e3f1e8,stroke:#3d8b5a,color:#12301f
 classDef iln fill:#fdf0d9,stroke:#b9852a,color:#3a2a08
 classDef yon fill:#f9e1e1,stroke:#b04a4a,color:#3a1010
-class A,B,C,G,K,PW her
-class D,E,F,Y,H,I,BL,SK mus
+class A,B,C,G,K,PW,PK her
+class D,E,F,Y,H,I,BL,SK,SM mus
 class J,L1,RS,TK,GR,RP iln
-class O,KU,IL,SC,YD,YR yon
+class O,KU,IL,SC,YD,YR,DN yon
 style HER fill:#f7f9fc,stroke:#c3ccd8,color:#1b2430
 style MUS fill:#f4faf6,stroke:#b9dcc6,color:#12301f
 style ILN fill:#fffaf0,stroke:#ecd5a6,color:#3a2a08
@@ -808,9 +806,9 @@ Eşleme, SRS'teki FR kartlarının "Olay/Kullanım Senaryosu" ve "Destekleyici M
 | **FR-39** | Çekirdek |  |  |  | ● |  | BR-10, BR-28 | 09, 27 |  | AdminController → PropertyService → ReservationService |
 | **FR-41** | Gerekli |  |  |  |  |  | BR-10 |  |  | ReservationStateMachine, AdminController → AuditService |
 
-18 FR hiçbir UC'ye bağlı değil (FR-01–05, 09, 16, 19, 24, 25, 27–31, 40, 41, 47): hesap, profil, yorum, yönetim ve rapor işlevleri. Bunlar için UC yazılmamış, yalnızca US/AC düzeyinde izleniyorlar. İzlenebilirlik açığıdır.
+18 FR hiçbir UC'ye bağlı değil (FR-01–05, 09, 16, 19, 24, 25, 27–31, 40, 41, 47): hesap, profil, yorum, yönetim ve rapor işlevleri. Bu 18 FR, SRS 9.6–9.11 (UC-06–UC-11) senaryolarında ve docs/izlenebilirlik.md üzerinden izlenmektedir.
 
-FR-47'nin önceliği SRS v2.4'teki kartında yazılıdır (bu tabloya kopyalanmadı). İşlevsel olmayan gereksinimlerden bu aşamada eklenenler:
+İşlevsel olmayan gereksinimlerden bu aşamada eklenenler:
 
 | NFR | Konu | Tasarım bileşeni | Doğrulama |
 | --- | --- | --- | --- |
@@ -929,6 +927,7 @@ quadrantChart
     FR-45: [0.545, 0.865] radius: 6, color: #c2410c
     FR-11: [0.705, 0.900] radius: 6, color: #c2410c
     FR-18: [0.740, 0.900] radius: 6, color: #c2410c
+    FR-47: [0.700, 0.150] radius: 6, color: #2563eb
 ```
 
 ## 12. Aşama 2 Uygulama Notları (JSON prototip)
@@ -955,7 +954,7 @@ Aşama 3'te aynı arayüzler PDO ile yazıldı: `beginTransaction()`, `SELECT ..
 | PHP uyarıları | İstek işlenirken oluşan uyarı (warning, notice) `Kernel` tarafından istisnaya çevrilir: günlüğe yazılır, kullanıcı sade hata sayfası görür. `public/index.php` `display_errors` ayarını kapatır. | Ödev 4. bölüm: kullanıcıya dosya yolu ve teknik ayrıntı gösterilmez. WAMP'ta `display_errors` açık olduğu için uyarılar dosya yoluyla sayfaya basılıyordu (hata kaydı H-05). |
 | Fiyat kuralı tekilliği (FR-43) | Aynı adda ikinci vergi/ek ücret ve aynı kapsamda aynı gece eşiğinde ikinci uzun konaklama kuralı eklenemez. | Her vergi fiyata ayrı eklenir; tekrar eden vergi iki kez alınıyordu (hata kaydı H-07). |
 | Rezervasyon iletişim bilgileri | Rezervasyonda ad soyad, telefon ve not alanları tutulur. | Ekran taslağı 04 bu alanları istiyor; FR-32 iletişim bilgisinin yalnızca müşteri ve ilan sahibine gösterilmesini istiyor. |
-| Giriş kısıtı (NFR-15) | `login_attempts` tablosunda e-posta başına sayaç ve kilit zamanı tutulur. | ER'de yoktu; NFR-15 için gerekli. |
+| Giriş kısıtı (NFR-15) | `login_attempts` tablosunda e-posta başına sayaç ve kilit zamanı tutulur. | ER'de yer alır (Bölüm 3); NFR-15 için gerekli. |
 | İlan silme (FR-21) | Gelecekte Beklemede veya Onaylandı rezervasyonu olan ilan silinemez; pasife alınabilir. | Bekleyen talepleri olan ilanın silinmesi müşteriyi ortada bırakır. |
 | Tamamlandı geçişi (FR-40) | Çıkış günü gelen (çıkış ≤ bugün) Onaylandı rezervasyonlar tamamlanır. | FR-40 ölçütü: "çıkış tarihi gelmemiş rezervasyonlar değişmez". |
 | Rapor dönemi (BR-30) | Başlangıç ve bitiş günü dahildir; aktif birim = durumu aktif ve ilanı aktif/pasif olan birim. | BR-30'da dönem sınırı ve "aktif birim" tanımlı değildi. |
@@ -1040,6 +1039,14 @@ Para alanları `"1080.00"` biçiminde metin (DECIMAL) ve `"1.080,00 TL"` biçimi
 - Servis ve deponun birlikte çalıştığı entegrasyon testleri her test için ayrı geçici klasörde (`sys_get_temp_dir()`) JSON deposu kurar; projenin `storage/data` dosyaları hiçbir testte açılmaz. Eşzamanlılık testleri dosya kilidini sınadıkları için bilerek gerçek (geçici) dosya kullanır.
 - Saat testlerde sabittir (`FrozenClock`, 1 Kasım 2026 10:00); süre dolumu saniyesi saniyesine sınanır.
 - Testlerin kuralı gerçekten ölçtüğü `php bin/kural-boz.php` ile gösterilir: önemli kurallar kaynak kodda geçici olarak bozulur, kırılan testler kaydedilir, dosya geri yüklenir. Sonuç: [kural-bozma-deneyi.md](kural-bozma-deneyi.md).
+
+### 12.8 HTTP hata eşlemesi, hız sınırı ve sıfırlama adresi (15.12.2026, `docs/guvenlik.md` #23, #29, #48)
+
+HTTP eşlemesi (`Kernel::dispatch`): doğrulama 422, yetki 403, bulunamadı 404, çakışma / geçersiz geçiş / fiyat değişti 409, CSRF 419, **hız sınırı aşıldı 429 (`Retry-After` başlığı, saniye)**, yoğunluk / depo / posta 503, diğerleri 500. `/api/` ve `/parca/` isteklerinde 429 da aynı JSON / kısa bölüm biçimindedir.
+
+- **Hız sınırı (NFR-15, H-13):** Kernel, POST isteğini CSRF denetiminden sonra, rota yetki denetiminden önce sayar (`RATE_LIMITED_POSTS`: `/giris` → `giris`, `/kayit` → `kayit`, `/parola-sifirla` → `sifre_sifirlama`, `/rezervasyon` → `rezervasyon`). Sabit pencere sayacı `RateLimiter` (servis, yalnızca `RateLimitStoreInterface` ve `ClockInterface` bilir); depo `FileRateLimitStore` kova başına `storage/ratelimit/<kova>.json` yazar (`flock`), anahtar IP'nin gizli tuzlu HMAC-SHA256 özetidir (takma adlı; tuz `storage/ratelimit/tuz.key`), IPv6 /64 önekine indirgenir, kova başına kayıt sayısı `hiz_siniri_kova_tavan` ile sınırlıdır, yazma `.tmp` + `rename()` ile atomiktir ve `bin/gorev.php` süresi dolanları ayrıca temizler (`purge`). Depo `src/Support/` altındadır, `src/Repository/` altında değildir: ER'de tablo yoktur ve `ArchitectureTest` oradaki her arayüz için Json ve MySql uygulaması ister; iki depo kipinde de aynı dosya deposu kullanılır (`Container::rateLimitStore()`). Depo yazılamazsa 503 verilir, sınır sessizce atlanmaz. IP yalnızca `REMOTE_ADDR`'dan okunur (`X-Forwarded-For` sahteleştirilebilir); ters vekil arkasında tüm istekler tek IP görünür. Sınırlar `config/app.php` `hiz_siniri`, dizin `rate_limit_dir`. `/api/` altında sınırlı POST yolu yoktur; 429'un JSON dalı bugün tetiklenmez.
+- **Sıfırlama adresi (FR-04, H-12):** e-postadaki mutlak adres `Settings::appUrl` (`app_url`, `EVOTEL_APP_URL`) değerinden `AuthController` yapıcısına verilir; `Host` başlığı kullanılmaz. `app_url` yalnızca köken olarak alınır (yol atılır; klasör yolu `View::url` basePath'inden gelir); WAMP'ta `http://localhost` verilir.
+- **Günlük (NFR-10, H-14):** `Logger` boyuta göre döndürür; `LogAlertService` (`bin/gorev.php` içinden) eşik aşımında yöneticilere `gunluk_uyari` bildirimi yazar, son uyarı zamanı `storage/logs/uyari-durumu.txt` dosyasındadır (denetim `.lock` kilidi altında yürür; döndürmede `rename` başarısızsa zincir kaydırılmaz) (ER'ye tablo eklenmedi).
 
 ## 13. Aşama 3 Uygulaması (PDO + MySQL)
 
@@ -1308,6 +1315,7 @@ flowchart LR
 | Analiz eşikleri `config/app.php`'de (`analiz_min_rezervasyon`, `analiz_ilk_n`, `analiz_trend_ay`) | (a) servis/SQL içinde sabit sayı; (b) ayar dosyası | Sayısal ayarlar koda gömülmez (CLAUDE.md Bölüm 4); `Settings` → `Container` → `AnalyticsService` kurucusu. Servis varsayılanları (3, 10, 12) ayarlarla aynıdır |
 | Şehirler ikili (büyük/küçük harf ve aksan duyarlı) gruplanır: `GROUP BY pr.city COLLATE utf8mb4_bin` | (a) MySQL'in varsayılan karşılaştırması (`izmir` = `İzmir`); (b) ikili | JSON deposu PHP dizi anahtarıyla zaten ikili gruplar; varsayılan karşılaştırmada iki depo farklı sonuç verirdi (FR-47: aynı sonuç). `izmir` ile `İzmir` bu nedenle iki ayrı satırdır (SQL dosyasının başındaki not) |
 | Taslak ilan filtresi: ilan sayısı yalnızca `aktif` ve `pasif` ilanları sayar; **gelir** tüm ilan durumlarını kapsar | (a) her şeyi sayma; (b) hepsini süz; (c) sayıda süz, gelirde süzme | Taslak ve kaldırılmış ilan "ilan sayısı"nı şişirmemeli; ama kaldırılmış ilanın geçmiş geliri gerçektir ve `ReportService` toplamıyla (şehir toplamı = rapor toplamı) tutarlı kalmalıdır. (c) seçildi |
+| Hız sınırı sayacı MySQL tablosunda değil dosyada (15.12.2026) | (a) yeni tablo; (b) `login_attempts` genişletmek; (c) `storage/ratelimit/` dosyaları | ER bağlayıcıdır (20 tablo, tablo eklenmez); (c) seçildi. Tek sunucu varsayılır; ayrıntı Bölüm 12.8 |
 | Net gelir girişe göre (BR-30) | (a) ödeme tarihine göre; (b) giriş tarihine göre | Rapor (FR-30), `sp_doluluk_gelir_raporu` ve analizler aynı tanımı kullanır; tek tanım, tek toplam |
 | Oranlar serviste, SQL'de değil | (a) SQL'de yüzde; (b) depo sayar, servis hesaplar | Depo "iş kuralı içermez" kuralı; JSON ve MySQL aynı sonucu vermek zorunda; sıfıra bölme ve yuvarlama tek yerde (`Money::roundDiv`, baz puan) |
-| **Açık nokta:** 006 indeksi aylık trendi yavaşlattı | (a) indeksi kaldır; (b) indeksi koru, trend sorgusunu tek aralık taramasına yaz; (c) bırak | Ölçüm (`docs/veritabani.md` 8.6): aylık trend 138 → 213 ms, çünkü optimize edici 12 ay için 12 ayrı aralık denetimi seçiyor; müşteri segmenti ve iptal/ret sorgularında satır sayısı 26.863 → 726'ya düştü. İndeks üç sorgu için yararlı olduğundan kaldırılmadı. Önerilen çözüm (b): `WHERE check_in >= ilk_ay AND check_in < son_ay` + aya göre `GROUP BY`. **Henüz uygulanmadı**; bilinçli açık nokta olarak kayıtlıdır |
+| **Açık nokta:** 006 indeksi aylık trendi yavaşlattı | (a) indeksi kaldır; (b) indeksi koru, trend sorgusunu tek aralık taramasına yaz; (c) bırak | Ölçüm (`docs/veritabani.md` 8.6): aylık trend 138 → 213 ms, çünkü optimize edici 12 ay için 12 ayrı aralık denetimi seçiyor; müşteri segmenti ve iptal/ret sorgularında satır sayısı 26.863 → 726'ya düştü. İndeks üç sorgu için yararlı olduğundan kaldırılmadı. Önerilen çözüm (b): `WHERE check_in >= ilk_ay AND check_in < son_ay` + aya göre `GROUP BY`. **Tek aralık taramasıyla güncellendi** (`database/sorgular/analiz-aylik-trend.sql`); ayrıntı `docs/veritabani.md` 8.6 |
