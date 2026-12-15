@@ -57,7 +57,7 @@ Tablodaki bilgiler git geçmişinden alındı. Aşama 2 kodu, Kaan Şahin taraf�
 
 ## 5. Testler
 
-- **Güncel sayı (15.12.2026):** JSON deposunda 387 test (2207 doğrulama, 75 atlandı; MySQL'e özel testler JSON'da atlanır), MySQL'de 387 test (14.535 doğrulama, 2 atlanan), 0 başarısız; ayrıntı Bölüm 10.4. Aşağıdaki sayılar Aşama 2 dönemine aittir.
+- **Güncel sayı (15.12.2026):** JSON deposunda 390 test (2482 doğrulama, 75 atlandı; MySQL'e özel testler JSON'da atlanır), MySQL'de 387 test (14.535 doğrulama, 2 atlanan; 15.12 ölçümü, yeni 3 test sonrası yeniden koşulacak), 0 başarısız; ayrıntı Bölüm 10.4. Aşağıdaki sayılar Aşama 2 dönemine aittir.
 - **Sayı (Aşama 2 dönemi):** ekip deposundaki yalnızca JSON sürümünde 248 test; MySQL depo sınıflarının da bulunduğu güncel çalışma deposunda JSON ile **255 test (1904 doğrulama; MySQL'e özel 7 test JSON'da atlanır)** ve 13.11 MySQL 8.4 çalıştırmasında 254 test (1909 doğrulama), hepsi geçti. Komut: `vendor/bin/phpunit` (veya `composer test`).
 - **Önemli sınır durumları:**
   - Çıkış günü yeni girişe açıktır: 10–12 rezervasyonu varken 12–14 kabul edilir, 11–13 reddedilir (`BookingConflictServiceTest::testCheckOutDayIsFreeForTheNextGuest`, `ReservationRepositoryContractTest::testOverlapQueryUsesHalfOpenInterval`).
@@ -66,7 +66,7 @@ Tablodaki bilgiler git geçmişinden alındı. Aşama 2 kodu, Kaan Şahin taraf�
 - **İzlenebilirlik tablosu:** [izlenebilirlik.md](izlenebilirlik.md). Kullanıcı hikâyeleri (US-01 – US-04) ve her FR/NFR/BR/AC/CS/T kodu, onu doğrulayan testlere bağlanır; tablo `composer izlenebilirlik` ile koddan üretilir.
 - **Tekrarlanabilirlik:** saat sabittir (`FrozenClock`). Çakışma ve fiyat birim testleri bellekteki sahte depoyla çalışır; entegrasyon testleri her test için ayrı geçici klasör kullanır; projenin `storage/data` dosyaları hiçbir testte açılmaz.
 - **Testlerin gerçekten ölçtüğünün kanıtı:** [kural-bozma-deneyi.md](kural-bozma-deneyi.md). 7 önemli kural (yarı açık aralık, süresi dolan bekletme, hafta sonu, uzun konaklama eşiği, iade oranı, koşullu güncelleme, gece benzersizliği) geçici olarak bozuldu; her birinde ilgili testler kırıldı.
-- **Statik analiz:** PHPStan seviye 6 (`src`, `bin`, `config`, `tests`, `public/index.php` — 299 dosya) hatasız; PHPCS (PSR-12 — 299 dosya) hatasız.
+- **Statik analiz:** PHPStan seviye 6 (`src`, `bin`, `config`, `tests`, `public/index.php` — 300 dosya) hatasız; PHPCS (PSR-12 — 300 dosya) hatasız.
 
 ## 6. Karşılaşılan üç önemli sorun ve çözümü
 
@@ -171,7 +171,7 @@ Bu turda (PR #97 sonrası) eklenenler henüz bir PR'a bağlı değildir ve yaln�
 
 ### 10.3.1 Güvenlik eksiklerinin kapatılması (15.12.2026)
 
-`docs/guvenlik.md` denetiminde ❌ kalan üç madde kodda kapatıldı: sıfırlama bağlantısının `Host` başlığından kurulması (`app_url` ayarına alındı, H-12), genel hız sınırının olmaması (IP başına sabit pencere sayacı, aşımda 429, H-13) ve günlük döndürme ile olay uyarısının olmaması (boyuta göre döndürme, eşik aşımında yönetici bildirimi, H-14). İş, kullanıcının "Üçünü de kapat" kararıyla üç `gelistirici` (Sonnet) ajanına ayrı dosya kümeleriyle paralel verildi; belgeler `belge-yazici` ile güncellendi. Bağımsız denetim ve `test-dogrulayici` sonuçları bu rapor yazılırken henüz alınmamıştı ve ayrıca eklenecektir; bu değişiklikler henüz bir PR'a (#98 olarak planlandı) bağlı değildir ve commit edilmemiştir. Bağımsız denetim 13 bulgu raporladı: 9'u kabul edilip düzeltildi (app_url yalnızca köken, IP özetinin HMAC'e geçmesi, IPv6 /64 + kova tavanı + atomik yazım, `purge`, test adı, belge tutarlılığı, günlük döndürme sırası, uyarı kilidi, mkdir izni), 4'ü gerekçesiyle reddedildi (ayrıntı `docs/ai-gunlugu.md`). ER ve tablolar değişmedi. Ayrıntı: `docs/hata-kayitlari.md` H-12 – H-14, `docs/ai-gunlugu.md` "Güvenlik eksikleri turu".
+`docs/guvenlik.md` denetiminde ❌ kalan üç madde kodda kapatıldı: sıfırlama bağlantısının `Host` başlığından kurulması (`app_url` ayarına alındı, H-12), genel hız sınırının olmaması (IP başına sabit pencere sayacı, aşımda 429, H-13) ve günlük döndürme ile olay uyarısının olmaması (boyuta göre döndürme, eşik aşımında yönetici bildirimi, H-14). İş, kullanıcının "Üçünü de kapat" kararıyla üç `gelistirici` (Sonnet) ajanına ayrı dosya kümeleriyle paralel verildi; belgeler `belge-yazici` ile güncellendi. Bağımsız denetim ve `test-dogrulayici` sonuçları bu rapor yazılırken henüz alınmamıştı ve ayrıca eklenecektir; bu değişiklikler PR #99 ile birleştirildi. Bağımsız denetim 13 bulgu raporladı: 9'u kabul edilip düzeltildi (app_url yalnızca köken, IP özetinin HMAC'e geçmesi, IPv6 /64 + kova tavanı + atomik yazım, `purge`, test adı, belge tutarlılığı, günlük döndürme sırası, uyarı kilidi, mkdir izni), 4'ü gerekçesiyle reddedildi (ayrıntı `docs/ai-gunlugu.md`). ER ve tablolar değişmedi. Ayrıntı: `docs/hata-kayitlari.md` H-12 – H-14, `docs/ai-gunlugu.md` "Güvenlik eksikleri turu".
 
 ### 10.4 Ölçülebilir sonuçlar (15.12.2026)
 
@@ -179,14 +179,14 @@ Ortam: PHP 8.3.28, PHPUnit 11.5.57, MySQL 8.4.7 (WAMP, 127.0.0.1:3306, root, bo�
 
 | Ölçüt | Sonuç |
 | --- | --- |
-| `composer test` (JSON) | 387 test, 2207 doğrulama, 75 atlandı, 0 başarısız |
-| MySQL tam paket (`composer test:mysql`) | 387 test, 14.535 doğrulama, 2 atlandı, 0 başarısız (MySQL: 333 geçti, 2 atlandı) |
+| `composer test` (JSON) | 390 test, 2482 doğrulama, 75 atlandı, 0 başarısız |
+| MySQL tam paket (`composer test:mysql`) | 387 test, 14.535 doğrulama, 2 atlandı, 0 başarısız (MySQL: 333 geçti, 2 atlandı) — 15.12 ölçümü (yeni 3 test sonrası yeniden koşulacak) |
 | Dağılım (Unit / Integration / Integration/MySql / Concurrency) | — (kanit-ozet'te yok; bu turda ölçülmedi) |
-| `composer analiz` / `composer stil` | PHPStan seviye 6: 299 dosya, hata yok; PHPCS PSR-12: 299 dosya, 0 hata |
+| `composer analiz` / `composer stil` | PHPStan seviye 6: 300 dosya, hata yok; PHPCS PSR-12: 300 dosya, 0 hata |
 | Eşzamanlılık | T-05 (50 paralel istek: 1 başarı, 49 çakışma) ve T-05b (yalnızca UNIQUE ile 1 başarı) testleri bu turdaki test koşularında geçti |
 | Satır kapsamı | — (bu turda ölçülmedi; kanit-ozet'te yok) |
-| Kural bozma (`php bin/kural-boz.php`) | 7 deneyin 7'si yakalandı; bozulmadan önce 381 test geçti, geri yüklendikten sonra 381 test, hepsi geçti; dosyalar geri yüklendi |
-| İzlenebilirlik (`composer izlenebilirlik`) | 4 hikâye, 168 gereksinim, 335 test (JSON); MySQL izlenebilirlik: 335 test (333 geçti, 0 kaldı, 2 atlandı), VT-01…VT-08'in 8'inde test var |
+| Kural bozma (`php bin/kural-boz.php`) | 7 deneyin 7'si yakalandı; bozulmadan önce 384 test geçti, geri yüklendikten sonra 384 test, hepsi geçti; dosyalar geri yüklendi |
+| İzlenebilirlik (`composer izlenebilirlik`) | 4 hikâye, 168 gereksinim, 338 test (JSON); MySQL izlenebilirlik: 335 test (333 geçti, 0 kaldı, 2 atlandı), VT-01…VT-08'in 8'inde test var |
 | Örnek veri | 655 kullanıcı, 88 ilan, 27.749 rezervasyon; sıfırdan kurulumda 6 migration uygulandı (`001`–`006`); birim sayısı ve süre — (kanit-ozet'te yok) |
 
 Bilinen eksikler: NFR-07 ve AC-10 için otomatik test yok (gerekçeleri izlenebilirlik tablosunda yazılıdır); NFR-21 uygunluk ölçütü (4) ve `migrate:fresh` ile `ornek-veri.sql` eşdeğerliği yavaş testle (`SampleDataDumpEquivalenceTest`, `composer test:mysql:yavas`) sınanır; tek bilinçli istisna ödeme durumu `beklemede`dir, simüle ödeme onu hiç üretmez (`docs/test-raporu.md` Bölüm 12 ve 14). `docs/izlenebilirlik.md` üreteç başlığındaki "SRS v2.3" ifadesi bu turda "SRS v2.4" olarak düzeltildi.

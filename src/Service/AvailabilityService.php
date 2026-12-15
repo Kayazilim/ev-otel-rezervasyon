@@ -21,6 +21,7 @@ use App\Service\Dto\MonthCalendar;
 use App\Support\ClockInterface;
 use App\Support\DateRange;
 use App\Support\Dates;
+use App\Support\Settings;
 use DateTimeImmutable;
 
 /**
@@ -38,6 +39,7 @@ final class AvailabilityService
         private readonly TransactionManagerInterface $tx,
         private readonly AuditService $audit,
         private readonly ClockInterface $clock,
+        private readonly Settings $settings,
     ) {
     }
 
@@ -120,8 +122,8 @@ final class AvailabilityService
             if ($from < $today) {
                 throw ValidationException::single('baslangic', 'Geçmiş tarihler için takvim değiştirilemez.');
             }
-            if ($to > $today->modify('+365 days')) {
-                throw ValidationException::single('bitis', 'En çok 365 gün sonrasına kadar düzenleme yapılabilir.');
+            if ($to > $today->modify('+' . $this->settings->maxDaysAhead . ' days')) {
+                throw ValidationException::single('bitis', 'En çok ' . $this->settings->maxDaysAhead . ' gün sonrasına kadar düzenleme yapılabilir.');
             }
             if ($specialPrice !== null && $specialPrice <= 0) {
                 throw ValidationException::single('fiyat', 'Özel gecelik fiyat sıfırdan büyük olmalıdır.');

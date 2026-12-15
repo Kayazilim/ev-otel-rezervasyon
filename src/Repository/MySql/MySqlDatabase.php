@@ -70,6 +70,16 @@ class MySqlDatabase
         return $this->one('SELECT 1 AS bulundu FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table]) !== null;
     }
 
+    /** Tabloda en az bir satır var mı (örnek veri gerekli mi kontrolü). Tablo adı yalnızca harf/rakam/alt çizgi olabilir. */
+    public function hasRows(string $table): bool
+    {
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $table)) {
+            throw new PersistenceException('Geçersiz tablo adı.');
+        }
+
+        return $this->one('SELECT 1 AS bulundu FROM `' . $table . '` LIMIT 1') !== null;
+    }
+
     public function inTransaction(): bool
     {
         return $this->depth > 0;

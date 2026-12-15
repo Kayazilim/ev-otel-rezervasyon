@@ -277,12 +277,12 @@ Testi olan SRS kodu: 160 / 168.
 
 | Ölçüt | Sayı |
 | --- | ---: |
-| Kaynak kodda test metodu | 335 |
+| Kaynak kodda test metodu | 338 |
 | Test metodu (MySQL junit; veri sağlayıcılı durumlar tek metotta birleşir, PHPUnit sayısı daha yüksektir) | 335 |
 | Geçen | 333 |
 | Kalan | 0 |
 | Atlanan | 2 |
-| Kaynakta olup junit'te olmayan | 0 |
+| Kaynakta olup junit'te olmayan | 3 |
 | Testi olan VT kodu | 8 / 8 |
 
 ## Gerekçesi yazılmamış kodlar

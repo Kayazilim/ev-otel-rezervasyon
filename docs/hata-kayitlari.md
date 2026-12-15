@@ -27,9 +27,9 @@ Yeni bir hata bulunduğunda aynı biçimde sıradaki numarayla (`H-15`, `H-16`�
 | H-09 | 13.11 | Profilden parola değişince eski sıfırlama bağlantısı geçerli kalıyordu | Kod okuma | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
 | H-10 | 13.11 | Şikâyette seçilen ilan rezervasyonun ilanı olmasa da kayıt açılıyordu | Kod okuma | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
 | H-11 | 15.12 | Sentetik örnek veri aynı gün farklı saatlerde kurulunca farklı çıkıyordu | Temiz klon kurulum denemesi | [#96](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/96) |
-| H-12 | 15.12 | Parola sıfırlama bağlantısının adresi istekteki `Host` başlığından kuruluyordu (reset poisoning) | `docs/guvenlik.md` denetimi (kod okuma, #23) | PR bekleniyor (#98 planlandı) |
-| H-13 | 15.12 | Giriş dışındaki uç noktalarda (kayıt, parola sıfırlama isteği, rezervasyon) genel hız sınırı yoktu | `docs/guvenlik.md` denetimi (kod okuma, #29) | PR bekleniyor (#98 planlandı) |
-| H-14 | 15.12 | Sunucu günlüğü sınırsız büyüyordu; hata birikse de kimse uyarılmıyordu | `docs/guvenlik.md` denetimi (kod okuma, #48) | PR bekleniyor (#98 planlandı) |
+| H-12 | 15.12 | Parola sıfırlama bağlantısının adresi istekteki `Host` başlığından kuruluyordu (reset poisoning) | `docs/guvenlik.md` denetimi (kod okuma, #23) | PR #99 ile birleştirildi (15.12.2026) |
+| H-13 | 15.12 | Giriş dışındaki uç noktalarda (kayıt, parola sıfırlama isteği, rezervasyon) genel hız sınırı yoktu | `docs/guvenlik.md` denetimi (kod okuma, #29) | PR #99 ile birleştirildi (15.12.2026) |
+| H-14 | 15.12 | Sunucu günlüğü sınırsız büyüyordu; hata birikse de kimse uyarılmıyordu | `docs/guvenlik.md` denetimi (kod okuma, #48) | PR #99 ile birleştirildi (15.12.2026) |
 | H-15 | 07.12 | Takvim AJAX yenileme URL'lerinde `&amp;` çift kaçışı: ay geçişi sıfırlanıyor, `fiyat=1` kayboluyordu | Chrome QA (tarayıcı testi, Bug #1) | — |
 | H-16 | 07.12 | `/favicon.ico` 404 hatası (tüm sayfalarda konsol hatası) | Chrome QA (tarayıcı testi, Bug #2) | — |
 | H-17 | 07.12 | `/ara` canlı aramada özet metni ve "Filtreleri temizle" eski konumu gösteriyordu | Chrome QA (tarayıcı testi, Bug #3) | — |
@@ -182,7 +182,7 @@ Yeni bir hata bulunduğunda aynı biçimde sıradaki numarayla (`H-15`, `H-16`�
 | Kök neden | `AuthController::forgot` mutlak adresi `$request->header('Host')` değerinden kuruyordu; başlık istemcinin denetimindedir ve beyaz listeyle doğrulanmıyordu. |
 | Düzeltme | Adres `config/app.php` içindeki `app_url` ayarından (`EVOTEL_APP_URL`, varsayılan `http://localhost:8000`; sondaki `/` atılır) alınır. `AuthController` yapıcısına `appUrl` verilir (`src/Core/Container.php`), `Settings::appUrl` okur. Canlıda gerçek alan adı `config/yerel.php`'ye yazılır. |
 | Doğrulayan testler | `tests/Integration/PasswordResetWebTest.php::testForgedHostHeaderDoesNotPoisonTheResetLink` (ileti sayfasında `saldirgan.example` yok; bağlantı `http://localhost:8000/parola-sifirla/<64 hex>`). |
-| Durum | Düzeltildi (kodda ve testte); PR bekleniyor (#98 olarak planlandı, commit edilmedi). |
+| Durum | Düzeltildi (kodda ve testte); PR #99 ile birleştirildi (15.12.2026). |
 
 ## H-13 · Giriş dışındaki uç noktalarda genel hız sınırı yok
 
@@ -194,7 +194,7 @@ Yeni bir hata bulunduğunda aynı biçimde sıradaki numarayla (`H-15`, `H-16`�
 | Kök neden | IP veya uç nokta bazlı sayaç yoktu; `Kernel` POST isteklerini CSRF'den sonra doğrudan yetki kontrolüne ve denetleyiciye iletiyordu. |
 | Düzeltme | `Kernel`, CSRF'den sonra ve rota yetki kontrolünden önce `/giris`, `/kayit`, `/parola-sifirla`, `/rezervasyon` POST'larını sayar (`RATE_LIMITED_POSTS`). Sabit pencere sayacı `src/Service/RateLimiter.php`, depo `src/Support/FileRateLimitStore.php` (`storage/ratelimit/<kova>.json`, `flock`); anahtar IP'nin gizli tuzla HMAC-SHA256 özetidir (takma adlı; tuzsuz özet IPv4 uzayında geri çözülebildiği için denetim sonrası eklendi; tuz `storage/ratelimit/tuz.key`), ham IP yazılmaz. IPv6 adresleri /64 önekine indirgenir, kova başına kayıt sayısı `hiz_siniri_kova_tavan` ile sınırlıdır, yazma `.tmp` + `rename()` ile atomiktir (kilit `<kova>.lock`), süresi dolan kayıtlar `bin/gorev.php` ile de temizlenir. IP yalnızca `REMOTE_ADDR`'dan okunur (`Request::clientIp()`; `X-Forwarded-For` sahteleştirilebildiği için kullanılmaz). Aşımda `TooManyRequestsException` → HTTP 429 + `Retry-After`. Sınırlar `config/app.php` `hiz_siniri`: giriş 20/15 dk, kayıt 5/saat, parola sıfırlama 5/saat, rezervasyon 30/saat. Depo yazılamazsa 503 (sınır sessizce atlanmaz). |
 | Doğrulayan testler | `tests/Integration/RateLimitTest.php` (16 test; ör. `testForwardedForHeaderIsIgnored`, `testKeyIsSaltedHmacNotPlainSha256`, `testIpv6AddressesInTheSame64PrefixShareOneCounter`, `testLimitAppliesAgainAfterTheWindowPasses`, `testRawIpIsNeverWrittenToTheStore`, `testGetRequestsAreNeverLimited`) ve `SettingsTest::testRateLimitSettingsComeFromConfig`. Geliştirici raporuna göre `Kernel`'deki `hit` çağrısı devre dışı bırakılınca 6 test kırıldı. |
-| Durum | Düzeltildi (kodda ve testte); PR bekleniyor (#98 olarak planlandı, commit edilmedi). Sınırlama: ters vekil arkasında tüm istekler tek IP görünür. |
+| Durum | Düzeltildi (kodda ve testte); PR #99 ile birleştirildi (15.12.2026). Sınırlama: ters vekil arkasında tüm istekler tek IP görünür. |
 
 ## H-14 · Sunucu günlüğü büyüyor ve hata birikmesi uyarılmıyor
 
@@ -206,7 +206,7 @@ Yeni bir hata bulunduğunda aynı biçimde sıradaki numarayla (`H-15`, `H-16`�
 | Kök neden | `Logger` yalnızca ekleme yapıyordu; döndürme ve olay uyarısı için bir mekanizma yoktu. |
 | Düzeltme | `Logger` boyut bazlı döndürme yapar (`app.log` → `app.log.1` … `.N`, en eskisi silinir; `app.log.lock` üzerinde tek `flock`). `src/Service/LogAlertService.php` son `log_uyari_pencere_dk` dakikadaki `HATA` sayısı `log_uyari_esik` değerini aşarsa etkin yöneticilere `gunluk_uyari` türünde tek bildirim yazar; son uyarı zamanı `storage/logs/uyari-durumu.txt` içinde tutulur (`src/Support/LogAlertState.php`, ER'ye tablo eklenmedi) ve aynı pencerede ikinci bildirim üretilmez. `bin/gorev.php` her çalışmada `check()` çağırır. Ayarlar `config/app.php`: `log_max_bytes` 5 MB, `log_max_files` 5, `log_uyari_pencere_dk` 15, `log_uyari_esik` 10. Bildirim metni yalnızca sayıları içerir. |
 | Doğrulayan testler | `tests/Integration/LogRotationAndAlertTest.php` (7 test: `testFailedRotationDoesNotShiftOrDeleteOlderFiles`, `testRotatesBySizeAndDeletesTheOldestFile`, `testErrorsAboveThresholdNotifyEveryActiveAdminOnce`, `testNoDuplicateNotificationInTheSameWindowButAgainAfterIt` …) ve `SettingsTest::testLogRotationAndAlertSettingsComeFromConfig`. Düzeltmenin geri alınınca kırılması mutasyonla ayrıca denenmedi. |
-| Durum | Düzeltildi (kodda ve testte); PR bekleniyor (#98 olarak planlandı, commit edilmedi). Sınırlama: merkezî (dış) izleme yok; uyarı uygulama içi bildirimdir. |
+| Durum | Düzeltildi (kodda ve testte); PR #99 ile birleştirildi (15.12.2026). Sınırlama: merkezî (dış) izleme yok; uyarı uygulama içi bildirimdir. |
 
 ## H-15 · Takvim ay geçişi ve fiyat modu AJAX yenilemede sıfırlanıyor (`&amp;` çift kaçışı)
 

@@ -11,11 +11,11 @@ Tarih: 15.12.2026. Kaynak kodda hata bulunmadı; tüm kapılar geçti.
 
 | Kontrol | Komut | Sonuç |
 | --- | --- | --- |
-| JSON deposu (varsayılan test kipi) | `composer test` | 387 test, 2207 doğrulama, 0 başarısız, 75 atlandı (MySQL kipine özgü testler), 01:06 |
-| MySQL deposu | `composer test:mysql` | 387 test, 14535 doğrulama, 0 başarısız, 2 atlandı (333 geçti), 05:54 |
-| PHPStan (seviye 6) | `composer analiz` | 299 dosya, `[OK] No errors` |
-| PHPCS (PSR-12) | `composer stil` | 299 dosya, 0 hata, 0 uyarı (12,7 sn) |
-| Kural bozma deneyi | `php bin/kural-boz.php` | 7 deneyin 7'sinde ilgili testler kırıldı (7/7); bozmadan önce ve geri yükledikten sonra 381/381 geçti |
+| JSON deposu (varsayılan test kipi) | `composer test` | 390 test, 2482 doğrulama, 0 başarısız, 75 atlandı (MySQL kipine özgü testler) |
+| MySQL deposu | `composer test:mysql` | 387 test, 14535 doğrulama, 0 başarısız, 2 atlandı (333 geçti), 05:54 — 15.12 ölçümü (yeni 3 test sonrası yeniden koşulacak) |
+| PHPStan (seviye 6) | `composer analiz` | 300 dosya, `[OK] No errors` |
+| PHPCS (PSR-12) | `composer stil` | 300 dosya, 0 hata, 0 uyarı (12,7 sn) |
+| Kural bozma deneyi | `php bin/kural-boz.php` | 7 deneyin 7'sinde ilgili testler kırıldı (7/7); bozmadan önce ve geri yükledikten sonra 384/384 geçti |
 | Satır kapsamı (NFR-16, hedef %90) | `composer kapsam` benzeri (`XDEBUG_MODE=coverage`) | Çekirdek servislerin hepsi %90 üzerinde (%94,44 – %100); proje toplamı %79,25 (4181/5276) |
 | Eşzamanlılık (T-05, T-05b) | `vendor/bin/phpunit --group eszamanlilik` | 50 paralel istekte tam 1 başarı, 49 çakışma; JSON ve MySQL'de geçti |
 | Yavaş test (NFR-21, VT-04) | `composer test:mysql:yavas` | `SampleDataDumpEquivalenceTest`: OK, 1 test, 6 doğrulama, 03:45, 276 MB (normal koşularda atlanır) |
@@ -59,7 +59,7 @@ Ortak ilkeler:
 
 ## 4. Sonuçlar (klasör bazında)
 
-Toplam 387 test (JSON ve MySQL kipinde aynı paket). Klasör bazında dağılım bu son koşuda yeniden listelenmedi (`--list-tests` çıktısı kanıt dosyasında yok); bu nedenle klasör sütunları "—" bırakıldı:
+Toplam 390 test JSON kipinde, 387 test MySQL kipinde (15.12 ölçümü; yeni 3 test sonrası yeniden koşulacak). Klasör bazında dağılım bu son koşuda yeniden listelenmedi (`--list-tests` çıktısı kanıt dosyasında yok); bu nedenle klasör sütunları "—" bırakıldı:
 
 | Klasör | Test sayısı | JSON kipinde | MySQL kipinde |
 | --- | ---: | --- | --- |
@@ -67,7 +67,7 @@ Toplam 387 test (JSON ve MySQL kipinde aynı paket). Klasör bazında dağılım
 | `tests/Integration` | — | koşar (MySQL'e özgü bazıları atlanır) | koşar |
 | `tests/Integration/MySql` | — | `MigratorSplitTest` (veritabanı gerektirmez) koşar; kalanı atlanır | koşar |
 | `tests/Concurrency` | — | koşar | koşar |
-| **Toplam** | **387** | 2207 doğrulama, 75 atlandı | 14535 doğrulama, 2 atlandı |
+| **Toplam** | **390** (MySQL: 387) | 2482 doğrulama, 75 atlandı | 14535 doğrulama, 2 atlandı |
 
 Not: JSON kipinde atlanan 75 testin klasörlere dağılımı çalıştırma çıktısında ayrıca kaydedilmedi; atlama nedeni testlerin `setUp`/ilk satırındaki `markTestSkipped` çağrısıdır (bkz. Bölüm 14).
 
@@ -91,11 +91,11 @@ MySQL ders şartlarının sonucu ([izlenebilirlik-mysql.md](izlenebilirlik-mysql
 | VT-07 | Koşullu UPDATE ve etkilenen satır kontrolü | 5 | 5 geçti |
 | VT-08 | Transaction ve satır kilidi | 11 | 11 geçti |
 
-(Son kanıt koşusu: JSON 387 test / 2207 doğrulama / 75 atlandı; MySQL 387 test / 14535 doğrulama / 2 atlandı, 0 başarısız. İzlenebilirlik üretecinin MySQL özeti: 335 test metodu, 333 geçti, 0 kaldı, 2 atlandı.)
+(Son kanıt koşusu: JSON 390 test / 2482 doğrulama / 75 atlandı; MySQL 387 test / 14535 doğrulama / 2 atlandı, 0 başarısız. İzlenebilirlik üretecinin MySQL özeti: 335 test metodu, 333 geçti, 0 kaldı, 2 atlandı.)
 
 ## 5. Gereksinim kapsamı
 
-[izlenebilirlik.md](izlenebilirlik.md) dosyasının özeti (4 hikâye, 168 gereksinim, 335 test metodu; JSON kipinde 260 geçti, 75 atlandı):
+[izlenebilirlik.md](izlenebilirlik.md) dosyasının özeti (4 hikâye, 168 gereksinim, 338 test metodu; JSON kipinde 263 geçti, 75 atlandı):
 
 | Tür | Toplam | Otomatik testi olan | Oran |
 | --- | ---: | ---: | ---: |
@@ -125,7 +125,7 @@ Ek olarak NFR-21 için "JSON" sütunu "atlandı" gösterir: bu gereksinim yalnı
 
 Çekirdek problem (çakışmasız rezervasyon, SRS Bölüm 4) için 12 senaryo (CS) ve 15 test gereksinimi (T) vardır; hepsinin otomatik testi bulunur.
 
-"Gerçekleşen" sütunu: 15.12.2026 kanıt koşusunda (JSON 387 test, MySQL 387 test, 0 başarısız) ilgili test geçti. Test adları dosyalardan `grep` ile teyit edilmiştir; ayrı ayrı test sonucu satırı kayda alınmadığı için sonuç paketin genel sonucundan okunur.
+"Gerçekleşen" sütunu: 15.12.2026 kanıt koşusunda (JSON 390 test, MySQL 387 test, 0 başarısız) ilgili test geçti. Test adları dosyalardan `grep` ile teyit edilmiştir; ayrı ayrı test sonucu satırı kayda alınmadığı için sonuç paketin genel sonucundan okunur.
 
 | Kod | Konu | Test Kodu | Nasıl Denendi | Beklenen | Gerçekleşen |
 | --- | --- | --- | --- | --- | --- |
@@ -189,7 +189,7 @@ Eşzamanlılık grubu (`eszamanlilik`) kapsam ve kural bozma koşularında hari�
 
 ## 8. Kural bozma deneyi
 
-`php bin/kural-boz.php`, çekirdek bir kuralı kaynak kodda geçici olarak bozar, testleri çalıştırır, kırılanları kaydeder ve dosyayı geri yükler. Bozmadan önce 381 test geçti; geri yüklendikten sonra 381 test yine geçti; `git status` farkı yalnızca [kural-bozma-deneyi.md](kural-bozma-deneyi.md). Sonuç: **7/7 deney yakalandı**.
+`php bin/kural-boz.php`, çekirdek bir kuralı kaynak kodda geçici olarak bozar, testleri çalıştırır, kırılanları kaydeder ve dosyayı geri yükler. Bozmadan önce 384 test geçti; geri yüklendikten sonra 384 test yine geçti; `git status` farkı yalnızca [kural-bozma-deneyi.md](kural-bozma-deneyi.md). Sonuç: **7/7 deney yakalandı**.
 
 | Deney | Bozulan kural | Kırılan test |
 | --- | --- | ---: |
@@ -205,7 +205,7 @@ Her deneyin bozulan satırı ve kırılan test adları [kural-bozma-deneyi.md](k
 
 ## 9. Satır kapsamı (NFR-16, hedef %90)
 
-Ölçüm: `XDEBUG_MODE=coverage`, eşzamanlılık grubu hariç (352 test, 74 atlandı, JSON kipi). Bu ölçüm 387 testlik kanıt koşusunda yeniden yapılmadı; aşağıdaki sayılar önceki ölçümdendir. Toplam satır kapsamı %79,25 (4181/5276); hedef yalnızca çekirdek servisler içindir.
+Ölçüm: `XDEBUG_MODE=coverage`, eşzamanlılık grubu hariç (352 test, 74 atlandı, JSON kipi). Bu ölçüm 390 testlik kanıt koşusunda yeniden yapılmadı; aşağıdaki sayılar önceki ölçümdendir. Toplam satır kapsamı %79,25 (4181/5276); hedef yalnızca çekirdek servisler içindir.
 
 | Servis | Kapsam | Satır | Hedef (%90) |
 | --- | ---: | --- | --- |
@@ -225,8 +225,8 @@ NFR-16'nın dört çekirdek servisi (`BookingConflictService`, `ReservationServi
 
 | Araç | Komut | Sonuç |
 | --- | --- | --- |
-| PHPStan seviye 6 | `composer analiz` | 299 dosya, `[OK] No errors` |
-| PHPCS PSR-12 | `composer stil` | 299 dosya, 0 hata, 0 uyarı |
+| PHPStan seviye 6 | `composer analiz` | 300 dosya, `[OK] No errors` |
+| PHPCS PSR-12 | `composer stil` | 300 dosya, 0 hata, 0 uyarı |
 | Mimari testler | `tests/Unit/ArchitectureTest.php` | Controller depoya doğrudan erişmez, servis yalnızca depo arayüzünü bilir, PDO yalnızca `src/Repository/MySql` içinde, her arayüzün hem Json hem MySql uygulaması var, framework yok, görünümler yalnızca verilen veriyi çizer (6 test, NFR-08) |
 
 ## 11. Çapraz Testler, Bulunan Hatalar ve Düzeltmeler
@@ -235,7 +235,7 @@ Bu bölüm, otomatik paketin dışında ve ona ek olarak yapılan çapraz deneme
 
 | Çapraz deneme | Tarih | Bulunan hatalar | Nerede |
 | --- | --- | --- | --- |
-| JSON ↔ MySQL aynı paket: aynı 387 test iki depoda koşar (JSON 75, MySQL 2 atlanan) | 15.12.2026 | Bu koşuda kaynak kodda hata çıkmadı | Bölüm 1, 4 |
+| JSON ↔ MySQL aynı paket iki depoda koşar (MySQL 15.12 ölçümü: 387 test; sonradan 3 test eklendi; JSON 75, MySQL 2 atlanan) | 15.12.2026 | Bu koşuda kaynak kodda hata çıkmadı | Bölüm 1, 4 |
 | Otomatik form taraması (7332 + 1351 istek, 23 yetki denemesi) | 13.11 | H-05…H-10 | 11.2 |
 | Chrome ile elle tarayıcı QA (6 akış) | 07.12 | H-15…H-18 | 11.1 |
 | Örnek veri saat bağımlılığı | 15.12 | H-11 | 11.3 |
@@ -293,6 +293,15 @@ H-15…H-18 (07.12 Chrome QA) tarayıcıda bulunup düzeltilmiş ve yeniden doğ
 
 Ayrıntılar (belirti, yeniden üretme, kök neden, düzeltme, PR): [hata-kayitlari.md](hata-kayitlari.md). Aynı dosyadaki "Önceki incelemelerde bulunan hatalar" tablosunda (09–12.11) ayrıca 9 kayıt vardır; biri, kural bozma deneyinin depo sözleşme testinin eksik olduğunu göstermesidir ve o test sonradan eklenmiştir.
 
+### 11.5 Proje geneli tutarlılık denetimi (15.12.2026)
+
+10 boyutlu tarama (Haiku bulucu ajanlar + çürütücü doğrulama) bulguları ve düzeltmeleri:
+
+- Container'daki SQL `MySqlDatabase::hasRows`'a taşındı (SQL yalnızca `src/Repository/MySql/` içinde kalır).
+- Service katmanındaki dosya G/Ç'si `App\Support\FileStore`'a taşındı; `ArchitectureTest`'e iki yeni kural testi eklendi (JSON 390 test, MySQL yeniden koşulacak).
+- Koda gömülü sayılar `config/app.php`'ye taşındı: `max_days_ahead` kullanımı, `alternative_search_days`, `photo_max_per_property`, `fiyat_*` doğrulama sınırları, `DemoSeeder` bekletme süreleri.
+- İade oranları bilinçli olarak Strategy sınıflarında bırakıldı (`php bin/kural-boz.php` `iade-orani` deneyi bu metni arar; BR-17).
+
 ## 12. Yeni özelliklerin testleri
 
 ### FR-47 Gelişmiş yönetici analizleri
@@ -337,7 +346,7 @@ NFR-21'in tamamı yalnızca MySQL kipinde sınanır (izlenebilirlik tablosunda J
 
 ### Güvenlik eksiklerinin kapatılması (`docs/guvenlik.md` #23, #29, #48; NFR-15, NFR-10, FR-04)
 
-15.12.2026'da üç güvenlik eksiği kodda kapatıldı (H-12, H-13, H-14). Bu bölümün testleri sınıf düzeyinde `#[Group('NFR-15')]` (`RateLimitTest`), `#[Group('NFR-10')]` (`LogRotationAndAlertTest`) ve `#[Group('FR-04')]` (`PasswordResetWebTest`) ile bağlıdır. Bölüm 1'deki sayılar (387 test) bu üç düzeltmeyi de içeren son kanıt koşusundandır. Geliştiricilerin kanıt koşusundan önce bildirdiği ara JSON koşusu: `vendor/bin/phpunit --exclude-group eszamanlilik` → 373 test, 1889 doğrulama, 75 atlandı (MySQL grupları), hata yok; `composer stil` 299/299, 0 hata. `composer test:mysql` ve `eszamanlilik` grubu bu değişiklikte koşulmadı. PHPStan'da `FileRateLimitStore` kaynaklı iki hata bildirildi, sonra düzeltildi ve `composer analiz` çıkış kodu 0 verdi.
+15.12.2026'da üç güvenlik eksiği kodda kapatıldı (H-12, H-13, H-14). Bu bölümün testleri sınıf düzeyinde `#[Group('NFR-15')]` (`RateLimitTest`), `#[Group('NFR-10')]` (`LogRotationAndAlertTest`) ve `#[Group('FR-04')]` (`PasswordResetWebTest`) ile bağlıdır. Bölüm 1'deki MySQL sayıları (387 test, 15.12 ölçümü) bu üç düzeltmeyi de içeren son kanıt koşusundandır. Geliştiricilerin kanıt koşusundan önce bildirdiği ara JSON koşusu: `vendor/bin/phpunit --exclude-group eszamanlilik` → 373 test, 1889 doğrulama, 75 atlandı (MySQL grupları), hata yok; `composer stil` 299/299, 0 hata. `composer test:mysql` ve `eszamanlilik` grubu bu değişiklikte koşulmadı. PHPStan'da `FileRateLimitStore` kaynaklı iki hata bildirildi, sonra düzeltildi ve `composer analiz` çıkış kodu 0 verdi.
 
 | Test | Ne sınar |
 | --- | --- |
@@ -394,7 +403,7 @@ MySQL notları: bağlantı `127.0.0.1:3306`, kullanıcı `root`, şifre boş. Te
 - Kapsam yalnızca JSON kipinde ölçüldü; proje toplamı %79,25'tir (hedef çekirdek servisler içindir).
 - NFR-21 uygunluk ölçütü (4): ödeme durumu `beklemede` örnek veride bilinçli olarak yoktur (simüle ödeme eşzamanlı sonuçlanır, uygulama bu durumu hiç oluşturmaz; ENUM değeri gerçek sağlayıcı için ayrılmıştır). Diğer durum/tür değerleri ve `ornek-veri.sql` eşdeğerliği `SampleDataDumpEquivalenceTest` ile sınanır; bu test yavaştır (yaklaşık 4 dk) ve yalnızca `composer test:mysql:yavas` ile koşar, normal koşularda atlanır.
 - UC-06…UC-11 için izlenebilirlik tablosunda doğrudan test yoktur (UC kapsamı 5/11); ilgili FR/AC kodları ayrı ayrı testlidir.
-- Klasör bazında test sayıları (Bölüm 4) 387 testlik son koşuda yeniden listelenmedi; satır kapsamı (Bölüm 9) önceki ölçümdür.
+- Klasör bazında test sayıları (Bölüm 4) son koşuda yeniden listelenmedi; satır kapsamı (Bölüm 9) önceki ölçümdür.
 
 **Performans notu (006)**
 

@@ -38,6 +38,17 @@ final class SettingsTest extends TestCase
         self::assertSame(3, $s->alternativeCount, 'FR-36: en çok 3 alternatif');
     }
 
+    #[Group('FR-36')]
+    #[Group('FR-43')]
+    public function testHardcodedLimitsComeFromConfig(): void
+    {
+        $s = Settings::fromArray(self::config());
+        self::assertSame([60, 12], [$s->alternativeSearchDays, $s->photoMaxPerProperty]);
+        self::assertSame([-9000, 30000, 1, 100], [$s->seasonMinBp, $s->percentMaxBp, $s->priorityMin, $s->priorityMax]);
+        self::assertSame([2, 30, 9000, 10000], [$s->longStayNightsMin, $s->longStayNightsMax, $s->longStayDiscountMaxBp, $s->chargePercentMaxBp]);
+        self::assertSame(60, Settings::fromArray([])->alternativeSearchDays, 'anahtar yoksa varsayılan');
+    }
+
     #[Group('NFR-15')]
     public function testRateLimitSettingsComeFromConfig(): void
     {

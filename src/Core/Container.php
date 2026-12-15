@@ -110,6 +110,7 @@ use App\Service\LogAlertService;
 use App\Service\ScheduledTaskService;
 use App\Service\UserService;
 use App\Support\ClockInterface;
+use App\Support\FileStore;
 use App\Support\LogAlertState;
 use App\Support\FileRateLimitStore;
 use App\Support\Logger;
@@ -217,7 +218,7 @@ final class Container
             throw new StorageUnavailableException('Veritabanı tabloları bulunamadı. Önce "php bin/migrate.php" komutunu çalıştırın.');
         }
 
-        return $db->one('SELECT id FROM users LIMIT 1') === null;
+        return !$db->hasRows('users');
     }
 
     /**
@@ -387,6 +388,7 @@ final class Container
             $this->tx(),
             $this->auditService(),
             $this->clock,
+            $this->settings,
         ));
     }
 
@@ -404,6 +406,7 @@ final class Container
             $this->pricingRules(),
             $this->tx(),
             $this->auditService(),
+            $this->settings,
         ));
     }
 
@@ -463,7 +466,7 @@ final class Container
     {
         return $this->once('mailer', fn (): MailerInterface => $this->settings->usesSmtp()
             ? $this->smtpMailer()
-            : new FileMailer($this->settings->mailDir, $this->clock));
+            : new FileMailer($this->settings->mailDir, $this->clock, $this->fileStore()));
     }
 
     public function smtpMailer(): SmtpMailer
@@ -488,7 +491,14 @@ final class Container
         return $this->once('mailbox', fn (): FileMailbox => new FileMailbox(
             $this->settings->mailDir,
             $this->settings->mailInbox && !$this->settings->usesSmtp(),
+            $this->fileStore(),
         ));
+    }
+
+    /** Servis katmanının dosya G/Ç'si (yedek, simüle posta kutusu). */
+    public function fileStore(): FileStore
+    {
+        return $this->once('fileStore', fn (): FileStore => new FileStore());
     }
 
     public function authService(): AuthService
@@ -588,6 +598,7 @@ final class Container
             $this->tx(),
             $this->settings->uploadDir,
             $this->settings->uploadMaxBytes,
+            $this->settings->photoMaxPerProperty,
         ));
     }
 
@@ -608,6 +619,7 @@ final class Container
             $this->settings->storage,
             $this->clock,
             $this->logger(),
+            $this->fileStore(),
         ));
     }
 

@@ -8,6 +8,7 @@ use App\Exception\PersistenceException;
 use App\Exception\ValidationException;
 use App\Repository\DataSnapshotInterface;
 use App\Support\ClockInterface;
+use App\Support\FileStore;
 use App\Support\Logger;
 use DateTimeImmutable;
 
@@ -31,6 +32,7 @@ final class BackupService
         private readonly string $storage,
         private readonly ClockInterface $clock,
         private readonly Logger $logger,
+        private readonly FileStore $files = new FileStore(),
     ) {
     }
 
@@ -49,20 +51,20 @@ final class BackupService
             'tablolar' => $tables,
         ];
 
-        if (!is_dir($this->directory) && !mkdir($this->directory, 0775, true) && !is_dir($this->directory)) {
+        if (!$this->files->ensureDir($this->directory)) {
             throw new PersistenceException('Yedek klasörü oluşturulamadı.');
         }
         $base = 'yedek-' . $now->format('Ymd-His');
         $name = $base . '.json';
-        for ($i = 2; is_file($this->directory . '/' . $name); $i++) {
+        for ($i = 2; $this->files->isFile($this->directory . '/' . $name); $i++) {
             $name = $base . '-' . $i . '.json';
         }
         $temp = $this->directory . '/.' . $name . '.tmp';
         if (
-            file_put_contents($temp, json_encode($document, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) === false
-            || !rename($temp, $this->directory . '/' . $name)
+            !$this->files->write($temp, (string) json_encode($document, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR))
+            || !$this->files->rename($temp, $this->directory . '/' . $name)
         ) {
-            @unlink($temp);
+            $this->files->delete($temp);
             throw new PersistenceException('Yedek dosyası yazılamadı.');
         }
         $removed = $this->prune();
@@ -92,14 +94,14 @@ final class BackupService
     public function list(): array
     {
         $backups = [];
-        foreach (glob($this->directory . '/yedek-*.json') ?: [] as $path) {
+        foreach ($this->files->glob($this->directory . '/yedek-*.json') as $path) {
             $name = basename($path);
             if (preg_match(self::NAME_PATTERN, $name, $m) !== 1) {
                 continue;
             }
             $date = DateTimeImmutable::createFromFormat('Ymd His', $m[1] . ' ' . $m[2]);
             if ($date !== false) {
-                $backups[] = ['ad' => $name, 'tarih' => $date, 'boyut' => (int) filesize($path)];
+                $backups[] = ['ad' => $name, 'tarih' => $date, 'boyut' => $this->files->size($path)];
             }
         }
         usort($backups, fn (array $a, array $b): int => [$b['tarih'], $b['ad']] <=> [$a['tarih'], $a['ad']]);
@@ -114,10 +116,10 @@ final class BackupService
      */
     public function restore(string $name): array
     {
-        if (preg_match(self::NAME_PATTERN, $name) !== 1 || !is_file($this->directory . '/' . $name)) {
+        if (preg_match(self::NAME_PATTERN, $name) !== 1 || !$this->files->isFile($this->directory . '/' . $name)) {
             throw ValidationException::single('yedek', 'Yedek bulunamadı: ' . $name);
         }
-        $document = json_decode((string) file_get_contents($this->directory . '/' . $name), true);
+        $document = json_decode((string) $this->files->read($this->directory . '/' . $name), true);
         if (!is_array($document) || ($document['surum'] ?? null) !== self::FORMAT_VERSION || !is_array($document['tablolar'] ?? null)) {
             throw new PersistenceException('Yedek dosyası okunamadı veya biçimi tanınmıyor: ' . $name);
         }
@@ -140,7 +142,7 @@ final class BackupService
     {
         $removed = 0;
         foreach (array_slice($this->list(), self::KEEP) as $old) {
-            if (@unlink($this->directory . '/' . $old['ad'])) {
+            if ($this->files->delete($this->directory . '/' . $old['ad'])) {
                 $removed++;
             }
         }
