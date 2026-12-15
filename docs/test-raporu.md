@@ -375,7 +375,7 @@ EVOTEL_TEST_STORAGE=mysql vendor/bin/phpunit --group VT-07
 
 MySQL notları: bağlantı `127.0.0.1:3306`, kullanıcı `root`, şifre boş. Testler `evotel_test` veritabanını kullanır; farklı ad için `EVOTEL_TEST_DB_NAME`, farklı port için `EVOTEL_TEST_DB_PORT` ortam değişkeni verilir. Veritabanı adı `_test` ile bitmelidir; testler tabloları boşaltır. `docs/izlenebilirlik*.md` ve `docs/kural-bozma-deneyi.md` elle düzenlenmez; ilgili komutla yeniden üretilir.
 
-## 14. Bilinen sınırlamalar
+## 14. Bilinen Eksikler ve Sınırlamalar
 
 **Atlanan testler ve nedenleri**
 

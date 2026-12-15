@@ -37,9 +37,13 @@ GitHub'da her SRS gereksinimi bir issue'dur; aşamalar milestone olarak, iş ak�
 
 Varsayılan bağlantı: `127.0.0.1:3306`, kullanıcı `root`, parola boş, veritabanı `evotel`. Komutlar Windows (PowerShell veya Git Bash), macOS ve Linux'ta aynıdır.
 
+Kurulum sırası özeti: teslim paketini açma (0) → MySQL'i başlatma (1) → `composer install` (3) → şema `001 → 006` migration'ları (`database/schema.sql` bunların birleşimidir) → örnek veri (5) → `composer serve` (6) → doğrulama listesi.
+
+0. Teslim paketini (.zip) açma veya depoyu indirme. Teslim paketi `.zip` ise dosyaya sağ tıklayıp "Tümünü ayıkla" (veya `unzip`) ile `ev-otel-rezervasyon` adlı bir klasöre çıkarın (WAMP'ta örneğin `C:\wamp64\www\ev-otel-rezervasyon`); klasörün içinde doğrudan `README.md` ve `composer.json` görünmelidir (iç içe ikinci bir klasör kalmamalı). Sonra terminalde o klasöre girin: `cd C:\wamp64\www\ev-otel-rezervasyon` (adım 2'deki `git clone` ile indirmek de eşdeğer bir alternatiftir; `.zip` açtıysanız adım 2'yi atlayın).
+
 1. MySQL'i başlatın: WAMP'ta MySQL'i çalıştırın (WAMP simgesi yeşil olmalı) veya kendi MySQL 8 sunucunuzu başlatın.
 
-2. Depoyu indirin ve klasörüne girin:
+2. Depoyu indirin ve klasörüne girin (adım 0'daki `.zip` ile açtıysanız atlayın):
 
 ```bash
 git clone https://github.com/Kayazilim/ev-otel-rezervasyon.git
@@ -73,6 +77,8 @@ mysql -u root --default-character-set=utf8mb4 < database/schema.sql
 mysql -u root --default-character-set=utf8mb4 < database/ornek-veri.sql
 ```
 
+**phpMyAdmin ile adım adım:** (1) WAMP simgesi yeşil olsun; `http://localhost/phpmyadmin` adresini açın, kullanıcı `root`, parola boş. (2) Soldan veritabanı **seçmeden** üstteki **İçe Aktar** sekmesine girin ve `database/schema.sql` dosyasını yükleyin: `evotel` veritabanı kurulur (20 ER tablosu + migration kaydı için `schema_migrations`, yani 21 tablo; 3 görünüm, 1 saklı yordam, 3 tetikleyici, 1 olay). (3) Aynı sekmeden `database/ornek-veri.sql` dosyasını yükleyin (yaklaşık 32 MB). (4) Dosya boyutu veya zaman aşımı hatası alırsanız WAMP simgesi → PHP → `php.ini` dosyasında `upload_max_filesize = 64M`, `post_max_size = 64M` ve `max_execution_time = 300` yapın, WAMP'ta Apache'yi yeniden başlatın (Tüm servisleri yeniden başlat) ve yüklemeyi yenileyin. Hâlâ olmuyorsa aşağıdaki tek satır `mysql` komutunu veya `composer migrate:fresh` kullanın. Sıra her zaman `schema.sql` → `ornek-veri.sql` olmalıdır.
+
 `composer migrate:fresh` veriyi kurulum gününe göre üretir; aynı gün kaç kez veya hangi saatte çalıştırılırsa çalıştırılsın sayılar ve senaryolar aynıdır (yalnızca zaman damgaları saatle kayar). `database/ornek-veri.sql` ise 15.12.2026'da alınmış sabit bir dökümdür; başka bir gün içe aktarılırsa beklemede ve devam eden senaryolar geçmişte kalabilir. Sunumdan önce `composer migrate:fresh` önerilir. (PowerShell'de `<` yönlendirmesi çalışmaz; orada `cmd /c "C:\wamp64\bin\mysql\mysql8.4.7\bin\mysql.exe -u root --default-character-set=utf8mb4 < database\schema.sql"` biçimini kullanın veya phpMyAdmin'i seçin.)
 
 6. Uygulamayı başlatın:
@@ -81,7 +87,7 @@ mysql -u root --default-character-set=utf8mb4 < database/ornek-veri.sql
 composer serve
 ```
 
-`composer serve` portu 8000'e sabittir. Port doluysa başka bir port ile başlatın: `php -S localhost:8001 -t public public/index.php` (adres `http://localhost:8001` olur).
+`composer serve` portu 8000'e sabittir. Port doluysa başka bir port ile başlatın: `php -S localhost:8001 -t public public/index.php` (adres `http://localhost:8001` olur). WAMP Apache ile de çalışır: proje `C:\wamp64\www\` altındaysa Apache ve MySQL yeşilken `http://localhost/<klasör-adı>/` adresini açın (`rewrite_module` açık olmalı; ayrıntı "WAMP ile" paragrafında).
 
 7. Tarayıcıda `http://localhost:8000` adresini açın ve [Demo hesapları](#demo-hesapları) tablosundaki hesaplardan biriyle giriş yapın (ör. `yonetici@evotel.test`).
 
@@ -95,6 +101,14 @@ composer stil        # PHPCS (PSR-12)
 ```
 
 `composer test:mysql` ayrı bir `evotel_test` veritabanı kullanır (`EVOTEL_TEST_DB_HOST/PORT/NAME/USER/PASSWORD`; varsayılan 127.0.0.1:3306, `root`, boş parola). Veritabanı testleri `config/yerel.php` dosyasını okumaz; bağlantıyı yalnızca bu `EVOTEL_TEST_DB_*` değişkenlerinden alıp `evotel_test` kullanır. `SettingsTest` ise `yerel.php` varsa onu da hesaba katarak ayarları doğrular. Farklı bir port için (bash): `EVOTEL_TEST_DB_PORT=3310 composer test:mysql`; PowerShell: `$env:EVOTEL_TEST_DB_PORT='3310'; composer test:mysql`. Veritabanı yoksa test altyapısı onu kendisi oluşturur; testler tabloları boşalttığı için adı `_test` ile bitmeyen veritabanında çalışmaz, `evotel` verinize dokunulmaz.
+
+**Kurulum doğrulama kontrol listesi:**
+
+1. `http://localhost:8000/` (veya WAMP adresi) ana sayfası açılıyor.
+2. `/ara` sayfası ilan sonuçlarını getiriyor.
+3. `yonetici@evotel.test` demo hesabıyla (parola [Demo hesapları](#demo-hesapları) bölümünde) giriş yapılıp `/yonetim/rapor` açılıyor.
+4. Bir demo müşteriyle (ör. `ali@evotel.test`) giriş yapılabiliyor.
+5. `composer test` hatasız geçiyor (387 test).
 
 MySQL çalışmıyorsa veya tablolar kurulmamışsa sayfada "Veri deposuna ulaşılamıyor" ve yapılacak işlem yazar. Şema ve indeks gerekçeleri: [docs/veritabani.md](docs/veritabani.md).
 
@@ -252,6 +266,8 @@ composer test
 | `composer stil` / `composer stil:duzelt` | PSR-12 kod stili denetimi / otomatik düzeltme |
 
 Son çalıştırma (15.12.2026; PHP 8.3.28, PHPUnit 11.5.57, MySQL 8.4.7): `composer test` JSON deposunda 387 test / 2207 doğrulama (75 atlandı; MySQL'e özel testler dahil), `composer test:mysql` MySQL'de 387 test / 14.535 doğrulama / 2 atlanan (biri JSON'a özgü, biri yalnızca `composer test:mysql:yavas` ile koşan tam hacim testi), hepsi geçti. `composer analiz` 299 dosyada hatasız, `composer stil` 299 dosyada 0 hata/uyarı. 50 paralel istekli T-05 hem JSON'da hem MySQL'de 1 başarı, 49 çakışma verdi. Kural bozma deneyinde (15.12.2026) 7 kuralın 7'sinde ilgili testler kırıldı. Ayrıntı: [Test raporu](docs/test-raporu.md).
+
+İzlenebilirlik tablosu 168 gereksinim koduna (47 FR, 21 NFR, 30 BR, 32 AC, 11 UC, 12 CS, 15 T) karşı 335 test metodunu eşler ([izlenebilirlik.md](docs/izlenebilirlik.md)); 387 sayısı veri setli testlerin her çalıştırmasını ayrı sayar.
 
 Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group FR-18` (her test doğruladığı gereksinim kodunu `#[Group]` olarak taşır).
 
