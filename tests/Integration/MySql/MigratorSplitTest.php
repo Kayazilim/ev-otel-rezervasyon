@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
  * Migrator::splitStatements: ';' ile bölme ve mysql istemcisi uyumlu DELIMITER desteği (veritabanı gerekmez).
  */
 #[Group('VT-03')]
+#[Group('NFR-20')]
 final class MigratorSplitTest extends TestCase
 {
     public function testSplitsOnSemicolonAtLineEndAndSkipsComments(): void

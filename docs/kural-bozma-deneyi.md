@@ -4,7 +4,7 @@
 > Her deneyde çekirdek problemin bir kuralı kaynak kodda geçici olarak bozuldu, testler (eşzamanlılık testleri hariç) çalıştırıldı,
 > kırılan testler kaydedildi ve dosya eski hâline döndürüldü. Tek bir deneyi sunumda canlı göstermek için: `php bin/kural-boz.php --deney=hafta-sonu`.
 
-Son çalıştırma: 15.12.2026 14:42 · PHP 8.3.28 · bozulmadan önce 352 test geçti · 7 deneyin 7 tanesinde ilgili testler kırıldı · geri yüklendikten sonra 352 test, hepsi geçti.
+Son çalıştırma: 15.12.2026 17:32 · PHP 8.3.28 · bozulmadan önce 352 test geçti · 7 deneyin 7 tanesinde ilgili testler kırıldı · geri yüklendikten sonra 352 test, hepsi geçti.
 
 | Deney | Bozulan kural | Bozulma ne demek | Kırılan test |
 | --- | --- | --- | ---: |

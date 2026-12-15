@@ -20,6 +20,7 @@ use Tests\Support\AppTestCase;
  * tetikleyiciler ve günlük temizlik olayı. Yalnızca MySQL kipinde koşar (EVOTEL_TEST_STORAGE=mysql).
  */
 #[Group('mysql')]
+#[Group('NFR-20')]
 final class MySqlAdvancedObjectsTest extends AppTestCase
 {
     private const SIGNAL_ERROR = 1644; // SIGNAL SQLSTATE '45000' (kullanıcı tanımlı hata)

@@ -185,6 +185,26 @@ if (!empty($options['kapsam']) && is_file((string) $options['kapsam'])) {
     }
 }
 
+// ------------------------------------------------------------------ gerekçeler (tests/izlenebilirlik/gerekce-*.php)
+/** @var array<string, string> $rationales kod => "Neden bu testler?" metni; dosya yoksa boş kalır */
+$rationales = [];
+$rationaleFiles = glob($root . '/tests/izlenebilirlik/gerekce-*.php') ?: [];
+sort($rationaleFiles);
+foreach ($rationaleFiles as $rationaleFile) {
+    $part = require $rationaleFile;
+    if (!is_array($part)) {
+        fwrite(STDERR, 'Uyarı: ' . basename($rationaleFile) . " dizi döndürmüyor, atlandı.\n");
+        continue;
+    }
+    foreach ($part as $code => $text) {
+        if (is_string($code) && is_string($text) && trim($text) !== '') {
+            $rationales[$code] = trim($text);
+        }
+    }
+}
+/** Markdown tablo hücresi için: | ve satır sonları kaçışlanır. */
+$cellText = static fn (string $text): string => str_replace(['|', "\r\n", "\r", "\n"], ['\\|', '<br>', '<br>', '<br>'], $text);
+
 // ------------------------------------------------------------------ 4) tablo
 $byCode = [];
 foreach ($tests as $test => $codes) {
@@ -215,8 +235,12 @@ $lines[] = '# İzlenebilirlik: Kullanıcı Hikâyesi ve Gereksinim → Test';
 $lines[] = '';
 $lines[] = '> Bu dosya `php bin/izlenebilirlik.php` ile **otomatik üretilir**; elle düzenlemeyin. Yeniden üretmek için: `composer izlenebilirlik`.';
 $lines[] = '> Testlerin kuralı gerçekten ölçtüğünün kanıtı (kural geçici olarak bozulunca kırılan testler): [kural-bozma-deneyi.md](kural-bozma-deneyi.md).';
-$lines[] = '> Kaynaklar: [SRS v2.3](srs.md) kodları, testlerdeki `#[Group(\'FR-18\')]` öznitelikleri ve test adlarındaki kodlar'
+$lines[] = '> Kaynaklar: [SRS v2.4](srs.md) kodları, testlerdeki `#[Group(\'FR-18\')]` öznitelikleri ve test adlarındaki kodlar'
     . ' (ör. `testT05...`, `testCs10...`). Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group FR-18`.';
+$lines[] = '> Gerekçeler tests/izlenebilirlik/gerekce-*.php dosyalarından gelir ("Neden bu testler?" sütunu).';
+$lines[] = '> Sonuç sütunundaki `a/b` değerinde `b`, bağlı testlerin çalıştırma sayısıdır (veri setli her satır ayrı sayılır); bu yüzden test metodu sayısından büyük olabilir.';
+$lines[] = '> Gerekçe metni, kodun "Testler" sütununda listelenmeyen ama konuyu tamamlayan testleri de anabilir;'
+    . ' bunlar ilgili koda `#[Group]` ile bağlı değildir. Testi olmayan kodlarda gerekçe nedenini açıklar.';
 $lines[] = '';
 $generated = (new DateTimeImmutable('now', new DateTimeZone('Europe/Istanbul')))->format('d.m.Y H:i');
 $totalTests = count($tests);
@@ -300,8 +324,8 @@ if ($coverage !== []) {
 foreach ($categories as $prefix => $label) {
     $lines[] = '## ' . $label . ' (' . $prefix . ')';
     $lines[] = '';
-    $header = '| Kod | Gereksinim | Testler |';
-    $rule = '| --- | --- | --- |';
+    $header = '| Kod | Gereksinim | Testler | Neden bu testler? |';
+    $rule = '| --- | --- | --- | --- |';
     foreach (array_keys($resultSets) as $driver) {
         $header .= ' ' . $driver . ' |';
         $rule .= ' --- |';
@@ -319,7 +343,7 @@ foreach ($categories as $prefix => $label) {
             $missing[] = $code;
         }
         $cell = $testNames === [] ? '—' : implode('<br>', array_map(static fn (string $t): string => '`' . $t . '`', $testNames));
-        $row = '| **' . $code . '** | ' . str_replace('|', '/', $text) . ' | ' . $cell . ' |';
+        $row = '| **' . $code . '** | ' . str_replace('|', '/', $text) . ' | ' . $cell . ' | ' . $cellText($rationales[$code] ?? '—') . ' |';
         foreach ($resultSets as $results) {
             $row .= ' ' . ($testNames === [] ? '—' : $statusOf($testNames, $results)) . ' |';
         }
@@ -337,6 +361,18 @@ if ($untagged !== []) {
     $lines[] = '';
     $lines[] = 'Yardımcı/altyapı testleri: ' . implode(', ', array_map(static fn (string $t): string => '`' . $t . '`', $untagged)) . '.';
     $lines[] = '';
+}
+
+$noRationale = array_values(array_filter(
+    array_keys($requirements),
+    static fn (string $c): bool => isset($byCode[$c]) && !isset($rationales[$c])
+));
+$lines[] = '## Gerekçesi yazılmamış kodlar';
+$lines[] = '';
+$lines[] = $noRationale === [] ? 'yok' : implode(', ', $noRationale) . '.';
+$lines[] = '';
+if ($noRationale !== []) {
+    fwrite(STDERR, 'Uyarı: testi olup gerekçesi yazılmamış ' . count($noRationale) . ' kod: ' . implode(', ', $noRationale) . "\n");
 }
 
 file_put_contents($root . '/docs/izlenebilirlik.md', implode("\n", $lines));
