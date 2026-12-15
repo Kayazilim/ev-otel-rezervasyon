@@ -31,6 +31,7 @@ use Tests\Support\TestSettings;
 #[Group('VT-05')]
 #[Group('FR-30')]
 #[Group('BR-30')]
+#[Group('FR-47')]
 final class MySqlAnalyticsTest extends AppTestCase
 {
     private const FILES = ['analiz-sehir-performansi', 'analiz-aylik-trend', 'analiz-iptal-ret-orani', 'analiz-musteri-segmenti'];

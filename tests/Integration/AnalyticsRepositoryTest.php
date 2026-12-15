@@ -24,6 +24,7 @@ use Tests\Support\AppTestCase;
 #[Group('FR-30')]
 #[Group('BR-30')]
 #[Group('VT-05')]
+#[Group('FR-47')]
 final class AnalyticsRepositoryTest extends AppTestCase
 {
     /** @var array<string, int> */

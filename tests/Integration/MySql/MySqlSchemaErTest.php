@@ -424,6 +424,7 @@ final class MySqlSchemaErTest extends AppTestCase
     }
 
     #[Group('VT-04')]
+    #[Group('NFR-21')]
     public function testSampleDataHasEnoughUnitsRoomTypesAndCompletedReviewedReservations(): void
     {
         $this->importSqlFiles();
@@ -448,6 +449,7 @@ final class MySqlSchemaErTest extends AppTestCase
     #[Group('VT-04')]
     #[Group('FR-18')]
     #[Group('NFR-18')]
+    #[Group('NFR-21')]
     public function testSampleDataHasNoDoubleBookedNightsOrOverlappingBlockingReservations(): void
     {
         $this->importSqlFiles();
@@ -481,6 +483,7 @@ final class MySqlSchemaErTest extends AppTestCase
 
     #[Group('VT-04')]
     #[Group('VT-02')]
+    #[Group('NFR-21')]
     public function testSampleDataHasNoOrphanRowsForAnyForeignKey(): void
     {
         $this->importSqlFiles();

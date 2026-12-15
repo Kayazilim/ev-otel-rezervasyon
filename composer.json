@@ -52,6 +52,12 @@
             "@putenv EVOTEL_TEST_STORAGE=mysql",
             "phpunit"
         ],
+        "test:mysql:yavas": [
+            "Composer\\Config::disableProcessTimeout",
+            "@putenv EVOTEL_TEST_STORAGE=mysql",
+            "@putenv EVOTEL_TEST_SLOW=1",
+            "phpunit --group yavas"
+        ],
         "kapsam": [
             "Composer\\Config::disableProcessTimeout",
             "@putenv XDEBUG_MODE=coverage",

@@ -1,6 +1,6 @@
 # OTEL / KİRALIK EV REZERVASYON SİSTEMİ
 
-> **Not:** Bu dosya, ekibin hazırladığı SRS v2.3 belgesinin (`docs/OTEL_KIRALIK_EV_REZERVASYON_SISTEMI_SRS_v2_3.docx`) Markdown sürümüdür. İçerik değiştirilmemiş, yalnızca biçim dönüştürülmüştür. Volere kartları iki sütunlu (Alan / Değer) tablolar olarak yazılmıştır.
+> **Not:** Bu dosya SRS v2.4'ün **asıl kaynağıdır**. Ekibin hazırladığı SRS v2.3 belgesi (`docs/OTEL_KIRALIK_EV_REZERVASYON_SISTEMI_SRS_v2_3.docx`) olduğu gibi korunur; bu Markdown sürüm v2.3'ün içeriğini taşır ve v2.4'te yapılan değişiklikler yalnızca burada yapılmıştır (ayrıntı: "v2.3 → v2.4 Değişiklik Özeti"). Mevcut FR/NFR/BR/AC/T/CS/UC kodları ve anlamları değiştirilmemiştir; v2.4'te yalnızca FR-47, NFR-20 ve NFR-21 eklenmiştir. Volere kartları iki sütunlu (Alan / Değer) tablolar olarak yazılmıştır.
 
 Yazılım Gereksinimleri Belirtim Dokümanı (SRS)
 
@@ -18,7 +18,7 @@ Yazılım Gereksinimleri Belirtim Dokümanı (SRS)
 
 | Alan | Değer |
 | --- | --- |
-| **Doküman Sürümü** | 2.3 |
+| **Doküman Sürümü** | 2.4 |
 | **Durum** | Revize edildi – ekip gözden geçirmesine hazır |
 | **Doküman Dili** | Türkçe |
 | **Ürün Türü** | Web tabanlı rezervasyon uygulaması |
@@ -30,6 +30,7 @@ Yazılım Gereksinimleri Belirtim Dokümanı (SRS)
 | 2.1 | 14.10.2026 | Çekirdek problem ayrı bir bölüm olarak (Bölüm 4) ayrıntılandırıldı; eksik fonksiyonel, fonksiyonel olmayan, iş kuralı ve kabul gereksinimleri ile veri varlıkları tamamlandı; izlenebilirlik matrisi güncellendi. |
 | 2.2 | 14.10.2026 | Ders proje tanımındaki dört çekirdek problemle (tarih aralığı çakışması, sezonluk dinamik fiyat, iptal politikası ve iade hesabı, çift rezervasyon önleme) hizalandı: dinamik fiyatlandırma ve iade hesabı (Bölüm 4.10, 4.11), oda tipi, aylık takvim, doluluk/gelir raporu ve resim yükleme eklendi. |
 | 2.3 | 25.10.2026 | Bölüm 3 ve 6'daki 46 fonksiyonel ve 19 fonksiyonel olmayan gereksinim Volere gereksinim kartı biçimine dönüştürüldü (gerekçe, kaynak, uygunluk ölçütü, öncelik, memnuniyet/memnuniyetsizlik, çakışma, destekleyici materyal, geçmiş); Bölüm 11.5 eklendi. Gereksinim kimlikleri korundu. |
+| 2.4 | 15.12.2026 | Aşama 3 (MySQL varsayılan veri deposu) ile hizalandı: FR-47 (gelişmiş yönetici analizleri), NFR-20 (veritabanı düzeyinde bütünlük savunması ve nesneler) ve NFR-21 (örnek verinin tekrarlanabilirliği) Volere kartı olarak eklendi (toplam 47 fonksiyonel, 21 fonksiyonel olmayan gereksinim); çalışma ortamı, eşzamanlılık, veri gereksinimleri (türetilmiş nesneler, 006 indeksi), açık kararlar ve izlenebilirlik matrisi güncellendi. Mevcut gereksinim, iş kuralı ve kabul kriteri kimlikleri ve anlamları korundu. |
 
 #### v2.0 → v2.1 Değişiklik Özeti
 
@@ -50,15 +51,34 @@ Yazılım Gereksinimleri Belirtim Dokümanı (SRS)
 | **1.4, 1.5** | Volere terimleri sözlükte yoktu. | v2.3: Volere, gereksinim kartı ve uygunluk ölçütü terimleri eklendi; doküman yapısı güncellendi. |
 | **11.5 (yeni)** | Öncelik, kaynak ve memnuniyet değerlerinin ve yeni ölçütlerin dayanağı belgelenmemişti. | v2.3: Varsayımlar ve iki açık karar (FR-08 uygunluk sıralaması, FR-31 profil alanları) tablo olarak eklendi. |
 
+#### v2.3 → v2.4 Değişiklik Özeti
+
+| Bölüm | Tespit edilen eksik / sorun | Yapılan değişiklik |
+| --- | --- | --- |
+| **Başlık notu** | Not, Markdown dosyasının v2.3 docx'inin değiştirilmemiş dönüşümü olduğunu söylüyordu; v2.4 değişiklikleri yalnızca Markdown'dadır. | Not düzeltildi: Markdown v2.4'ün asıl kaynağıdır, v2.3 docx olduğu gibi korunur. |
+| **2.3, 2.4** | Çalışma ortamı veriyi "merkezi bir veritabanında (ve Aşama 2'de JSON'da)" diye anıyor, hangi veritabanının kullanılacağını ve varsayılanı yazmıyordu; veritabanı düzeyinde ek savunma katmanı kısıtlarda yoktu. | 2.3: Aşama 3'te varsayılan depo MySQL (8.0 veya üzeri), JSON deposu `EVOTEL_STORAGE=json` ile seçilebilir; kurulum komutları. 2.4: türetilmiş veritabanı nesneleri ek katman olarak eklendi, uygulama kurallarının yerine geçmez (NFR-20). |
+| **3.9 (FR-47 yeni)** | Yönetici raporu yalnızca doluluk ve net gelir veriyordu (FR-30); şehir karşılaştırması, aylık değişim, iptal/ret oranı ve müşteri segmenti yoktu, ekran var olduğu hâlde SRS'te karşılığı yoktu. | FR-47 eklendi: RANK, LAG, NTILE ile dört analiz; eşikler `config/app.php` `analiz_*`; net gelir BR-30 tanımıyla. Yeni iş kuralı gerekmedi. |
+| **6.5 (NFR-20 yeni)** | Çift rezervasyon savunması üç katmanlıydı (4.5); uygulamayı atlayan doğrudan SQL'e karşı durum geçişi, fiyat değişmezliği ve ilan silme korumaları ve türetilmiş nesneler SRS'te yoktu. | NFR-20 eklendi: `005_gelismis.sql` (3 tetikleyici, 3 görünüm, `sp_doluluk_gelir_raporu`, `ev_temizlik` olayı) ve `006_analiz_indeksleri.sql`; uygulama kurallarının yerine geçmez, ek güvenlik ağıdır. Güvenlik (15.2 Bütünlük) altına, NFR-05 ile aynı türe konuldu. |
+| **6.4 (NFR-21 yeni)** | Örnek verinin tekrarlanabilirliği (sabit tohum, kurulum saatinden bağımsızlık, iki kurulum yolunun aynı veriyi vermesi, senaryo kapsamı) hiçbir gereksinimde yoktu; saate bağlı örnek veri hatası (H-11, `docs/hata-kayitlari.md`) bu yüzden SRS'e bağlanamıyordu. | NFR-21 eklendi (Bakım ve Destek, 14.1 Bakım altına). |
+| **4.5, 5.2, 11.3** | Eşzamanlılık tablosu Aşama 2 ve veritabanı satırlarını ayırıyor, MySQL'deki gerçek yalıtım düzeyini ve yeniden deneme davranışını yazmıyordu; arayüz maddesi Aşama 3'ü "veritabanı" diye geçiyordu. | 4.5: MySQL satırı (READ COMMITTED, `innodb_lock_wait_timeout = 5`, koşullu UPDATE) ve ek katman satırı eklendi; 5.2 ve 11.3 varsayılan depo MySQL olacak biçimde netleştirildi. Var olan satırlar korundu. |
+| **7, 7.1** | Bölüm 7 yalnızca varlıkları sıralıyor; 20 tablonun değişmediği, 3NF'nin tablolarda sağlandığı, indeks ve EXPLAIN gerekçesinin nerede olduğu ve tablo olmayan nesneler anılmıyordu. | 7 girişi ve 7.2 (türetilmiş nesneler ve indeksler) eklendi: 20 tablo değişmedi; 3 görünüm, 1 yordam, 3 tetikleyici, 1 olay ve `ix_reservations_checkin` tablo/sütun eklemez. Ayrıntı `docs/veritabani.md` bölüm 2, 8. |
+| **11.4, Ek A** | Örnek veri hacmi, analiz eşikleri ve rapor dönemi sınırı varsayım tablosunda yoktu; Ek A yönetici analizlerini anmıyordu. | 11.4'e üç satır, Ek A'ya bir cümle eklendi. |
+| **Ek B** | FR-47, NFR-20, NFR-21 izlenemiyordu. | Matrise üç satır eklendi (FR-47, NFR-20, NFR-21). FR-47 hiçbir kullanıcı hikâyesine bağlanmadı (B.1 notu). İçindekiler'e 3.9, 6.4, 6.5 ve 7.2 alt başlıkları ve yeni kodlar eklendi. |
+| **FR-30, NFR-05, NFR-08 (Geçmiş)** | Aşama 3 ile birlikte bu kartların destekleyici bilgisi eksik kaldı. | Yalnızca Destekleyici Materyal / Geçmiş alanlarına v2.4 notu; açıklama, ölçüt ve kimlikler aynı. |
+
 ## İçindekiler
 
 - 1\. Giriş
 - 2\. Genel Açıklama
 - 3\. Sistem Özellikleri ve Fonksiyonel Gereksinimler
+  - 3\.9 Yönetim, Raporlama ve Denetim (FR-28, 29, 30, 39, 41, **FR-47**)
 - 4\. Çekirdek Problemler
 - 5\. Harici Arayüz Gereksinimleri
 - 6\. Fonksiyonel Olmayan Gereksinimler
+  - 6\.4 Bakım ve Destek (NFR-08, 10, 16, **NFR-21**)
+  - 6\.5 Güvenlik (NFR-02, 03, 04, 05, 14, 15, 18, 19, **NFR-20**)
 - 7\. Veri Gereksinimleri
+  - 7\.2 Türetilmiş Veritabanı Nesneleri ve İndeksler (NFR-20)
 - 8\. İş Kuralları
 - 9\. Kullanım Senaryoları
 - 10\. Kabul Kriterleri
@@ -143,6 +163,7 @@ Bu akışın dışında, bekletme süresi dolan rezervasyonları ve çıkış ta
 - Güncel masaüstü ve mobil web tarayıcıları desteklenmelidir.
 - Uygulama istemci-sunucu mimarisiyle (PHP >= 8.2, Composer PSR-4 otomatik yükleme yapısıyla) çalışmalıdır.
 - Veriler merkezi bir veritabanında (ve Aşama 2'de aynı tablo yapısını izleyen JSON dosyalarında) tutulmalıdır.
+- **Veri deposu (v2.4, Aşama 3):** varsayılan depo MySQL 8.0 veya üzeridir (`config/app.php` → `'storage' => 'mysql'`; bağlantı varsayılanı `127.0.0.1:3306`, kullanıcı `root`, parola boş, veritabanı `evotel`; ayarlar `EVOTEL_DB_*` ortam değişkenleriyle değişir). JSON deposu aynı Repository arayüzleriyle `EVOTEL_STORAGE=json` ile hâlâ seçilebilir; veritabanı kurmadan çalıştırmak içindir. Kurulum: MySQL'i başlat, `composer migrate:fresh` (tabloları, görünüm/yordam/tetikleyici/olayı ve örnek veriyi kurar) veya phpMyAdmin'de `database/schema.sql` ardından `database/ornek-veri.sql`; ayrıntı `README.md` ve `docs/veritabani.md`. Büyük hacimli sentetik örnek veri yalnızca MySQL deposunda üretilir (NFR-21).
 - Sunucuda dakikada bir çalıştırılabilen bir CLI betiği (zamanlanmış görev) çalışabilmelidir.
 
 ### 2.4 Tasarım ve Uygulama Kısıtları
@@ -152,6 +173,7 @@ Bu akışın dışında, bekletme süresi dolan rezervasyonları ve çıkış ta
 - Kişisel veriler yalnızca gerekli amaçlar için işlenmeli ve yetkisiz erişime karşı korunmalıdır.
 - Katmanlı mimaride Controller asla SQL yazmaz ve hesap yapmaz; Service $_POST okumaz ve HTML üretmez; Repository iş kuralı içermez. Çakışma kuralı yalnızca Service katmanında (BookingConflictService) bulunur.
 - Çakışma kuralının tek bir kopyası olmalıdır; arama, takvim ve rezervasyon aynı kural kodunu kullanır.
+- (v2.4) MySQL'de tabloların üstündeki görünüm, saklı yordam, tetikleyici ve olay (`005_gelismis.sql`) uygulama kurallarının yerine geçmez, onları tamamlayan ek bir güvenlik ağıdır; iş kuralının tek sahibi Service katmanı olmaya devam eder (NFR-20). SQL yalnızca Repository katmanında ve parametreli sorgularla yazılır (NFR-14).
 
 ### 2.5 Varsayımlar ve Bağımlılıklar
 - Kullanıcıların internete erişimi olduğu varsayılır.
@@ -161,14 +183,14 @@ Bu akışın dışında, bekletme süresi dolan rezervasyonları ve çıkış ta
 - Zaman kararları sunucu saatiyle ve Europe/Istanbul saat dilimiyle verilir. Konaklama tarih (gün) çözünürlüğündedir; standart giriş saati 14:00 ve çıkış saati 12:00 yalnızca bilgi amaçlıdır.
 
 ## 3. Sistem Özellikleri ve Fonksiyonel Gereksinimler
-Bu bölümdeki fonksiyonel gereksinimler, Volere gereksinim şablonunun gereksinim kartı (requirement shell) biçiminde yazılmıştır. Her gereksinim için ayrı bir kart vardır; kartlar konularına göre gruplanmıştır. **ÇEKİRDEK** etiketi taşıyan gereksinimler çift rezervasyon önleme problemine doğrudan bağlıdır ve backlog'ta "çekirdek" etiketiyle önceliklendirilir. FR-33 – FR-42 v2.1'de, FR-43 – FR-46 v2.2'de eklenmiştir; ayrıntı her kartın Geçmiş alanındadır.
+Bu bölümdeki fonksiyonel gereksinimler, Volere gereksinim şablonunun gereksinim kartı (requirement shell) biçiminde yazılmıştır. Her gereksinim için ayrı bir kart vardır; kartlar konularına göre gruplanmıştır. **ÇEKİRDEK** etiketi taşıyan gereksinimler çift rezervasyon önleme problemine doğrudan bağlıdır ve backlog'ta "çekirdek" etiketiyle önceliklendirilir. FR-33 – FR-42 v2.1'de, FR-43 – FR-46 v2.2'de, FR-47 v2.4'te eklenmiştir; ayrıntı her kartın Geçmiş alanındadır.
 
 ### 3.1 Volere Gereksinim Kartı Biçimi
 Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir. Aynı kart biçimi Bölüm 6'daki fonksiyonel olmayan gereksinimler için de kullanılır.
 
 | Kart alanı | Anlamı ve bu belgedeki kullanımı |
 | --- | --- |
-| **Gereksinim No** | Requirement #: Benzersiz kimlik. Önceki sürümlerdeki FR-01 – FR-46 ve NFR-01 – NFR-19 kimlikleri değiştirilmemiştir; izlenebilirlik matrisi (Ek B) geçerliliğini korur. |
+| **Gereksinim No** | Requirement #: Benzersiz kimlik. Önceki sürümlerdeki FR-01 – FR-46 ve NFR-01 – NFR-19 kimlikleri değiştirilmemiştir (v2.4 ile FR-47, NFR-20 ve NFR-21 eklenmiş; toplam 47 FR ve 21 NFR); izlenebilirlik matrisi (Ek B) geçerliliğini korur. |
 | **Gereksinim Türü** | Requirement Type: Volere gereksinim türü. Fonksiyonel gereksinimler Tür 9; fonksiyonel olmayan gereksinimler Tür 11 – 15 altındadır (Bölüm 6). |
 | **Olay / Kullanım Senaryosu** | Event / BUC / PUC #: Gereksinimi tetikleyen olay veya ilgili kullanım senaryosu (UC-01 – UC-05, Bölüm 9). |
 | **Açıklama** | Description: Gereksinimin niyetini anlatan kısa ifade. |
@@ -901,8 +923,8 @@ Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir
 | **Uygunluk Ölçütü** | Bilinen test verisiyle üretilen doluluk oranı ve net gelir, BR-30 formüllerinin elle hesaplanmış sonuçlarıyla birebir aynıdır; yönetici tüm ilanları, ilan sahibi yalnızca kendi ilanlarını görür (AC-30, T-15). |
 | **Müşteri Memnuniyeti** | 4 / 5 |
 | **Müşteri Memnuniyetsizliği** | 3 / 5 |
-| **Destekleyici Materyal** | AdminController → ReportService; BR-30; AC-30; T-15. |
-| **Geçmiş** | v2.0: tanımlandı; v2.2: güncellendi; v2.3: Volere gereksinim kartı biçimine dönüştürüldü. |
+| **Destekleyici Materyal** | AdminController → ReportService; BR-30; AC-30; T-15; FR-47 (yönetici ekranındaki ek analizler); `database/sorgular/doluluk-gelir-raporu.sql` ve `ReservationRepositoryInterface::reportRows()` (JOIN'li rapor sorgusu); `docs/veritabani.md` bölüm 3. |
+| **Geçmiş** | v2.0: tanımlandı; v2.2: güncellendi; v2.3: Volere gereksinim kartı biçimine dönüştürüldü; v2.4: açıklama ve ölçüt değişmedi; MySQL'de JOIN'li sorgu ve `sp_doluluk_gelir_raporu` yordamı (NFR-20) aynı sonucu verir, rapor dönemi en çok 731 gündür (`report_max_days`), yönetici ekranına FR-47 analizleri eklendi. |
 
 | Alan | Değer |
 | --- | --- |
@@ -935,6 +957,22 @@ Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir
 | **Müşteri Memnuniyetsizliği** | 3 / 5 |
 | **Destekleyici Materyal** | AdminController, ReservationService → AuditService; BR-10; NFR-18; Bölüm 7 (Denetim Kaydı). |
 | **Geçmiş** | v2.1: tanımlandı; v2.3: Volere gereksinim kartı biçimine dönüştürüldü. |
+
+| Alan | Değer |
+| --- | --- |
+| **Gereksinim No** | **FR-47** |
+| **Gereksinim Türü** | 9 – Fonksiyonel |
+| **Olay / Kullanım Senaryosu** | Yönetici gelişmiş analizleri görüntüler (yönetim raporu ekranı, `/yonetim/rapor`) |
+| **Öncelik** | İsteğe bağlı |
+| **Açıklama** | Sistem, yöneticinin seçtiği dönem için şehir bazlı performansı (net gelire göre sıralı), son N ayın trendini (önceki aya göre değişimle), ilan bazında iptal, ret ve süresi dolan rezervasyon oranını ve en çok harcayan müşterileri (harcamaya göre dörde bölünmüş çeyrekle) göstermelidir. |
+| **Gerekçe** | Doluluk ve net gelir toplamı (FR-30) hangi şehrin, ilanın veya müşteri grubunun sonucu etkilediğini göstermez; yönetici sorunlu ilanları ve gelir eğilimini ayrı ayrı görebilmelidir. Pencere fonksiyonlu sorgular (RANK, LAG, NTILE) ders için veritabanı kullanımının somut kanıtıdır. |
+| **Kaynak** | Yönetici; Ders proje tanımı (ders yürütücüsü; veritabanı sorguları); Proje ekibi (mimari) |
+| **Çakışmalar** | NFR-01: büyük veride (27 bini aşan rezervasyon) analiz sorguları arama kadar hızlı değildir; bu yüzden yalnızca yöneticiye, yalnızca rapor ekranında ve sınırlı dönemle (en çok 731 gün) sunulur. NFR-11: sorgular `reservations` üzerinde `ix_reservations_checkin` indeksini kullanır (006), ancak aylık trend sorgusu indeksle yavaşlamıştır (`docs/veritabani.md` bölüm 8.6). |
+| **Uygunluk Ölçütü** | (1) Şehir performansı net gelire göre `RANK()` ile sıralanır, eşit gelir aynı sırayı alır; (2) aylık trend son N ayı (varsayılan 12) listeler, rezervasyonsuz aylar da gelir 0 ile görünür, önceki aya değişim `LAG` ile hesaplanır ve ilk ayda veya önceki ay geliri 0 iken tanımsızdır (sıfıra bölme yok); (3) iptal/ret/süresi dolan sayıları ve oranları yalnızca en az N rezervasyonu (varsayılan 3) olan ilanlar için, en yüksek ilk N ilan (varsayılan 10) olarak gösterilir; (4) en çok harcayan N müşteri (varsayılan 10) `NTILE(4)` çeyreğiyle listelenir, müşterinin e-posta adresi gösterilmez; (5) eşikler `config/app.php` içindeki `analiz_min_rezervasyon`, `analiz_ilk_n`, `analiz_trend_ay` ayarlarıdır, koda gömülmez; (6) net gelir BR-30 tanımıyla aynıdır (yeni iş kuralı tanımlanmaz); şehir net gelirlerinin toplamı FR-30 raporundaki toplam net gelire eşittir; (7) JSON ve MySQL depoları aynı örnek veride aynı sonucu verir; (8) yalnızca yönetici görür, müşteri ve ilan sahibi erişemez; dönem en çok 731 gündür; ekranda resim veya çizim dosyası yoktur (tablo ve CSS çubuk). Testler: `tests/Unit/Service/AnalyticsServiceTest.php`, `tests/Integration/AnalyticsRepositoryTest.php`, `tests/Integration/AnalyticsWebTest.php`, `tests/Integration/MySql/MySqlAnalyticsTest.php` (`#[Group('FR-47')]`). |
+| **Müşteri Memnuniyeti** | 3 / 5 |
+| **Müşteri Memnuniyetsizliği** | 2 / 5 |
+| **Destekleyici Materyal** | AdminController → AnalyticsService → AnalyticsRepositoryInterface (JsonAnalyticsRepository, MySqlAnalyticsRepository); `views/reports/analiz.php`; `database/sorgular/analiz-sehir-performansi.sql`, `analiz-aylik-trend.sql`, `analiz-iptal-ret-orani.sql`, `analiz-musteri-segmenti.sql`; `database/migrations/006_analiz_indeksleri.sql`; `docs/veritabani.md` bölüm 8.6, 8.7; FR-30; BR-30; AC-30. |
+| **Geçmiş** | v2.4: tanımlandı (Aşama 3, final). |
 
 ## 4. Çekirdek Problemler
 Ders proje tanımında çekirdek problem dört parça olarak verilmiştir. Bu bölüm her birini tasarım ve test için yeterince kesin tanımlar. ÇEKİRDEK etiketli gereksinimler (FR-06, 10, 11, 12, 14, 15, 17, 18, 22, 23, 33–36, 39, 43–45), iş kuralları ve kabul kriterleri bu bölümdeki kurallara dayanır.
@@ -1017,6 +1055,8 @@ Uygulama kodunda "önce kontrol et, sonra kaydet" yapmak tek başına yeterli de
 | **2. İşlem (transaction)** | Yeniden doğrulama, rezervasyon kaydı ve gece kayıtları tek veritabanı işleminde yapılır. İşlem başında ilgili birim satırı kilitlenir (ör. SELECT … FOR UPDATE), böylece aynı birime yönelik istekler sıraya girer. | Kontrol ile yazma arasındaki boşluğu kapatır; FR-33 atomikliği. |
 | **3. Veritabanı kısıtı (son savunma)** | Gece tablosunda (birim, gece) çifti için UNIQUE kısıtı bulunur (Bölüm 7). Kısıt ihlalinde işlem geri alınır ve "çakışma" hatası döner. | Uygulama kodunda hata olsa bile çift kaydı veri düzeyinde reddeder. |
 | **Aşama 2 (JSON depo)** | Okuma–kontrol–yazma adımları dosya kilidi (flock, LOCK_EX) altında tek kritik bölümde yapılır; yazma önce geçici dosyaya, sonra yeniden adlandırarak yapılır. | Dosya tabanlı depoda aynı garantiyi sağlamak; dosya bozulmasını önlemek. |
+| **Aşama 3 (MySQL, varsayılan depo)** | Yukarıdaki 2. ve 3. katman MySQL'de şöyle uygulanır: işlemin ilk adımında `SELECT id FROM bookable_units WHERE id = ? FOR UPDATE`; yalıtım düzeyi READ COMMITTED; rezervasyon durumu yalnızca koşullu `UPDATE … WHERE id = ? AND status = ?` ile değişir ve etkilenen satır sayısı 1 değilse işlem çakışma olarak reddedilir; (birim, gece) UNIQUE kısıtı 1062 hatasıyla çakışmaya çevrilir. | Kontrol ile yazma arasındaki boşluğu veritabanı düzeyinde kapatmak; ayrıntı `docs/veritabani.md` bölüm 6. |
+| **Ek katman (v2.4): veritabanı nesneleri** | `005_gelismis.sql` tetikleyicileri izinsiz durum geçişini, `total_price` değişikliğini ve ilanın kazara fiziksel silinmesini uygulamayı atlayan doğrudan SQL'e karşı da reddeder (NFR-20). Bu katman yukarıdaki üç katmanın yerine geçmez; kaldırılmaz. | Savunmayı derinleştirmek; uygulama kuralının kopyası değil ek güvenlik ağıdır. |
 | **Kilit zaman aşımı / kilitlenme** | En çok 2 yeniden deneme; sonra işlem geri alınır ve "yoğunluk, lütfen tekrar deneyin" mesajı gösterilir. Hiçbir durumda yarım kayıt bırakılmaz. | NFR-13; FR-33. |
 | **Çift gönderim** | Rezervasyon formu tek kullanımlık idempotency anahtarı taşır; aynı anahtarla gelen ikinci istek mevcut rezervasyonu döndürür. | FR-35. |
 
@@ -1174,11 +1214,11 @@ Birim temel fiyatı 1.000 TL; sezon (Temmuz) +%30; hafta sonu +%20; uzun konakla
 - Çakışma hâlinde kullanıcıya "Seçtiğiniz tarihler artık müsait değil." benzeri açık bir mesaj ve en çok 3 alternatif aralık gösterilmelidir (FR-36). Mesaj, başka bir kullanıcının bilgisini içermemelidir.
 - Müşteri panelinde profil, favoriler ve rezervasyonlarım (durumlarıyla) bölümleri bulunmalıdır.
 - İlan sahibi panelinde ilanlar, birimler (odalar), takvim/fiyat yönetimi ve rezervasyonlar bölümleri bulunmalıdır; takvimde rezervasyonlu geceler kilitli (kapatılamaz) gösterilmelidir.
-- Yönetici panelinde kullanıcı, ilan, şikâyet ve rapor ekranları bulunmalıdır.
+- Yönetici panelinde kullanıcı, ilan, şikâyet ve rapor ekranları bulunmalıdır. Rapor ekranı (`/yonetim/rapor`) doluluk ve net gelir raporunun (FR-30) yanında yöneticiye gelişmiş analizleri (FR-47) gösterir; yalnızca tablo ve CSS çubuk kullanılır, resim veya çizim dosyası yoktur.
 - Form hataları kullanıcıya anlaşılır ve ilgili alanı belirten mesajlarla gösterilmelidir.
 
 ### 5.2 Yazılım Arayüzleri
-- Uygulama, kullanıcı, ilan ve rezervasyon verilerini Repository arayüzleri (RepositoryInterface) aracılığıyla yönetmelidir. Aşama 2'de JSON, Aşama 3'te veritabanı uygulamaları aynı arayüzü gerçekleştirir.
+- Uygulama, kullanıcı, ilan ve rezervasyon verilerini Repository arayüzleri (RepositoryInterface) aracılığıyla yönetmelidir. Aşama 2'de JSON, Aşama 3'te veritabanı (MySQL, PDO; varsayılan depo) uygulamaları aynı arayüzü gerçekleştirir; JSON uygulaması `EVOTEL_STORAGE=json` ile seçilebilir kalır. Depo seçimi tek yerde (`src/Core/Container.php`) yapılır.
 - ReservationRepositoryInterface, rezervasyon ve gece kayıtlarını atomik yazma sözleşmesiyle (createWithNights) sunmalıdır (Bölüm 4.7).
 - Harici ödeme sağlayıcısı entegre edilirse ödeme durumu sağlayıcının doğrulanmış yanıtıyla güncellenmelidir. İlk sürümde ödeme simüle edilir (FR-37).
 - E-posta/SMS servisi entegre edilirse gönderim hataları kaydedilmeli ve mümkünse tekrar denenmelidir.
@@ -1188,7 +1228,7 @@ Birim temel fiyatı 1.000 TL; sezon (Temmuz) +%30; hafta sonu +%20; uzun konakla
 İstemci ile sunucu arasındaki iletişim HTTPS üzerinden yürütülmelidir. Harici servislerle iletişimde ilgili servisin kimlik doğrulama ve veri biçimi kurallarına uyulmalıdır.
 
 ## 6. Fonksiyonel Olmayan Gereksinimler
-Bu bölümdeki fonksiyonel olmayan gereksinimler de Bölüm 3.1'deki Volere gereksinim kartı biçimindedir ve Volere gereksinim türlerine (Tür 11 – 15) göre gruplanmıştır. NFR-13 – NFR-18 v2.1'de, NFR-19 v2.2'de eklenmiştir. † işaretli değerler bu revizyonda öneri olarak eklenmiştir (Bölüm 11.5). Volere Tür 10 (Görünüm ve Hissiyat), Tür 16 (Kültürel ve Politik) ve Tür 17 (Yasal) için bu sürümde ayrı gereksinim yoktur; kişisel verilerin korunmasına ilişkin yasal yükümlülükler (ör. KVKK) kapsama alınacaksa Tür 17 altında eklenmelidir.
+Bu bölümdeki fonksiyonel olmayan gereksinimler de Bölüm 3.1'deki Volere gereksinim kartı biçimindedir ve Volere gereksinim türlerine (Tür 11 – 15) göre gruplanmıştır. NFR-13 – NFR-18 v2.1'de, NFR-19 v2.2'de, NFR-20 ve NFR-21 v2.4'te eklenmiştir. † işaretli değerler bu revizyonda öneri olarak eklenmiştir (Bölüm 11.5). Volere Tür 10 (Görünüm ve Hissiyat), Tür 16 (Kültürel ve Politik) ve Tür 17 (Yasal) için bu sürümde ayrı gereksinim yoktur; kişisel verilerin korunmasına ilişkin yasal yükümlülükler (ör. KVKK) kapsama alınacaksa Tür 17 altında eklenmelidir.
 
 ### 6.1 Kullanılabilirlik ve İnsan Faktörleri (Tür 11)
 
@@ -1340,7 +1380,7 @@ Bu bölümdeki fonksiyonel olmayan gereksinimler de Bölüm 3.1'deki Volere gere
 | **Müşteri Memnuniyeti** | 3 / 5 |
 | **Müşteri Memnuniyetsizliği** | 3 / 5 |
 | **Destekleyici Materyal** | Bölüm 2.1, 2.4, 4.7; NFR-16. |
-| **Geçmiş** | v2.0: tanımlandı; v2.3: Volere gereksinim kartı biçimine dönüştürüldü. |
+| **Geçmiş** | v2.0: tanımlandı; v2.3: Volere gereksinim kartı biçimine dönüştürüldü; v2.4: açıklama ve ölçüt değişmedi; Aşama 3'te veri katmanı JSON'dan MySQL'e geçirildi (varsayılan depo MySQL, JSON seçilebilir) ve mevcut servis, controller ve görünümler değişmedi; depo seçimi `src/Core/Container.php` içindedir (`docs/tasarim.md` bölüm 13). |
 
 | Alan | Değer |
 | --- | --- |
@@ -1373,6 +1413,22 @@ Bu bölümdeki fonksiyonel olmayan gereksinimler de Bölüm 3.1'deki Volere gere
 | **Müşteri Memnuniyetsizliği** | 4 / 5 |
 | **Destekleyici Materyal** | Bölüm 4.7, 4.8; NFR-08. |
 | **Geçmiş** | v2.1: tanımlandı; v2.3: Volere gereksinim kartı biçimine dönüştürüldü. |
+
+| Alan | Değer |
+| --- | --- |
+| **Gereksinim No** | **NFR-21** |
+| **Gereksinim Türü** | 14 – Bakım ve Destek (14.1 Bakım – tekrarlanabilirlik) |
+| **Olay / Kullanım Senaryosu** | Kurulum ve sunum hazırlığı; örnek veri yükleme |
+| **Öncelik** | Gerekli |
+| **Açıklama** | Örnek veri sabit tohumla üretilmeli ve kurulum saatinden bağımsız olmalı; `composer migrate:fresh` ve `database/schema.sql` + `database/ornek-veri.sql` yolları döküm gününde aynı veriyi vermeli, veri tutarlılık denetiminden 0 ihlalle geçmeli ve tüm rolleri ve durumları kapsayan senaryolar içermelidir. |
+| **Gerekçe** | Sunumda ve değerlendirmede aynı kurulum aynı sonucu vermelidir; aynı gün içinde kurulum saatine göre değişen örnek veri (H-11, `docs/hata-kayitlari.md`) hem sayıları hem testleri güvenilmez kılar. Senaryo kapsamı, her rolün ve her durumun elle denenebilmesi içindir. |
+| **Kaynak** | Proje ekibi (test ve veritabanı); Ders proje tanımı (ders yürütücüsü; örnek veri şartı, AC-29) |
+| **Çakışmalar** | AC-29 (en az 10 birim ve 3 oda tipi) ile uyumludur, onu aşar. FR-47 ve FR-30 raporları hacimli veride daha ağır çalışır; bu bilinçli bir ödünleşimdir. Hacim büyüdükçe kurulum süresi uzar (`composer migrate:fresh` WAMP'ta yaklaşık 3,5 dakika). |
+| **Uygunluk Ölçütü** | (1) Aynı tohumla art arda iki kurulum aynı ilan ve rezervasyon parmak izini verir; (2) aynı gün içinde farklı saatlerde kurulan veri (kullanıcı, ilan, birim, rezervasyon sayıları, durumlar, tarihler, tutarlar) değişmez, yalnızca saate göreli zaman damgaları farklı olabilir; (3) Tutarlılık denetim sorgusu 0 ihlal döner (T-11), yorumlar yalnızca tamamlanmış konaklamaya bağlıdır; (4) her kullanıcı rolü (müşteri, ilan sahibi, yönetici) ve şemadaki her durum değeri (rezervasyon, ilan, birim, ödeme, yorum, şikâyet, takvim, fiyat kuralı) en az bir kayıtla temsil edilir; tek bilinçli istisna ödeme durumu `beklemede`dir (simüle ödeme eşzamanlı sonuçlandığı için uygulama bu durumu hiç oluşturmaz, ENUM değeri gerçek sağlayıcı için ayrılmıştır; örnek veride üretmek uygulamanın asla oluşturmadığı kayıt uydurmak olurdu); (5) `database/schema.sql` ve `database/ornek-veri.sql` ayrı bir test veritabanına hatasız içe aktarılır ve içe aktarılan veride en az 10 birim ve 3 oda tipi bulunur, aynı (birim, gece) için birden fazla gece kaydı ve kesişen engelleyen rezervasyon yoktur, hiçbir yabancı anahtar öksüz satır bırakmaz; (6) JSON deposuna sentetik veri eklenmez, yalnızca el yapımı demo verisi yüklenir; (7) fotoğraf, ikon veya çizim dosyası üretilmez; (8) hacim ve tohum `config/app.php` ayarlarıyla (`demo_ek_ilan`, `demo_ek_musteri`, `demo_ek_ilan_sahibi`, `demo_gecmis_gun`, `demo_gelecek_gun`) belirlenir. Testler: `tests/Integration/SyntheticDataSeederTest.php` (`#[Group('NFR-21')]`, `composer test:mysql`), `tests/Integration/MySql/MySqlSchemaErTest.php` (SQL dosyalarının içe aktarımı ve tutarlılığı). İki kurulum yolunun aynı veriyi vermesi ve ölçüt (4) `tests/Integration/MySql/SampleDataDumpEquivalenceTest.php::testDumpImportGivesTheSameDataAsMigrateFresh` ile sınanır (`#[Group('mysql')]`, VT-04, NFR-21; yavaş test: yalnızca `EVOTEL_TEST_SLOW=1` ile koşar, komut `composer test:mysql:yavas`, yaklaşık 4 dakika). Test tam hacimde `DemoSeeder`'ı `ornek-veri.sql` başlığındaki üretim gününe (2026-12-15 12:00) dondurulmuş saatle çalıştırıp parmak izini (tablo sayıları, durum dağılımları, toplam tutar, rezervasyon başına birim/giriş/çıkış/durum/tutar, kullanıcı e-posta ve durumu, kaldırılan ilan; zaman damgaları hariç) alır, tabloları boşaltıp `ornek-veri.sql`'i içe aktarır ve parmak izinin aynı çıktığını doğrular; ayrıca içe aktarılan veride her kullanıcı rolünün ve her durum/tür değerinin (kullanıcı durumu, rezervasyon, ilan, birim, ödeme, yorum denetimi, şikâyet, takvim, fiyat kuralı türü, ek fiyat kuralı türü) en az bir kayıtla bulunduğunu doğrular. Tek bilinçli istisna ödeme durumu `beklemede`dir: simüle ödeme eşzamanlı sonuçlandığı için kaynak kodda bu durum hiç yazılmaz, ENUM değeri gerçek sağlayıcı için ayrılmıştır; örnek veride üretmek uygulamanın asla oluşturmadığı kayıt uydurmak olurdu. Normal `composer test` ve `composer test:mysql` bu yavaş testi atlar (`docs/test-raporu.md` Bölüm 12 ve 14). |
+| **Müşteri Memnuniyeti** | 3 / 5 |
+| **Müşteri Memnuniyetsizliği** | 3 / 5 |
+| **Destekleyici Materyal** | `src/Seed/DemoSeeder.php`, `src/Seed/SyntheticDataSeeder.php`, `bin/seed.php`, `bin/migrate.php`; `database/ornek-veri.sql`; `docs/veritabani.md` bölüm 1.3; `README.md` "Senaryo rehberi"; H-11; T-11; AC-29; Bölüm 11.4 (örnek veri). |
+| **Geçmiş** | v2.4: tanımlandı (Aşama 3, final; H-11 düzeltmesinden sonra). |
 
 ### 6.5 Güvenlik (Tür 15)
 
@@ -1437,8 +1493,8 @@ Bu bölümdeki fonksiyonel olmayan gereksinimler de Bölüm 3.1'deki Volere gere
 | **Uygunluk Ölçütü** | 50 eşzamanlı istekli testte hiçbir çift kayıt oluşmaz (T-05). Aşama 3'te uygulama kontrolü devre dışı bırakılsa da UNIQUE (birim, gece) kısıtı çift kaydı reddeder; Aşama 2'de iki süreçten eşzamanlı yazmada dosya bozulmaz (T-10). Tutarlılık denetim sorgusu boş küme döner (T-11). |
 | **Müşteri Memnuniyeti** | 5 / 5 |
 | **Müşteri Memnuniyetsizliği** | 5 / 5 |
-| **Destekleyici Materyal** | FR-18, FR-33; Bölüm 4.5; Bölüm 7.1; T-05, T-10, T-11; AC-13, AC-22. |
-| **Geçmiş** | v2.0: tanımlandı; v2.1: ölçülebilir hâle getirildi; v2.3: Volere gereksinim kartı biçimine dönüştürüldü. |
+| **Destekleyici Materyal** | FR-18, FR-33; Bölüm 4.5; Bölüm 7.1; T-05, T-10, T-11; AC-13, AC-22; NFR-20 (ek katman). |
+| **Geçmiş** | v2.0: tanımlandı; v2.1: ölçülebilir hâle getirildi; v2.3: Volere gereksinim kartı biçimine dönüştürüldü; v2.4: açıklama ve ölçüt değişmedi; MySQL'de birim satır kilidi, READ COMMITTED ve koşullu UPDATE ile uygulandı, NFR-20 tetikleyicileri ek katman olarak eklendi (üç katman kaldırılmaz). |
 
 | Alan | Değer |
 | --- | --- |
@@ -1504,8 +1560,24 @@ Bu bölümdeki fonksiyonel olmayan gereksinimler de Bölüm 3.1'deki Volere gere
 | **Destekleyici Materyal** | FR-46; AC-31; Bölüm 11.4 (resim sınırları). |
 | **Geçmiş** | v2.2: tanımlandı; v2.3: Volere gereksinim kartı biçimine dönüştürüldü. |
 
+| Alan | Değer |
+| --- | --- |
+| **Gereksinim No** | **NFR-20** |
+| **Gereksinim Türü** | 15 – Güvenlik (15.2 Bütünlük) |
+| **Olay / Kullanım Senaryosu** | Uygulamayı atlayan doğrudan SQL; rezervasyon durum değişikliği (UC-04, UC-05); ilan kaldırma (FR-39); günlük temizlik |
+| **Öncelik** | Gerekli |
+| **Açıklama** | MySQL'de veritabanı, uygulama kurallarına ek bir güvenlik ağı olarak izinsiz rezervasyon durum geçişini, `total_price` değişikliğini ve ilanın kazara fiziksel silinmesini tetikleyicilerle reddetmeli; rapor ve inceleme için görünümler, `sp_doluluk_gelir_raporu` yordamı ve yalnızca jeton ile giriş kilidi temizleyen `ev_temizlik` olayı sunmalıdır. Bu nesneler uygulama kurallarının yerine geçmez. |
+| **Gerekçe** | Çift rezervasyon savunması (NFR-05) üç katmanlıdır, ancak durum makinesi, fiyat anlık görüntüsü (BR-16) ve ilanların fiziksel silinmemesi (Bölüm 7.1) kuralları da uygulamayı atlayan bir SQL ile bozulabilir. Veritabanı düzeyinde ek savunma hesap verebilirlik ve ders kapsamındaki görünüm, yordam, tetikleyici ve olay kullanımını sağlar. Güvenlik (15.2 Bütünlük) altına konulmuştur, çünkü ana amaç verinin yetkisiz veya hatalı değişmesini önlemektir; görünüm ve yordam bakım amaçlı yan ürünlerdir. |
+| **Kaynak** | Ders proje tanımı (ders yürütücüsü; veritabanı nesneleri); Proje ekibi (mimari, veritabanı) |
+| **Çakışmalar** | NFR-08: iş kuralının tek sahibi Service katmanı olmalıdır; tetikleyiciler kuralın kopyası değil, yalnızca en dar koruma olarak tutulur ve uygulamanın normal akışında tetiklenmez. NFR-13: her güncelleme iki tetikleyiciden geçer, bunun gecikmesi ölçülmemiştir. Tetikleyiciler kesin engel değildir: `FOREIGN_KEY_CHECKS = 0` iken veya `CASCADE` zinciriyle tetiklenen silmede atlanır (bakım işlemleri bilerek bu yolu kullanır). |
+| **Uygunluk Ölçütü** | (1) Son durumlardan (İptal Edildi, Reddedildi, Süresi Doldu, Tamamlandı) çıkış ve Bölüm 4.3 tablosunda olmayan geçiş doğrudan `UPDATE` ile yapılınca SQLSTATE 45000 / hata 1644 ile reddedilir; izinli geçiş ve durumu değiştirmeyen güncelleme geçer; (2) `total_price` değiştiren `UPDATE` reddedilir; (3) `properties` satırının `DELETE`'i normal oturumda reddedilir, bakım işlemleri (`FOREIGN_KEY_CHECKS = 0`) çalışır; (4) `v_rezervasyon_detay`, `v_ilan_ozet`, `v_odeme_ozet` görünümleri ve `sp_doluluk_gelir_raporu` vardır; yordamın birinci sonuç kümesi `reportRows()` ile ve SQL dosyasıyla aynıdır (BR-30, FR-30), geçersiz dönemde hata verir; (5) `ev_temizlik` günlük çalışır, yalnızca süresi geçmiş veya kullanılmış parola sıfırlama jetonlarını ve kilidi 1 günden fazla önce bitmiş giriş kilidi satırlarını siler, rezervasyon durumlarına dokunmaz; (6) `005_gelismis.sql` ve `006_analiz_indeksleri.sql` ER diyagramındaki 20 tabloya tablo veya sütun eklemez; `006` yalnızca `ix_reservations_checkin` indeksini ekler (FR-47 sorguları için); (7) `database/schema.sql` bu nesneleri birleşik olarak kurar, `Migrator` DELIMITER'lı dosyayı doğru böler. Testler: `tests/Integration/MySql/MySqlAdvancedObjectsTest.php`, `tests/Integration/MySql/MigratorSplitTest.php` (`#[Group('NFR-20')]`, `composer test:mysql`). |
+| **Müşteri Memnuniyeti** | 2 / 5 |
+| **Müşteri Memnuniyetsizliği** | 4 / 5 |
+| **Destekleyici Materyal** | `database/migrations/005_gelismis.sql`, `database/migrations/006_analiz_indeksleri.sql`, `database/schema.sql`; `docs/veritabani.md` bölüm 8 (8.1 – 8.7); Bölüm 4.5 (ek katman satırı); Bölüm 7.2; NFR-05; FR-30; BR-16, BR-30. |
+| **Geçmiş** | v2.4: tanımlandı (Aşama 3, final). |
+
 ## 7. Veri Gereksinimleri
-Sistemde en az aşağıdaki temel veri varlıklarının bulunması öngörülür. Kılavuz gereği para birimleri DECIMAL(10,2), tarihler DATE/DATETIME, sabit seçenekler ENUM olarak tanımlanır ve her kalıcı veri bir Model ve Repository arayüzüne karşılık gelir.
+Sistemde en az aşağıdaki temel veri varlıklarının bulunması öngörülür. Kılavuz gereği para birimleri DECIMAL(10,2), tarihler DATE/DATETIME, sabit seçenekler ENUM olarak tanımlanır ve her kalıcı veri bir Model ve Repository arayüzüne karşılık gelir. MySQL'de bu varlıklar 20 tablodur (`database/migrations/001` – `004`; ER diyagramı `docs/tasarim.md` bölüm 3); v2.4'te tablo sayısı değişmemiştir. Tabloların üstündeki görünüm, yordam, tetikleyici ve olay ile ek indeks Bölüm 7.2'de, indeks gerekçeleri ve `EXPLAIN` çıktıları `docs/veritabani.md` bölüm 4 – 5'te yazılıdır.
 
 | Varlık | Örnek Alanlar / Açıklama | Model ve Repository Karşılığı |
 | --- | --- | --- |
@@ -1541,6 +1613,19 @@ Sistemde en az aşağıdaki temel veri varlıklarının bulunması öngörülür
 #### Bilinçli iki istisna (Sunum 1'de açıklanacak)
 - **Rezervasyon Gecesi.birim ID:** birim ID, rezervasyon ID'ye bağlı olduğundan sıkı 3NF/2NF açısından yinelenen bir sütundur. Ancak veritabanının (birim, gece) benzersizliğini zorlayabilmesi için gereklidir. Tutarsızlık, (rezervasyon ID, birim ID) bileşik yabancı anahtarıyla engellenir.
 - **Rezervasyon.toplam fiyat:** Rezervasyon Kalemleri'nin toplamından türetilebilir; ancak fiyat anlık görüntüsü olarak bilinçli saklanır ve testle kalemlerin toplamına eşitliği doğrulanır.
+
+### 7.2 Türetilmiş Veritabanı Nesneleri ve İndeksler (v2.4)
+Bu alt bölüm Bölüm 7'deki 20 tabloya **dokunmaz**: tablo, sütun, PK/FK/UK ve ENUM değerleri değişmemiştir (ER diyagramı bağlayıcıdır). Aşağıdaki nesneler yalnızca MySQL deposunda bulunur; JSON deposunda karşılıkları yoktur, uygulama kuralları iki depoda da Service katmanındadır. Nesneler uygulama kurallarının yerine geçmez, ek güvenlik ağıdır (NFR-20).
+
+| Nesne | Dosya | Amaç |
+| --- | --- | --- |
+| Görünümler `v_rezervasyon_detay`, `v_odeme_ozet`, `v_ilan_ozet` | `005_gelismis.sql` | Birleştirilmiş, yalnızca okunur görünüm (veri kopyalamaz, 3NF korunur); uygulama kodundan kullanılmaz, inceleme ve ders teslimi içindir. |
+| Saklı yordam `sp_doluluk_gelir_raporu` | `005_gelismis.sql` | FR-30 / BR-30 doluluk ve gelir raporunun SQL karşılığı; `reportRows()` ile eşit sonuç. |
+| Tetikleyiciler `trg_reservations_bu_durum`, `trg_reservations_bu_fiyat`, `trg_properties_bd_silme` | `005_gelismis.sql` | Durum makinesi (Bölüm 4.3), fiyat anlık görüntüsü (BR-16) ve ilanların fiziksel silinmemesi (Bölüm 7.1) için ek koruma. |
+| Olay `ev_temizlik` | `005_gelismis.sql` | Günde bir: süresi geçmiş veya kullanılmış parola sıfırlama jetonları ve kilidi bitmiş giriş denemesi satırları silinir; rezervasyon durumlarına dokunmaz. |
+| İndeks `ix_reservations_checkin (check_in, status, unit_id, customer_id)` | `006_analiz_indeksleri.sql` | FR-47 analiz sorgularının dönem süzgeci. |
+
+Mevcut önemli indeksler ve koruduğu kural: `ix_reservations_overlap (unit_id, status, check_in, check_out)` çakışma sorgusunu, `ix_reservations_hold (status, expires_at)` süresi dolan bekletmeleri, `uq_nights_unit_night (unit_id, night_date)` çift rezervasyona son savunmayı (Bölüm 4.5), `ix_properties_status_city (status, city)` aramayı, `uq_reservations_idempotency` çift gönderimi (FR-35), `uq_reviews_reservation` rezervasyon başına tek yorumu (BR-21) hızlandırır veya korur. Her indeksin gerekçesi ve `EXPLAIN` çıktısı `docs/veritabani.md` bölüm 4 – 5 ve 8.6'dadır (NFR-11). Kurulum sırası: 001 – 006 sırayla bir kez uygulanır (`schema_migrations` izler); şema değişikliği yalnızca yeni numaralı migration ile yapılır.
 
 ## 8. İş Kuralları
 
@@ -1692,7 +1777,8 @@ AC-05 netleştirilmiş, AC-03 ve AC-09 genişletilmiş, AC-11 – AC-32 yeni ekl
 | **Sezonluk dinamik fiyat nasıl hesaplanacak? (çekirdek problem)** | Kural tabanlı, gece bazlı: takvim istisnası kesindir; aksi hâlde temel × sezon × hafta sonu; ardından uzun konaklama indirimi, vergi ve ek ücret (Bölüm 4.10). |
 | **İptal ve iade hesabı nasıl yapılacak? (çekirdek problem)** | Rezervasyonla saklanan politika anlık görüntüsüne ve kalan güne göre oran uygulanır; ilan sahibi/yönetici kaynaklı iptallerde %100 iade (Bölüm 4.11). |
 | **Çakışma tam olarak nasıl tanımlanacak? (çekirdek problem)** | Yarı açık aralık [giriş, çıkış) kullanılır; aynı gün çıkış–giriş serbesttir; yalnızca Beklemede (süresi dolmamış) ve Onaylandı geceleri engeller (BR-11, BR-12, BR-13). |
-| **Eşzamanlılık nasıl garanti edilecek? (çekirdek problem)** | Uygulama kontrolü + atomik işlem ve birim kilidi + (birim, gece) UNIQUE kısıtı; Aşama 2'de dosya kilidi (Bölüm 4.5). |
+| **Eşzamanlılık nasıl garanti edilecek? (çekirdek problem)** | Uygulama kontrolü + atomik işlem ve birim kilidi + (birim, gece) UNIQUE kısıtı; Aşama 2'de dosya kilidi (Bölüm 4.5). v2.4: MySQL'de ek olarak READ COMMITTED yalıtımı, koşullu UPDATE ve tetikleyicilerden oluşan ek katman (NFR-20). |
+| **Hangi veri deposu varsayılandır? (v2.4)** | Aşama 3'ten beri MySQL; JSON deposu aynı Repository arayüzleriyle `EVOTEL_STORAGE=json` ile seçilebilir (Bölüm 2.3). Büyük hacimli sentetik örnek veri yalnızca MySQL deposunda üretilir (NFR-21). |
 
 ### 11.4 Ekibin Doğrulaması Gereken Varsayımlar
 Aşağıdaki sayısal değerler bu revizyonda öneri olarak belirlenmiştir; ekip veya ders yürütücüsü farklı bir değer isterse ilgili BR/NFR güncellenmelidir.
@@ -1705,6 +1791,9 @@ Aşağıdaki sayısal değerler bu revizyonda öneri olarak belirlenmiştir; eki
 | **Hafta sonu geceleri** | Cuma ve Cumartesi geceleri | BR-23 |
 | **Uzun konaklama eşikleri ve oranlar** | İlan sahibi tanımlar (örnek: ≥7 gece %10); en yüksek ulaşılan eşik uygulanır | BR-24 |
 | **Örnek veri** | En az 10 birim ve 3 oda tipi | AC-29 |
+| **Örnek veri hacmi (v2.4)** | El yapımı demo verisinin üstüne sabit tohumlu sentetik veri: `demo_ek_ilan` 80, `demo_ek_musteri` 600, `demo_ek_ilan_sahibi` 40, `demo_gecmis_gun` 1095, `demo_gelecek_gun` 180 (yaklaşık 3 yıllık geçmiş; tam hacimde 27 bini aşan rezervasyon); testlerin varsayılanı yalnızca el yapımı veridir | NFR-21 |
+| **Yönetici analiz eşikleri (v2.4)** | İptal/ret oranına girmek için en az 3 rezervasyon (`analiz_min_rezervasyon`), listelerde ilk 10 (`analiz_ilk_n`), trend 12 ay (`analiz_trend_ay`) | FR-47 |
+| **Rapor dönemi sınırı (v2.4)** | En çok 731 gün (`report_max_days`); FR-30 ve FR-47 aynı sınırı kullanır | FR-30, FR-47 |
 | **Resim sınırları** | JPEG/PNG/WebP, en çok 2 MB | NFR-19 |
 | **Alternatif tarih önerisi** | En çok 3 öneri | FR-36, AC-12 |
 | **Eşzamanlılık test yükü** | 50 paralel istek | NFR-05, NFR-13, AC-13 |
@@ -1723,12 +1812,12 @@ Aşağıdaki değerler ve kararlar Volere kartlarına dönüştürme sırasında
 | **Kaynak (Originator)** | Kişi adı yerine paydaş rolü yazılmıştır. Çekirdek problemler için "Ders proje tanımı" kullanılmıştır. Her gereksinimin gerçek kaynağı belge geçmişinden doğrulanamadığı için ekip teyit etmelidir. | Tüm FR ve NFR |
 | **† Kullanılabilirlik testi** | 5 test kullanıcısı; en az 4'ü arama–rezervasyon akışını yardım almadan 5 dakika içinde tamamlar. | NFR-06 |
 | **† Mobil tarayıcı kapsamı** | En az bir mobil tarayıcıda test edilir. Hangi tarayıcı ve cihaz kümesinin kullanılacağı ekip tarafından belirlenmelidir. | NFR-07, AC-10 |
-| **Açık karar: "uygunluk" sıralama ölçütü** | Formülü tanımlı değildir. Tanımlanana kadar FR-08 yalnızca fiyat ve puan sıralamasıyla doğrulanır. | FR-08 |
+| **Açık karar: "uygunluk" sıralama ölçütü** | Formülü tanımlı değildir. Tanımlanana kadar FR-08 fiyat sıralamasıyla (artan ve azalan) otomatik testle doğrulanır; puana göre sıralama için otomatik test yoktur (izlenebilirlik gerekçesi FR-08). | FR-08 |
 | **Açık karar: profilde güncellenebilir alanlar** | Liste tanımlı değildir. Öneri: ad, soyad ve parola güncellenebilir; rol hiçbir koşulda kullanıcı tarafından değiştirilemez. | FR-31 |
 | **Dönüştürme kapsamı** | Bu revizyonda yalnızca FR ve NFR kartlandı. Bölüm 2.4 kısıtları, Bölüm 5 arayüz maddeleri, iş kuralları (Bölüm 8) ve kabul kriterleri (Bölüm 10) mevcut biçimiyle korunmuş; kabul kriterleri uygunluk ölçütlerinde bağlantı olarak kullanılmıştır. | Bölüm 2.4, 5, 8, 10 |
 
 ## Ek A. Önerilen Asgari Uygulama Kapsamı
-Ders projesinin ilk çalışan sürümü için üyelik/giriş, konaklama arama, ilan ve birim detayları (en az 10 birim ve 3 oda tipi), aylık müsaitlik takvimi, **çift rezervasyon önleyen rezervasyon oluşturma**, gecelik fiyat dökümü, iptal ve iade, resim yükleme, ilan sahibi paneli, doluluk ve gelir raporu ve basit yönetici paneli önerilir. Gerçek ödeme, mesajlaşma ve harita entegrasyonları sonraki sürüme bırakılabilir.
+Ders projesinin ilk çalışan sürümü için üyelik/giriş, konaklama arama, ilan ve birim detayları (en az 10 birim ve 3 oda tipi), aylık müsaitlik takvimi, **çift rezervasyon önleyen rezervasyon oluşturma**, gecelik fiyat dökümü, iptal ve iade, resim yükleme, ilan sahibi paneli, doluluk ve gelir raporu ve basit yönetici paneli önerilir. Yönetici analizleri (FR-47), veritabanı nesneleri (NFR-20) ve sentetik örnek veri (NFR-21) Aşama 3'te eklenen ek kapsamdır. Gerçek ödeme, mesajlaşma ve harita entegrasyonları sonraki sürüme bırakılabilir.
 
 **Geliştirme sırası önerisi:** (1) proje iskeleti ve Composer; (2) BookableUnit, Reservation, ReservationNight modelleri ve repository arayüzleri; (3) BookingConflictService ve T-01/T-02/T-05 testleri; (4) PricingService ve T-12/T-13 testleri; (5) rezervasyon akışı (UC-02) ve RefundService ile iptal (UC-04, T-14); (6) diğer özellikler. Dört çekirdek problem, diğer özelliklerden önce çalışır ve test edilmiş olmalıdır.
 
@@ -1748,6 +1837,9 @@ Geliştirme ve test sırasında her FR/NFR kimliği için ilgili tasarım bileş
 | FR-46, NFR-19 | HostController, PhotoService, Photo | AC-31: resim türü/boyut/yetki doğrulama testi. |
 | FR-24, 25, BR-09, 21 | ReviewController, AdminController, ReviewService, ReviewRepositoryInterface, Review | Yalnızca tamamlanmış konaklamaya tek yorum ve yönetici yorum denetimi testi. |
 | **ÇEKİRDEK** FR-39; FR-26, 27, 28, 29, 30, 40, 41; BR-30; BR-10; NFR-08, 09, 10, 11, 12 | AdminController, ComplaintController, NotificationService, ComplaintService, ReportService, AuditService, Notification, Complaint, AuditLog | AC-09, AC-30; T-15: ilan kaldırılınca yeni rezervasyon engeli ve gelecek rezervasyonların iptali; bildirim, şikâyet, doluluk/gelir raporu ve denetim kaydı testi. |
+| FR-47 | AdminController, AnalyticsService, AnalyticsRepositoryInterface (JsonAnalyticsRepository, MySqlAnalyticsRepository), AnalyticsReport, `views/reports/analiz.php` | AnalyticsServiceTest, AnalyticsRepositoryTest, AnalyticsWebTest, MySqlAnalyticsTest (`--group FR-47`): RANK/LAG/NTILE sonuçları, eşikler, JSON–MySQL eşitliği, yalnızca yönetici erişimi; BR-30 net gelir tanımı. |
+| NFR-20 | `database/migrations/005_gelismis.sql`, `006_analiz_indeksleri.sql`, `database/schema.sql`, Migrator | MySqlAdvancedObjectsTest (`composer test:mysql`), MigratorSplitTest (veritabanı gerektirmez, JSON kipinde de koşar) (`--group NFR-20`): tetikleyici ihlalleri, görünümler, yordam = `reportRows()`, olay gövdesi, 20 tablonun değişmemesi. |
+| NFR-21 | DemoSeeder, SyntheticDataSeeder, `bin/seed.php`, `bin/migrate.php`, `database/ornek-veri.sql`, ConsistencyAuditService | SyntheticDataSeederTest, MySqlSchemaErTest, SampleDataDumpEquivalenceTest (`--group NFR-21`, `composer test:mysql`; sonuncusu yavaş test, `composer test:mysql:yavas`): aynı tohum aynı veri, kurulum saatinden bağımsızlık (H-11), 0 tutarlılık ihlali, senaryo kapsamı; T-11. |
 
 ### B.1 Kullanıcı Hikâyesi → Gereksinim Eşlemesi
 
@@ -1757,3 +1849,5 @@ Geliştirme ve test sırasında her FR/NFR kimliği için ilgili tasarım bileş
 | **US-02 (çekirdek)** | FR-11, 12, 13, 14, 15, 16, 18, 33, 34, 35, 36, 37, 44 | UC-02 | AC-03, 04, 05, 08, 11 – 15, 17, 19, 21 – 25 |
 | **US-03** | FR-20, 21, 22, 23, 38, 42, 43, 46 | UC-03, UC-05 | AC-07, AC-18, AC-29, AC-31, AC-32 |
 | **US-04 (çekirdek)** | FR-17, 34, 39, 40, 45 | UC-04 | AC-06, AC-09, AC-16, AC-26, AC-27, AC-28 |
+
+**v2.4 notu:** FR-47, NFR-20 ve NFR-21 hiçbir kullanıcı hikâyesine bağlanmamıştır. Dört hikâye (US-01 – US-04) müşteri ve ilan sahibi bakış açısındadır; FR-47 yöneticinin ek analiz ekranıdır ve yönetici için bir hikâye tanımlı değildir (FR-28, FR-29, FR-30 ve FR-41 de hikâyelere bağlı değildir). NFR-20 ve NFR-21 işlevsel olmayan, kurulum ve veritabanı düzeyinde gereksinimlerdir. Yeni hikâye eklemek Bölüm 2.2'yi ve bu tabloyu değiştirir; ekip kararına bırakılmıştır.

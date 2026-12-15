@@ -40,6 +40,7 @@ Aşağıdaki örnekler kayıtlardan derlendi. Her birinde yapay zekânın öneri
 | 15.12 | Veri hacmi ajanı (C): tam hacim ölçümünü `php -d memory_limit=1G` ile yapıp raporladı | Varsayılan 128M sınırında seeder çöküyordu (önce tepe 146 MB); ajan bunu bildirmedi, kurulum komutu başka makinede çökecekti. | Bağımsız inceleme (opus) ölçümü kendisi tekrarlayınca | Birimler parça parça okunur hâle getirildi (tepe 44 MB), `seed_memory_limit` ayarı eklendi, `migrate.php` ve `seed.php` bunu uygular; 128M ile kurulum denendi. |
 | 15.12 | Analiz ajanı (B): en az rezervasyon, ilk N ve trend ay sayısı eşiklerini koda gömdü | CLAUDE.md Bölüm 4'e aykırı: sayısal ayarlar yalnızca `config/app.php`'de olmalı. | Bağımsız inceleme ve `SettingsTest` kuralı | `analiz_min_rezervasyon`, `analiz_ilk_n`, `analiz_trend_ay` anahtarlarına taşındı. |
 | 15.12 | SQL nesneleri ajanı (A): `ev_temizlik` olayını test veritabanında da açık bıraktı | Olay gerçek `NOW()` ile çalışır; testlerin `FrozenClock` ile yazdığı eski jeton ve kilit satırlarını silebilirdi. Ajan bu riski düşünmedi. | Bağımsız inceleme | Test veritabanlarında olay `DISABLE` edilir (`AppTestCase::disableCleanupEvent()`); `schema.sql`'den kurulan taze veritabanında etkin olduğu ayrı testle doğrulanır. |
+| 15.12 | Kapı ajanı (`test-dogrulayici`): yeni dosyalarda CRLF satır sonu bildirdi | Yanlış pozitifti: Git Bash'te `grep -c $'\r'` yanlış sayı verdi; dosyalar LF idi. | Ana oturum baytları PHP `substr_count` ile saydı | CR sayısı 0 çıktı, dosyalara dokunulmadı. Satır sonu denetimi PHP ile yapılıyor. |
 
 Reddedilen veya değiştirilen öneriler:
 
@@ -48,6 +49,46 @@ Reddedilen veya değiştirilen öneriler:
 - Bildirim sayacının 15 saniye olan yenileme aralığı, ders kalıbındaki "birkaç saniyede bir" ifadesine göre 5 saniyeye indirildi (PR #85).
 
 ## Kayıtlar
+
+### 15.12.2026 · Kaan Şahin · Claude Code (Opus 5.5) · SRS v2.4, tasarım ve raporlar
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | PR #97'de eklenen MySQL nesnelerinin, yönetici analizlerinin ve örnek veri tekrarlanabilirliğinin gereksinim, tasarım, izlenebilirlik, test ve güvenlik belgelerine yansıtılması; ders teslim paketinin (kök, kod, veritabanı, belgeler, testler) README'de gösterilmesi. |
+| İstem özeti | Üç yeni SRS kodu (FR-47 gelişmiş yönetici analizleri, NFR-20 veritabanı düzeyinde bütünlük savunması ve nesneleri, NFR-21 örnek verinin tekrarlanabilirliği) ve ER'ye dokunmama kuralı verildi; ajanlara ayrı dosya kümeleri atandı. Süreç raporu Bölüm 10, bu kayıt ve README "Paket düzeni" tablosu istendi. |
+| Çıktı | `docs/srs.md` v2.4 (FR-47, NFR-20, NFR-21; mevcut kodlar aynı), `docs/tasarim.md` bölüm 14, `tests/izlenebilirlik/` (gerekçe kaynakları: `gerekce-fr.php`, `gerekce-nfr-br.php`, `gerekce-ac-uc-cs-t-vt.php`) ve bunları kullanan `bin/izlenebilirlik.php` / `bin/izlenebilirlik-mysql.php`, yeniden üretilen `docs/izlenebilirlik.md`, `docs/izlenebilirlik-mysql.md`, `docs/kural-bozma-deneyi.md`, `docs/test-raporu.md`, `docs/guvenlik.md` (kontrol listesi, 15.12 canlı deneme, 15 bilinen sınırlama), `docs/surec-raporu.md` Bölüm 10, `README.md` (Paket düzeni tablosu, belge bağlantıları, güncel test sayıları). |
+| Alt ajan kullanımı | `belge-yazici` (sonnet): SRS, tasarım bölüm 14, test raporu, süreç raporu. `gelistirici` (sonnet): izlenebilirlik üreteci ve üç gerekçe ajanı (her biri ayrı gerekçe dosyası), güvenlik kontrol listesi ve canlı deneme. `test-dogrulayici` (sonnet): kalite kapıları, kapsam ve kural bozma ölçümü (`test-kanit` dosyası). Bağımsız denetçi: belgelerdeki dosya, komut ve sayıları kodla karşılaştırdı (denetçinin modeli kayıt altına alınmadı; bilinmeyen model uydurulmadı). Denetim bulguları ayrı bir düzeltme turunda uygulandı: üreteç başlığı v2.4, testsiz kodlarda gerekçe, CRLF → LF, guvenlik.md SRS kodları, PR doğrulaması ve NFR-21 ölçüt (4) boşluğunun belgelenmesi; reddedilen bulgular aşağıda. Ana oturum (Opus 5.5): planlama, diff incelemesi, README ve bu kayıt. |
+| Doğrulama | Test kanıtı (15.12.2026): `composer test` JSON 358 test / 2102 doğrulama / 74 atlandı / 0 başarısız; MySQL 358 test / 14.430 doğrulama / 1 atlandı / 0 başarısız; PHPStan ve PHPCS 290 dosyada 0 hata; T-05 (1 başarı, 49 çakışma) iki depoda geçti; kural bozma 7/7; çekirdek servis kapsamı hepsi ≥ %90 (tüm kod %79,25). İzlenebilirlik: 162 gereksinim, 306 test metodu, gerekçesiz kod uyarısı yok; FR 47/47, NFR 20/21 (NFR-07 testsiz), AC 31/32 (AC-10 testsiz). Ölçümler ayrı test veritabanında yapıldı, `evotel` veritabanına dokunulmadı ve test veritabanı silindi. Üretim kodu değişmedi; yalnızca 8 test dosyasına `#[Group('FR-47' / 'NFR-20' / 'NFR-21')]` öznitelikleri eklendi (FR/NFR kapsamı bunlara dayanır). README'deki dosya, komut ve sayılar depoyla karşılaştırıldı. |
+
+**Ek tur (15.12.2026): NFR-21 ölçüt (4) boşluğunun testle kapatılması.** Alt ajanlar: `gelistirici` (sonnet) `ornek-veri.sql` eşdeğerlik testini (`SampleDataDumpEquivalenceTest`), ikinci bir `gelistirici` (sonnet) durum kapsamı denetimini yazdı; `belge-yazici` (sonnet) bu turun belge güncellemesini (SRS NFR-21 kartı ve Ek B, test raporu Bölüm 1, 12, 13, 14, süreç raporu, README, izlenebilirlik gerekçe kaynakları, bu kayıt) yaptı. Sonuç: yavaş test `composer test:mysql:yavas` ile OK (1 test, 6 doğrulama, 03:45, 276 MB); normal `composer test` ve `composer test:mysql` bu testi atlar. Tam MySQL takımı bu testten önce koşuldu: 358 test, 14.430 doğrulama, 1 atlandı, 0 hata.
+
+- Kabul edilen: eşdeğerlik testinin tam hacimde, dondurulmuş üretim günü saatiyle çalışması ve yalnızca `EVOTEL_TEST_SLOW=1` ile koşması. Gerekçe: `ornek-veri.sql` başlığındaki güne dondurulunca iki yol karşılaştırılabilir; 4 dakikalık test her koşuyu yavaşlatmaz.
+- Değiştirilerek kabul edilen: durum kapsamı denetimi (ölçüt 4). Bir alt ajan bunu küçük hacimli testte (6 ilan) denedi; taslak/pasif ilan, pasif birim ve çözüldü/reddedildi şikâyet çıkmadığı için test kırmızı çıktı. Ana oturum denetimi tam hacimli teste taşıdı. Gerekçe: küçük hacim bu değerleri üretmez, veriyi testi geçirmek için değiştirmek yanlış olurdu.
+- Değiştirilerek kabul edilen: ödeme durumu `beklemede` ölçütte bilinçli istisna olarak belgelendi (SRS NFR-21, test raporu Bölüm 14). Gerekçe: simüle ödeme eşzamanlı sonuçlanır, kaynak kodda `PaymentStatus::Beklemede` hiç yazılmaz; örnek veride üretmek uygulamanın asla oluşturmadığı kayıt uydurmak olurdu.
+- Reddedilen: örnek veriye `beklemede` ödeme eklemek. Gerekçe: yukarıdaki istisna; gerçek bir ödeme sağlayıcısı eklendiğinde ele alınır.
+- Doğrulama notu: bu turda ana oturum sayıları ve komutları çalıştırarak doğruladı; yeni testle MySQL normal koşuda atlanan sayısı bir artar, ama bu koşunun sayısı bu kayıtta ölçülmüş değer olarak yazılmadı.
+
+Önceki turda ders şablonuna göre paket düzeni için başlatılan iş akışı kullanıcı tarafından durduruldu; yarım kalan deneme veritabanı ve geçici sunucu temizlendi. Düzen bu turda dosya taşımadan, README'deki tabloyla uygulandı.
+
+**Kabul edilen**
+
+- Yeni gereksinimlerin mevcut numaraların sonuna eklenmesi (FR-47, NFR-20, NFR-21). Gerekçe: izlenebilirlik tablosu ve testlerdeki `#[Group('FR-18')]` gibi kodlar eskisi gibi çalışır; toplam 47 FR ve 21 NFR.
+- Gerekçelerin `tests/izlenebilirlik/` kaynak dosyalarında tutulması ve `docs/izlenebilirlik.md`'nin üreteçten çıkması. Gerekçe: CLAUDE.md "izlenebilirlik.md elle düzenlenmez"; böylece tablo her çalıştırmada aynı kaynaktan yeniden üretilir.
+- Güvenlik listesinde sınırlamaların (hız sınırı yok, başlıklar eksik vb.) gizlenmeden "Bilinen sınırlamalar" altında yazılması. Gerekçe: iddia kodla doğrulanabilir olmalı; "doğrulanmadı" denen madde (oturum sunucu ömrü) öyle bırakıldı.
+- Kapsam ve test sayılarının `composer` çıktılarından alınması. Gerekçe: belgeler ölçüm yapılmış sayıyı yazar, hatıradan değil.
+
+**Değiştirilerek kabul edilen**
+
+- `docs/izlenebilirlik.md` üreteç başlığındaki "SRS v2.3" ifadesi, üretilen dosya elle düzeltilmeyip üreteç metni (`bin/izlenebilirlik.php`) düzeltilerek ve dosya yeniden üretilerek "SRS v2.4" yapıldı (bağımsız denetim bulgusu). Gerekçe: üretilen dosyayı elle düzeltmek bir sonraki çalıştırmada kaybolur.
+- README'nin "Testler ve kod kalitesi" paragrafında eski kapsam ölçümü (13.11, yalnızca 4 servis) yerine 15.12 ölçümü yazıldı; "tüm kod %79,25" de belirtildi. Gerekçe: yalnızca çekirdek servislerin ≥ %90 olması şartı vardır, toplam oranı gizlemek yanıltıcı olurdu.
+- Süreç raporunda PR #92 – #95 numaraları başta "doğrulanamadı" diye işaretlenmişti; bağımsız denetim bunları `git log --merges` birleştirme commit'leriyle doğruladı ve çekince kaldırıldı. Gerekçe: dal adları ve saatler git kaydında birebir görünür.
+
+**Reddedilen**
+
+- Var olan SRS kodlarını yeniden numaralamak. Gerekçe: testlerdeki grup etiketleri, izlenebilirlik tablosu ve GitHub issue'ları eski kodlara bağlı; numara kayarsa izlenebilirlik bozulur.
+- `docs/izlenebilirlik.md`'yi elle yazmak. Gerekçe: CLAUDE.md bu dosyanın `composer izlenebilirlik` ile üretildiğini söyler; gerekçeler kaynak dosyalarda tutulur.
+- ER diyagramına yeni tablo eklemek (ör. analiz sonuçları veya denetim için). Gerekçe: ER diyagramı bağlayıcıdır; analizler mevcut tablolardan sorgu ile üretilir, görünümler ve yordam tablo sayısını değiştirmez (20 tablo).
+- Süreç raporunda diğer üyelere bu tur için katkı yazmak. Gerekçe: yerel git kaydında yalnızca Kaan Şahin'in commit'leri görülüyor; uydurma katkı yazılmadı.
 
 ### 15.12.2026 · Kaan Şahin · Claude Code (Opus 5.5) · MySQL geliştirme: SQL nesneleri, analiz raporları, veri hacmi
 

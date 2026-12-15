@@ -17,6 +17,7 @@ use Tests\Support\InMemory\InMemoryAnalyticsRepository;
 /** Yönetici analizlerinin iş kuralları (oran, değişim %, sıralama) elle hesaplanmış küçük verilerle; depo sahtedir. */
 #[Group('FR-30')]
 #[Group('BR-30')]
+#[Group('FR-47')]
 final class AnalyticsServiceTest extends TestCase
 {
     private InMemoryAnalyticsRepository $repo;

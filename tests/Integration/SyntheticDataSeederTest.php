@@ -44,6 +44,7 @@ final class SyntheticDataSeederTest extends AppTestCase
     #[Group('VT-04')]
     #[Group('T-11')]
     #[Group('FR-24')]
+    #[Group('NFR-21')]
     public function testSyntheticDataIsAddedOnTopOfTheDemoDataAndStaysConsistent(): void
     {
         $summary = $this->seed();
@@ -68,6 +69,7 @@ final class SyntheticDataSeederTest extends AppTestCase
     #[Group('VT-04')]
     #[Group('BR-16')]
     #[Group('BR-17')]
+    #[Group('NFR-21')]
     public function testAmountsStatusesAndTimestampsFollowTheBusinessRules(): void
     {
         $this->seed();
@@ -123,6 +125,7 @@ final class SyntheticDataSeederTest extends AppTestCase
     #[Group('VT-04')]
     #[Group('FR-39')]
     #[Group('FR-41')]
+    #[Group('NFR-21')]
     public function testRolesAndAdminAndPaymentScenariosAreRepresented(): void
     {
         $this->seed();
@@ -263,6 +266,7 @@ final class SyntheticDataSeederTest extends AppTestCase
     #[Group('mysql')]
     #[Group('VT-04')]
     #[Group('T-11')]
+    #[Group('NFR-21')]
     public function testThreeYearHistoryIsRealisticAndConsistent(): void
     {
         if (!$this->usesMySql()) {
@@ -333,6 +337,7 @@ final class SyntheticDataSeederTest extends AppTestCase
 
     #[Group('mysql')]
     #[Group('VT-04')]
+    #[Group('NFR-21')]
     public function testTheSameSeedProducesTheSameListingsAndStays(): void
     {
         $fingerprint = function (): string {
@@ -358,6 +363,7 @@ final class SyntheticDataSeederTest extends AppTestCase
      */
     #[Group('mysql')]
     #[Group('VT-04')]
+    #[Group('NFR-21')]
     public function testSeedResultDoesNotDependOnTheTimeOfDay(): void
     {
         if (!$this->usesMySql()) {

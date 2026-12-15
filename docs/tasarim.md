@@ -1,6 +1,6 @@
 # Tasarım Dokümanı: Otel / Kiralık Ev Rezervasyon Sistemi
 
-> Gereksinimler: [docs/srs.md](srs.md) (SRS v2.3). Bu belgedeki sınıf ve tablo adları, Aşama 2'de yazılan kodla (`src/`) ve SRS Bölüm 4.7 ile birebir aynıdır. Gereksinim–test eşlemesi koddan üretilir: [docs/izlenebilirlik.md](izlenebilirlik.md).
+> Gereksinimler: [docs/srs.md](srs.md) (SRS v2.4). Bu belgedeki sınıf ve tablo adları, Aşama 2'de yazılan kodla (`src/`) ve SRS Bölüm 4.7 ile birebir aynıdır. Gereksinim–test eşlemesi koddan üretilir: [docs/izlenebilirlik.md](izlenebilirlik.md).
 
 ## 1. Mimari
 
@@ -34,7 +34,7 @@ ev-otel-rezervasyon/
 │   ├── Service/         BookingConflict, Availability, Reservation, ReservationStateMachine,
 │   │   │                Pricing, PriceRule, Refund, Payment, Property, Auth, User,
 │   │   │                Favorite, Review, Notification, Complaint, Report, Photo,
-│   │   │                Audit, ScheduledTask, ConsistencyAudit
+│   │   │                Audit, ScheduledTask, ConsistencyAudit, Analytics (FR-47)
 │   │   ├── Pricing/     PricingStrategyInterface, BaseRate, Seasonal, Weekend,
 │   │   │                LongStayDiscount stratejileri, PriceQuote
 │   │   ├── Refund/      CancellationPolicyInterface, Flexible, Moderate, Strict
@@ -43,18 +43,21 @@ ev-otel-rezervasyon/
 │   │   └── Mail/        MailerInterface; FileMailer + FileMailbox (simüle), SmtpMailer (isteğe bağlı gerçek gönderim)
 │   ├── Repository/
 │   │   ├── *RepositoryInterface.php, TransactionManagerInterface.php
-│   │   ├── Json/        (Aşama 2) JsonDatabase, JsonSchema, JsonTransactionManager + 17 depo sınıfı + JsonDataSnapshot
-│   │   └── MySql/       (Aşama 3) MySqlDatabase (PDO), Migrator, 17 depo sınıfı, MySqlDataSnapshot
+│   │   ├── Json/        (Aşama 2) JsonDatabase, JsonSchema, JsonTransactionManager + 17 depo sınıfı + JsonAnalyticsRepository + JsonDataSnapshot
+│   │   └── MySql/       (Aşama 3) MySqlDatabase (PDO), Migrator, 17 depo sınıfı, MySqlAnalyticsRepository, MySqlDataSnapshot
 │   ├── Model/           User, Property, BookableUnit, Photo, Amenity, CalendarEntry,
 │   │                    Reservation, ReservationNight, ReservationCharge, PriceRule,
 │   │                    PricingRule, Payment, Review, Favorite, Notification,
-│   │                    Complaint, AuditLog, PasswordResetToken, LoginAttempt + enum'lar
+│   │                    Complaint, AuditLog, PasswordResetToken, LoginAttempt + enum'lar,
+│   │                    Analytics/ (CityPerformance, MonthlyTrendPoint, PropertyCancellationCount, CustomerSegment)
 │   ├── Support/         DateRange, Money, Decimal, Clock, Logger, Paginator
 │   ├── Exception/
-│   └── Seed/            DemoSeeder (örnek veri; fotoğraf üretmez)
+│   └── Seed/            DemoSeeder (el yapımı örnek veri), SyntheticDataSeeder (sabit tohumlu hacim; fotoğraf üretmez)
 ├── views/
 ├── storage/             data/ (JSON tablolar), uploads/, logs/, mail/, backups/ (son 7 yedek)
-├── database/            migrations/ (001–004 .sql, 3NF şema), sorgular/ (JOIN'li rapor sorgusu)
+├── database/            migrations/ (001–006 .sql: 001–004 3NF şema, 005 görünüm/yordam/tetikleyici/olay,
+│                        006 analiz indeksi), schema.sql, ornek-veri.sql,
+│                        sorgular/ (doluluk-gelir-raporu.sql + 4 analiz-*.sql)
 ├── tests/               Unit, Integration, Concurrency
 └── docs/
 ```
@@ -63,7 +66,7 @@ ev-otel-rezervasyon/
 
 ## 2. Sınıf Diyagramı
 
-Diyagram, çekirdek akışı gösterir: rezervasyon oluşturma, çakışma kontrolü, Strategy ile gecelik fiyat hesabı, State ile durum geçişleri, iptal ve iade. Controller yalnızca Service'i, Service yalnızca Repository arayüzünü çağırır.
+Diyagram, çekirdek akışı gösterir: rezervasyon oluşturma, çakışma kontrolü, Strategy ile gecelik fiyat hesabı, State ile durum geçişleri, iptal ve iade. Controller yalnızca Service'i, Service yalnızca Repository arayüzünü çağırır. Yönetici analiz sınıfları (`AnalyticsService`, `AnalyticsRepositoryInterface` ve iki uygulaması) çekirdek akışa ait olmadığı için bu diyagramda yoktur; sınıf diyagramı [Bölüm 14.1](#141-analiz-katmanı-sınıf-diyagramı)'dedir.
 
 ```mermaid
 classDiagram
@@ -451,6 +454,50 @@ Her varlık kendi tablosunda tutulmuş, tekrarlayan veriler (fotoğraf, olanak, 
 1. `RESERVATION_NIGHTS.unit_id`: Kesin 3NF'ye göre fazlalıktır; ancak veritabanının `UNIQUE (unit_id, night_date)` kısıtını uygulayabilmesi için gereklidir. Bu kısıt çift rezervasyona karşı son savunmadır. Tutarsızlığı `(reservation_id, unit_id)` bileşik FK'si önler.
 2. `RESERVATIONS.total_price`: `RESERVATION_CHARGES` toplamından türetilebilir; ancak fiyat anlık görüntüsü olarak bilinçli saklanır (BR-16) ve testle kalemlerin toplamına eşitliği doğrulanır.
 
+### Türetilmiş nesneler (ER dışında)
+
+`database/migrations/005_gelismis.sql` ve `006_analiz_indeksleri.sql` (NFR-20) ER diyagramındaki 20 tabloya **dokunmaz**: tablo, sütun, PK/FK/UK ve ENUM değişmedi. Eklenenler tablo değil, tabloların **üstündeki** nesnelerdir; bu yüzden diyagrama (ve `MySqlSchemaErTest` ile karşılaştırılan mermaid bloğuna) girmezler. Görünümler veri saklamaz (her sorguda hesaplanır, 3NF bozulmaz); tetikleyici, yordam ve olay ise tablo değildir. Ayrıntı, EXPLAIN ve testler: [veritabani.md](veritabani.md) Bölüm 8.
+
+Görünümlerin hangi tabloları birleştirdiği:
+
+```mermaid
+flowchart LR
+    reservations[(reservations)]
+    bookable_units[(bookable_units)]
+    properties[(properties)]
+    users[(users)]
+    payments[(payments)]
+    reviews[(reviews)]
+
+    reservations --> v1([v_rezervasyon_detay])
+    bookable_units --> v1
+    properties --> v1
+    users --> v1
+
+    reservations --> v2([v_odeme_ozet])
+    payments --> v2
+
+    properties --> v3([v_ilan_ozet])
+    bookable_units --> v3
+    reservations --> v3
+    reviews --> v3
+    payments --> v3
+```
+
+| Nesne | Tür | Ne yapar / hangi kuralı korur |
+| --- | --- | --- |
+| `v_rezervasyon_detay` | Görünüm | `reservations` + `bookable_units` + `properties` + `users` (4 tablo JOIN); rezervasyon başına bir satır, müşteri adı ve şehirle |
+| `v_odeme_ozet` | Görünüm | Rezervasyon başına tahsilat (`LEFT JOIN payments`); yalnızca `basarili`, `kismen_iade`, `iade_edildi` ödemeler sayılır (BR-30) |
+| `v_ilan_ozet` | Görünüm | İlan başına birim, rezervasyon, yayındaki yorum sayısı/ortalaması ve dönemsiz net gelir (5 tablo) |
+| `sp_doluluk_gelir_raporu(p_baslangic, p_bitis, p_ilan_sahibi)` | Saklı yordam | `database/sorgular/doluluk-gelir-raporu.sql` ile aynı iki sonuç kümesi; birinci küme `reportRows()` ile eşit (BR-30, FR-30). Geçersiz dönem `SIGNAL SQLSTATE '45000'` |
+| `trg_reservations_bu_durum` | Tetikleyici (`BEFORE UPDATE reservations`) | Durum makinesi: yalnızca izinli geçişler; son durumdan çıkış reddedilir. Durumu değiştirmeyen güncelleme serbesttir |
+| `trg_reservations_bu_fiyat` | Tetikleyici (`BEFORE UPDATE reservations`) | BR-16: `total_price` değişmez (`<=>` ile NULL-güvenli) |
+| `trg_properties_bd_silme` | Tetikleyici (`BEFORE DELETE properties`) | İlanlar fiziksel silinmez (`kaldirildi`); yalnızca `foreign_key_checks = 1` iken reddeder (kazara silme koruması, bkz. Bölüm 14.6) |
+| `ev_temizlik` | Olay (günde bir) | Süresi geçmiş/kullanılmış `password_reset_tokens` ve kilidi 1 günden önce bitmiş `login_attempts` satırlarını siler; rezervasyon durumlarına **dokunmaz** |
+| `ix_reservations_checkin (check_in, status, unit_id, customer_id)` | İndeks (006) | "Girişi `[başlangıç, bitiş)` aralığında" olan rezervasyonları okuyan analiz sorguları; aralık sütunu başta, diğerleri kapsayıcılık için |
+
+Bu nesneler uygulama kurallarının yerine geçmez, onları tamamlayan ek katmandır; `FOREIGN_KEY_CHECKS = 0` ile çalışan bakım işlemleri (yedek geri yükleme, test boşaltma) tetikleyicilere takılmaz. Ders için tek parça `database/schema.sql` bu dosyaları DELIMITER'lı olarak içerir.
+
 > Sunumda anlatan: İrem Ablak
 
 ## 4. Sıralama Diyagramı: Rezervasyon Oluşturma (Çekirdek: Çift Rezervasyon Önleme)
@@ -577,6 +624,9 @@ sequenceDiagram
 | **R10** | Aynı dosyada çakışan değişiklikler (Git) | Genel | Yüksek | Düşük | 3 | 1 | 3 | Orta | Dal + pull request, main için onay zorunluluğu, işleri dosya bazında bölmek. | Git dal ve PR akışı | Kılavuz |
 | **R11** | Ortam sorunları (PHP sürümü, Composer, MySQL) | Genel | Düşük | Orta | 1 | 2 | 2 | Düşük | İlk hafta kurulum ve doğrulama (composer install). Sorun olursa Laragon. PHP >= 8.2 sürümünün herkeste aynı olduğunu kontrol etmek. | Adım 0: Composer kurulumu | Kılavuz |
 | **R12** | Süre, limit ve iade oranı gibi sayısal kararların onaysız olması | Genel | Orta | Orta | 2 | 2 | 4 | Orta | Ekip içinde doğrulama toplantısı, ders yürütücüsüyle onay, değerlerin tek yerde (`config/app.php`) tutulması. | SRS 11.4 | SRS 11.4 (varsayımlar) |
+| **R13** | Örnek verinin büyüklüğü (yaklaşık 3 yıl, ~27 bin rezervasyon) kurulum süresini ve belleği şişirir; PHP varsayılan bellek sınırı (128M) yetmez | Genel | Orta | Orta | 2 | 2 | 4 | Orta | `bin/migrate.php` ve `bin/seed.php` belleği `config/app.php` `seed_memory_limit` (1G) değerine yükseltir; senaryo adımı birimleri 20'şerli gruplar (`SyntheticDataSeeder::UNIT_CHUNK`); hacim `demo_ek_*` ve `demo_gecmis_gun` ayarlarıyla küçültülebilir; ders için hazır `database/ornek-veri.sql` | NFR-21, `SyntheticDataSeederTest` | Aşama 3 (final) |
+| **R14** | Olay `ev_temizlik` MySQL sunucusunun saat dilimini (`NOW()`) kullanır; uygulama Europe/Istanbul ile çalışır, iki saat farklıysa eşikler kayar. Olay zamanlayıcısı (`event_scheduler`) kapalıysa hiç çalışmaz | Genel | Orta | Düşük | 2 | 1 | 2 | Düşük | Eşikler gevşek (süresi geçmiş jeton, 1 günlük kilit) ve olay rezervasyon durumlarına dokunmaz (onları `bin/gorev.php` yapar); zamanlayıcı kapalıysa yalnızca eski satırlar birikir. Test veritabanında olay `DISABLE` edilir | NFR-20, `MySqlAdvancedObjectsTest` | Aşama 3 (final) |
+| **R15** | Tetikleyiciler yedek geri yükleme, örnek veri içe aktarma veya bakım işlemini engeller (ör. `trg_properties_bd_silme` toplu silmede, durum tetikleyicisi geri alınan veride); ya da tersine, `FOREIGN_KEY_CHECKS = 0` ile atlanır ve koruma sanıldığından zayıf kalır | Çekirdek | Orta | Orta | 2 | 2 | 4 | Orta | Bakım işlemleri (`Migrator::truncateAll()`, `MySqlDataSnapshot::importTables()`) `FOREIGN_KEY_CHECKS = 0` ile çalışır ve yalnızca `INSERT` yazar; durum ve fiyat tetikleyicileri `BEFORE UPDATE`, silme tetikleyicisi yalnızca denetim açıkken engeller. Tetikleyici "ek katman"dır, kesin engel değildir (Bölüm 14.6); asıl koruma uygulama + transaction + `UNIQUE` kalır | NFR-20, NFR-09, `MySqlAdvancedObjectsTest` | Aşama 3 (final) |
 
 ## 7. Kullanım Senaryosu (Use Case) Diyagramı
 
@@ -754,10 +804,18 @@ Eşleme, SRS'teki FR kartlarının "Olay/Kullanım Senaryosu" ve "Destekleyici M
 | **FR-28** | Gerekli |  |  |  |  |  | BR-10 | 09 |  | AdminController → PropertyService |
 | **FR-29** | Gerekli |  |  |  |  |  | BR-10 |  |  | AdminController → UserService |
 | **FR-30** | Gerekli |  |  |  |  |  | BR-30 | 30 | T-15 | AdminController, HostController → ReportService |
+| **FR-47** | İsteğe bağlı |  |  |  |  |  | BR-30 |  |  | AdminController → AnalyticsService → AnalyticsRepositoryInterface (Json/MySql); Bölüm 14 |
 | **FR-39** | Çekirdek |  |  |  | ● |  | BR-10, BR-28 | 09, 27 |  | AdminController → PropertyService → ReservationService |
 | **FR-41** | Gerekli |  |  |  |  |  | BR-10 |  |  | ReservationStateMachine, AdminController → AuditService |
 
-17 FR hiçbir UC'ye bağlı değil (FR-01–05, 09, 16, 19, 24, 25, 27–31, 40, 41): hesap, profil, yorum, yönetim ve rapor işlevleri. Bunlar için UC yazılmamış, yalnızca US/AC düzeyinde izleniyorlar. İzlenebilirlik açığıdır.
+18 FR hiçbir UC'ye bağlı değil (FR-01–05, 09, 16, 19, 24, 25, 27–31, 40, 41, 47): hesap, profil, yorum, yönetim ve rapor işlevleri. Bunlar için UC yazılmamış, yalnızca US/AC düzeyinde izleniyorlar. İzlenebilirlik açığıdır.
+
+FR-47'nin önceliği SRS v2.4'teki kartında yazılıdır (bu tabloya kopyalanmadı). İşlevsel olmayan gereksinimlerden bu aşamada eklenenler:
+
+| NFR | Konu | Tasarım bileşeni | Doğrulama |
+| --- | --- | --- | --- |
+| **NFR-20** | Veritabanı düzeyinde bütünlük savunması ve nesneler | `005_gelismis.sql` (3 görünüm, `sp_doluluk_gelir_raporu`, 3 tetikleyici, `ev_temizlik`) ve `006_analiz_indeksleri.sql`; Bölüm 3 "Türetilmiş nesneler", Bölüm 14.4 | `tests/Integration/MySql/MySqlAdvancedObjectsTest.php`, `MySqlQueryIndexTest.php` |
+| **NFR-21** | Örnek verinin tekrarlanabilirliği | `DemoSeeder` + `SyntheticDataSeeder` (sabit tohum), `ConsistencyAuditService`; Bölüm 14.5 | `tests/Integration/SyntheticDataSeederTest.php`, H-11 |
 
 ## 10. Akış Diyagramları
 
@@ -818,7 +876,7 @@ classDef core fill:#fed7aa,stroke:#c2410c,color:#1c1b19
 ```mermaid
 %%{init: {"quadrantChart": {"chartWidth": 900, "chartHeight": 700, "pointLabelFontSize": 10, "pointTextPadding": 4}}}%%
 quadrantChart
-    title Gereksinim maliyet-değer grafiği (SRS v2.3)
+    title Gereksinim maliyet-değer grafiği (SRS v2.4)
     x-axis Düşük maliyet --> Yüksek maliyet
     y-axis Düşük değer --> Yüksek değer
     quadrant-1 Stratejik (pahalı, değerli)
@@ -1022,6 +1080,8 @@ Doğrulama: `tests/Integration/MySqlStorageTest.php` (satır kilidinin ikinci ba
 | `002_ilanlar.sql` | properties, bookable_units, amenities, property_amenities, photos, calendar_entries, price_rules, pricing_rules |
 | `003_rezervasyonlar.sql` | reservations, reservation_nights, reservation_charges, payments |
 | `004_etkilesim.sql` | reviews, favorites, notifications, complaints, audit_logs |
+| `005_gelismis.sql` | Tablo yok: 3 görünüm, `sp_doluluk_gelir_raporu`, 3 tetikleyici, `ev_temizlik` olayı (NFR-20; Bölüm 3 "Türetilmiş nesneler") |
+| `006_analiz_indeksleri.sql` | Tablo yok: `ix_reservations_checkin` indeksi (FR-47 analiz sorguları) |
 
 InnoDB ve utf8mb4; para alanları `DECIMAL(10,2)`; enum alanları `ENUM`; kısıtlar: `CHECK (check_out > check_in)`, `CHECK (rating BETWEEN 1 AND 5)`, `CHECK (refund_amount <= amount)`. Rastgele/teknik anahtarlar (`reservation_no`, `idempotency_key`, `token_hash`, `file_name`) `ascii_bin` ile büyük-küçük harf duyarlıdır. Sütun boyutları servis doğrulamalarıyla eşittir (ör. ad 50, ilan adı 120, adres 255, neden metinleri 500); böylece MySQL'de "Data too long" hatası yerine anlaşılır doğrulama mesajı gösterilir.
 
@@ -1053,3 +1113,201 @@ GROUP BY r.id, r.unit_id, r.status, r.check_in, r.check_out
 | Ekle-veya-güncelle | `INSERT ... ON DUPLICATE KEY UPDATE col = ?` (değer yeniden bağlanır) | MySQL 8'de kullanımdan kalkan `VALUES()` işlevine ve MariaDB'de olmayan satır takma adına gerek kalmaz. |
 | Test veritabanı | Ayrı `evotel_test`; adı `_test` ile bitmeyen veritabanında testler çalışmaz | Testler her seferinde tabloları boşaltır; gerçek veri korunur. |
 | Testlerde boşaltma | Yalnızca dolu tablolar `DELETE` + `AUTO_INCREMENT = 1` | `TRUNCATE` her tabloyu yeniden oluşturduğu için 135 testte 84 sn → 19 sn. |
+
+### 13.6 SRS v2.4 ile eklenen gereksinimler
+
+| Kod | Konu | Nerede |
+| --- | --- | --- |
+| FR-47 | Gelişmiş yönetici analizleri (RANK, LAG, NTILE) | Bölüm 14.1–14.3; `src/Service/AnalyticsService.php`, `src/Repository/{Json,MySql}/…AnalyticsRepository.php`, `views/reports/analiz.php`, `database/sorgular/analiz-*.sql` |
+| NFR-20 | Veritabanı düzeyinde bütünlük savunması ve nesneler | Bölüm 3 "Türetilmiş nesneler (ER dışında)", Bölüm 14.4; `005_gelismis.sql`, `006_analiz_indeksleri.sql` |
+| NFR-21 | Örnek verinin tekrarlanabilirliği | Bölüm 14.5; `src/Seed/` |
+
+## 14. Aşama 3 genişletmesi: analizler ve veritabanı nesneleri
+
+Bu bölüm SRS v2.4'te eklenen FR-47, NFR-20 ve NFR-21'in tasarımıdır. Bölüm 12 (Aşama 2) tarihsel kalır. ER diyagramı değişmedi (Bölüm 3).
+
+### 14.1 Analiz katmanı sınıf diyagramı
+
+Katman kuralı aynıdır: `AdminController` yalnızca `AnalyticsService`'i, servis yalnızca `AnalyticsRepositoryInterface`'i bilir. Pencere fonksiyonları (RANK, LAG, NTILE) depoda çalışır; oranlar ve sıralama kuralları serviste hesaplanır, böylece JSON ve MySQL aynı sonucu verir.
+
+```mermaid
+classDiagram
+    class AdminController {
+        +report(Request) Response
+    }
+    class AnalyticsService {
+        -int minReservations
+        -int topLimit
+        -int trendMonths
+        -int maxDays
+        +build(DateTimeImmutable from, DateTimeImmutable to) AnalyticsReport
+        +changeBp(int current, ?int previous) ?int
+        +rateBp(int part, int total) int
+    }
+    class AnalyticsRepositoryInterface {
+        <<interface>>
+        +cityPerformance(DateRange period) CityPerformance[]
+        +monthlyTrend(DateTimeImmutable firstMonth, int months) MonthlyTrendPoint[]
+        +propertyCancellations(DateRange period, int minReservations) PropertyCancellationCount[]
+        +customerSegments(DateRange period, int limit) CustomerSegment[]
+    }
+    class JsonAnalyticsRepository {
+        -ntile(position, total) int
+    }
+    class MySqlAnalyticsRepository
+    class Settings {
+        +int analysisMinReservations
+        +int analysisTopN
+        +int analysisTrendMonths
+    }
+    class AnalyticsReport {
+        +DateTimeImmutable from
+        +DateTimeImmutable to
+        +CityPerformance[] cities
+        +MonthlyTrendRow[] trend
+        +PropertyCancellationRow[] cancellations
+        +CustomerSegment[] customers
+    }
+    class MonthlyTrendRow {
+        +?int changeBp
+    }
+    class PropertyCancellationRow {
+        +int cancelBp
+        +int rejectBp
+    }
+    class CityPerformance {
+        +string city
+        +int netRevenue
+        +int rank
+    }
+    class MonthlyTrendPoint {
+        +int netRevenue
+        +int previousNetRevenue
+    }
+    class PropertyCancellationCount {
+        +int total
+        +int cancelled
+        +int rejected
+        +int expired
+    }
+    class CustomerSegment {
+        +int totalSpent
+        +int quartile
+    }
+
+    AdminController --> AnalyticsService
+    AnalyticsService --> AnalyticsRepositoryInterface
+    JsonAnalyticsRepository ..|> AnalyticsRepositoryInterface
+    MySqlAnalyticsRepository ..|> AnalyticsRepositoryInterface
+    AnalyticsService ..> AnalyticsReport : üretir
+    AnalyticsReport o-- MonthlyTrendRow
+    AnalyticsReport o-- PropertyCancellationRow
+    AnalyticsReport o-- CityPerformance
+    AnalyticsReport o-- CustomerSegment
+    AnalyticsRepositoryInterface ..> CityPerformance
+    AnalyticsRepositoryInterface ..> MonthlyTrendPoint
+    AnalyticsRepositoryInterface ..> PropertyCancellationCount
+    AnalyticsRepositoryInterface ..> CustomerSegment
+    Settings ..> AnalyticsService : analiz_* değerleri Container ile verilir
+```
+
+`Settings` değerleri `config/app.php` anahtarlarından gelir: `analiz_min_rezervasyon` (3), `analiz_ilk_n` (10), `analiz_trend_ay` (12); dönem sınırı `report_max_days` (731). Depo seçimi `Container::analytics()` içinde tek yerdedir. Oranlar baz puan (`int`, 10000 = %100) olarak tutulur; float yoktur.
+
+### 14.2 Yönetici rapor isteği
+
+```mermaid
+sequenceDiagram
+    actor Y as Yönetici
+    participant R as Router (config/routes.php)
+    participant C as AdminController
+    participant RS as ReportService
+    participant AS as AnalyticsService
+    participant AR as AnalyticsRepositoryInterface
+    participant V as views/reports/report.php + analiz.php
+
+    Y->>R: GET /yonetim/rapor?baslangic=&bitis=
+    R->>R: oturum ve yönetici rolü denetimi (403 / 401)
+    R->>C: report(Request)
+    C->>RS: build(null, from, to)
+    RS-->>C: doluluk ve gelir raporu
+    C->>AS: build(from, to)
+    AS->>AS: dönem denetimi (bitiş >= başlangıç, en çok 731 gün)
+    AS->>AR: cityPerformance(period)
+    AS->>AR: monthlyTrend(firstMonth, trendMonths)
+    AS->>AR: propertyCancellations(period, minReservations)
+    AS->>AR: customerSegments(period, topLimit)
+    AR-->>AS: okuma modelleri (RANK / LAG / NTILE uygulanmış)
+    AS-->>C: AnalyticsReport (oranlar ve sıralama serviste)
+    C->>V: render(report, analytics)
+    V-->>Y: HTML (her çıktı e() ile kaçışlı)
+```
+
+Geçersiz dönemde `ValidationException` yakalanır; `AdminController::report` bu durumda ayın başı–sonu varsayılanıyla yeniden kurar ve hata mesajını gösterir. Analizler yalnızca yönetici raporunda gösterilir; ilan sahibi raporunda (`/panel/rapor`) yoktur.
+
+### 14.3 Dört analiz ve gelir tanımı
+
+Her sorgunun okunabilir hâli `database/sorgular/analiz-*.sql` dosyasındadır; `MySqlAnalyticsRepository` aynı sorguyu `?` parametreleriyle çalıştırır, `JsonAnalyticsRepository` bellekte aynı sonucu üretir (eşitlik `MySqlAnalyticsTest` ve JSON'daki depo testiyle denetlenir).
+
+| Analiz | Pencere fonksiyonu / yöntem | Girdi → çıktı | Sıralama |
+| --- | --- | --- | --- |
+| Şehir bazlı performans (`analiz-sehir-performansi.sql`) | `RANK() OVER (ORDER BY net_gelir DESC)` | Şehir başına ilan sayısı (aktif + pasif), satılan gece (Onaylandı + Tamamlandı, dönemle kesişen), net gelir, gelir sırası | Sıra, eşitte şehir adı; eşit gelir aynı sırayı alır (1, 2, 2, 4) |
+| Son N ay trendi (`analiz-aylik-trend.sql`) | `LAG(net_gelir) OVER (ORDER BY ay)`; aylar `WITH RECURSIVE` ile üretilir | Ay başına rezervasyon sayısı (girişi o ayda), net gelir, önceki ay geliri; rezervasyonsuz ay 0 ile gelir | Ay artan. Önceki aya değişim `AnalyticsService::changeBp`: ilk ay veya önceki gelir 0 ise tanımsız (`null`) |
+| İlan bazında iptal / ret / süresi dolan (`analiz-iptal-ret-orani.sql`) | Pencere yok; `GROUP BY` + `HAVING COUNT(*) >= ?` | Girişi dönemde olan rezervasyonların ilan başına durum sayıları; en az `analiz_min_rezervasyon` rezervasyonu olan ilanlar | Serviste: iptal/toplam azalan (çapraz çarpımla), eşitte iptal sayısı, sonra ilan kimliği; ilk `analiz_ilk_n` |
+| En çok harcayan müşteriler (`analiz-musteri-segmenti.sql`) | `NTILE(4) OVER (ORDER BY harcama DESC, musteri_id)` | Müşteri başına rezervasyon, tamamlanan konaklama, harcama, ilk/son giriş, çeyrek (1 = en çok harcayan); **e-posta gösterilmez**, yalnızca ad | Harcama azalan, eşitte müşteri kimliği; ilk `analiz_ilk_n`. Çeyrek tüm dönem müşterileri üzerinden hesaplanır, sonra ilk N alınır |
+
+**Net gelir (BR-30)** her yerde aynıdır: girişi dönemde olan rezervasyonların tahsil edilen ödemeleri (`basarili`, `kismen_iade`, `iade_edildi`) eksi iadeler. Dönem yarı açıktır `[başlangıç, bitiş)`; arayüzdeki bitiş günü dahil olduğundan servis `bitiş + 1 gün` ile `DateRange` kurar. Ödemeler rezervasyon başına önce ayrı toplanır (`payments` alt sorgusu), böylece birden çok ödeme satırı JOIN'de rezervasyonu çoğaltmaz. Şehir net gelirlerinin toplamı `ReportService` toplam net gelirine eşittir (tüm ilan durumları gelire katılır).
+
+### 14.4 Çift rezervasyona karşı katmanlar
+
+CLAUDE.md Bölüm 2'deki üç katmanlı koruma aynen durur; durum tetikleyicisi (NFR-20) **dördüncü, ek** katmandır ve onların yerine geçmez.
+
+```mermaid
+flowchart TB
+    A["İstek: POST /rezervasyon"] --> K1
+    K1["1. Uygulama kuralı<br/>BookingConflictService::assertAvailable<br/>yarı açık aralık, tek kopya"] -->|çakışma yok| K2
+    K1 -->|çakışma| R409["409 Çakışma + dolu geceler + en çok 3 alternatif"]
+    K2["2. Transaction + birim satır kilidi<br/>lockUnit: SELECT ... FOR UPDATE<br/>READ COMMITTED, ilk adım"] -->|kilit alındı, taze okuma| K3
+    K2 -->|kilit zaman aşımı| R503["503 Yoğunluk var (en çok 2 yeniden deneme)"]
+    K3["3. Veri kısıtı<br/>UNIQUE (unit_id, night_date)<br/>reservation_nights"] -->|ihlal| R409
+    K3 -->|COMMIT| OK["Rezervasyon + geceler + kalemler"]
+    OK --> K4
+    K4["4. Ek katman: trg_reservations_bu_durum<br/>izinsiz durum geçişi reddedilir<br/>(son durumdan çıkış yok)"]
+```
+
+Katman 1–3 rezervasyonun **oluşmasını** önler (çift gece kaydı olmaz); katman 4 oluşmuş rezervasyonun yaşam döngüsünü korur: uygulamayı atlayan doğrudan `UPDATE` ile iptal edilmiş rezervasyonu yeniden "onaylandı" yapmak (geceleri bırakılmışken çift rezervasyona yol açar) reddedilir. `trg_reservations_bu_fiyat` aynı biçimde BR-16'yı (tutar değişmezliği) korur.
+
+### 14.5 Örnek veri üretimi ve kurulum yolları
+
+| Parça | Görevi |
+| --- | --- |
+| `DemoSeeder` (`src/Seed/DemoSeeder.php`) | El yapımı demo: tüm roller (müşteri, ilan sahibi, yönetici), her rezervasyon durumu, tarihler bugüne göre. `run($synthetic = true)` içinde tek transaction; ardından `SyntheticDataSeeder` çağrılır |
+| `SyntheticDataSeeder` (`src/Seed/SyntheticDataSeeder.php`) | Hacim: `Random\Randomizer` + `Mt19937`, sabit tohum `SyntheticDataSeeder::SEED` (20261215). Tutarlar `PricingService`, iadeler `RefundService` ile hesaplanır; aynı birimde geceler kesişmez (T-11); yorum yalnızca tamamlanmış konaklamadan gelir; fotoğraf üretilmez |
+| Ayarlar (`config/app.php`) | `demo_ek_ilan` 80, `demo_ek_musteri` 600, `demo_ek_ilan_sahibi` 40, `demo_gecmis_gun` 1095 (yaklaşık 3 yıl), `demo_gelecek_gun` 180; testlerde miktar 0 |
+| Bellek | `seed_memory_limit` 1G (`bin/migrate.php`, `bin/seed.php` yükseltir); senaryo adımında rezervasyonlar 20 birimlik gruplarla okunur (`UNIT_CHUNK`, veriyi etkilemez) |
+
+**H-11 kuralı (NFR-21):** rastgele sayı çekilen bir dalın koşulu kurulum **saatine** bağlı olamaz, yalnızca gün sınırına (`today`, gece yarısı) bağlanır. Aksi hâlde aynı gün farklı saatte kurulumda Mt19937 akışı kayar ve sonraki tüm veri değişir (H-11: 12:04'te 10.319, 04:28'de 10.098 rezervasyon). Saate bağlı `now` yalnızca `min(..., now)` zaman damgası kıskacında veya koşulsuz çekimde kullanılır. Doğrulama: `tests/Integration/SyntheticDataSeederTest.php::testSeedResultDoesNotDependOnTheTimeOfDay`. Tarihler kurulum gününe göre kaydığı için "aynı veri" **döküm günü** için geçerlidir; `database/ornek-veri.sql` 15.12.2026'da alınmış sabit bir dökümdür.
+
+Kurulum yolları (ikisi döküm gününde aynı veriyi verir; sonrasında tutarlılık denetimi `ConsistencyAuditService` ile yapılır, beklenen ihlal sayısı 0):
+
+```mermaid
+flowchart LR
+    A["composer migrate:fresh"] --> M["Migrator: 001..006 sırayla"]
+    M --> D["DemoSeeder::run"]
+    D --> S["SyntheticDataSeeder::run"]
+    S --> DB[("MySQL evotel")]
+    B["mysql -u root &lt; database/schema.sql"] --> E["mysql -u root &lt; database/ornek-veri.sql"]
+    E --> DB
+```
+
+### 14.6 Verilen kararlar
+
+| Karar | Seçenekler | Gerekçe |
+| --- | --- | --- |
+| Silme tetikleyicisi FK denetimi ölçütlü (`@@SESSION.foreign_key_checks = 1` iken reddeder) | (a) her `DELETE` reddedilir; (b) yalnızca FK denetimi açıkken reddedilir; (c) tetikleyici yok, yalnızca uygulama | (a) yedek geri yükleme, örnek veri içe aktarma ve test boşaltmayı da engellerdi (`FOREIGN_KEY_CHECKS = 0` ile çalışırlar). (b) normal oturumdaki kazara silmeyi durdurur, bakım işlemlerine dokunmaz; kesin engel değildir, son savunma gibi sunulmaz. (c) uygulamayı atlayan doğrudan SQL'e karşı hiçbir şey kalmazdı |
+| Olay `ev_temizlik` rezervasyon durumlarına dokunmaz | (a) süresi dolan bekletmeleri olay `suresi_doldu` yapar; (b) olay yalnızca jeton ve giriş kilidi temizler | Durum geçişi denetim kaydı, bildirim ve iade gerektirir; bunlar uygulamadadır (`bin/gorev.php`). Olay bunları atlar ve durum tetikleyicisini anlamsız kılardı. (b) seçildi; zamanlayıcı kapalıysa yalnızca eski satırlar birikir |
+| Analiz eşikleri `config/app.php`'de (`analiz_min_rezervasyon`, `analiz_ilk_n`, `analiz_trend_ay`) | (a) servis/SQL içinde sabit sayı; (b) ayar dosyası | Sayısal ayarlar koda gömülmez (CLAUDE.md Bölüm 4); `Settings` → `Container` → `AnalyticsService` kurucusu. Servis varsayılanları (3, 10, 12) ayarlarla aynıdır |
+| Şehirler ikili (büyük/küçük harf ve aksan duyarlı) gruplanır: `GROUP BY pr.city COLLATE utf8mb4_bin` | (a) MySQL'in varsayılan karşılaştırması (`izmir` = `İzmir`); (b) ikili | JSON deposu PHP dizi anahtarıyla zaten ikili gruplar; varsayılan karşılaştırmada iki depo farklı sonuç verirdi (FR-47: aynı sonuç). `izmir` ile `İzmir` bu nedenle iki ayrı satırdır (SQL dosyasının başındaki not) |
+| Taslak ilan filtresi: ilan sayısı yalnızca `aktif` ve `pasif` ilanları sayar; **gelir** tüm ilan durumlarını kapsar | (a) her şeyi sayma; (b) hepsini süz; (c) sayıda süz, gelirde süzme | Taslak ve kaldırılmış ilan "ilan sayısı"nı şişirmemeli; ama kaldırılmış ilanın geçmiş geliri gerçektir ve `ReportService` toplamıyla (şehir toplamı = rapor toplamı) tutarlı kalmalıdır. (c) seçildi |
+| Net gelir girişe göre (BR-30) | (a) ödeme tarihine göre; (b) giriş tarihine göre | Rapor (FR-30), `sp_doluluk_gelir_raporu` ve analizler aynı tanımı kullanır; tek tanım, tek toplam |
+| Oranlar serviste, SQL'de değil | (a) SQL'de yüzde; (b) depo sayar, servis hesaplar | Depo "iş kuralı içermez" kuralı; JSON ve MySQL aynı sonucu vermek zorunda; sıfıra bölme ve yuvarlama tek yerde (`Money::roundDiv`, baz puan) |
+| **Açık nokta:** 006 indeksi aylık trendi yavaşlattı | (a) indeksi kaldır; (b) indeksi koru, trend sorgusunu tek aralık taramasına yaz; (c) bırak | Ölçüm (`docs/veritabani.md` 8.6): aylık trend 138 → 213 ms, çünkü optimize edici 12 ay için 12 ayrı aralık denetimi seçiyor; müşteri segmenti ve iptal/ret sorgularında satır sayısı 26.863 → 726'ya düştü. İndeks üç sorgu için yararlı olduğundan kaldırılmadı. Önerilen çözüm (b): `WHERE check_in >= ilk_ay AND check_in < son_ay` + aya göre `GROUP BY`. **Henüz uygulanmadı**; bilinçli açık nokta olarak kayıtlıdır |

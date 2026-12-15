@@ -235,8 +235,9 @@ composer test
 
 | Komut | Ne yapar |
 | --- | --- |
-| `composer test` | Tüm PHPUnit testleri, JSON deposunda (358 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
+| `composer test` | Tüm PHPUnit testleri, JSON deposunda (359 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
 | `composer test:mysql` | Aynı testler MySQL'de (`evotel_test` veritabanı; `EVOTEL_TEST_DB_HOST/PORT/USER/PASSWORD`). Testler her seferinde tabloları boşalttığı için adı `_test` ile bitmeyen veritabanında çalışmaz. |
+| `composer test:mysql:yavas` | Yavaş MySQL testi (`EVOTEL_TEST_SLOW=1`; yaklaşık 4 dk, tam hacim): `ornek-veri.sql` içe aktarımının `migrate:fresh` ile aynı veriyi verdiğini ve her durum/tür değerinin temsil edildiğini sınar (`SampleDataDumpEquivalenceTest`; ödeme durumu `beklemede` bilinçli istisnadır). Normal `composer test` ve `composer test:mysql` bu testi atlar. |
 | `composer test:hizli` | Eşzamanlılık testleri hariç |
 | `composer kapsam` | Satır kapsamı (Xdebug gerekir; HTML rapor `coverage/`) |
 | `composer izlenebilirlik` | Testleri koşar, kapsamı ölçer ve [izlenebilirlik tablosunu](docs/izlenebilirlik.md) (kullanıcı hikâyesi / gereksinim → test) üretir |
@@ -245,7 +246,7 @@ composer test
 | `composer analiz` | PHPStan statik analiz (seviye 6; `src`, `bin`, `config`, `tests`) |
 | `composer stil` / `composer stil:duzelt` | PSR-12 kod stili denetimi / otomatik düzeltme |
 
-Son çalıştırma (15.12.2026): `composer test` JSON deposunda 358 test / 2102 doğrulama (74 test MySQL'e özel olduğu için atlanır), `composer test:mysql` MySQL 8.4'te 358 test / 14.430 doğrulama / 1 atlanan, hepsi geçti. PHPStan ve PHPCS hatasız. Kural bozma deneyinde (15.12.2026) 7 kuralın 7'sinde ilgili testler kırıldı. Kapsam (13.11.2026 ölçümü): NFR-16 satır kapsamı: BookingConflictService %96,4 · ReservationService %99,7 · AvailabilityService %98,4 · PricingService %96,8.
+Son çalıştırma (15.12.2026; PHP 8.3.28, PHPUnit 11.5.57, MySQL 8.4.7): `composer test` JSON deposunda 359 test / 2102 doğrulama (75 test MySQL'e özel olduğu için atlanır), `composer test:mysql` MySQL'de 359 test / 14.430 doğrulama / 2 atlanan (biri JSON'a özgü, biri yalnızca `composer test:mysql:yavas` ile koşan tam hacim testi), hepsi geçti (dağılım: Unit 124, Integration 157, Integration/MySql 72, Concurrency 6). `composer analiz` 290 dosyada hatasız, `composer stil` 290 dosyada 0 hata/uyarı. 50 paralel istekli T-05 hem JSON'da hem MySQL'de 1 başarı, 49 çakışma verdi. Kural bozma deneyinde (15.12.2026) 7 kuralın 7'sinde ilgili testler kırıldı. Satır kapsamı (15.12.2026, eşzamanlılık grubu hariç): çekirdek servislerin hepsi ≥ %90 (BookingConflictService %96,4 · ReservationService %99,7 · AvailabilityService %98,4 · PricingService %96,8 · PaymentService %94,4 · RefundService %100 · ReportService %98,7 · AnalyticsService %100 · ReservationStateMachine %100); tüm kodun satır kapsamı %79,25. Ayrıntı: [Test raporu](docs/test-raporu.md).
 
 Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group FR-18` (her test doğruladığı gereksinim kodunu `#[Group]` olarak taşır).
 
@@ -286,9 +287,9 @@ Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group F
 | **Veri erişimi:** Repository arayüzü; varsayılan PDO + MySQL, alternatif JSON (`EVOTEL_STORAGE=json`) | `src/Repository/*Interface.php`, `src/Repository/Json/`, `src/Repository/MySql/`; seçim tek yerde `Container::repository()` |
 | **Veritabanı:** 3NF, SQL migration, seed, JOIN'li rapor | `database/migrations/001–006.sql`, `bin/migrate.php --seed`, `MySqlReservationRepository::reportRows()` ve `database/sorgular/doluluk-gelir-raporu.sql`; 3 görünüm (`v_rezervasyon_detay`, `v_ilan_ozet`, `v_odeme_ozet`), saklı yordam `sp_doluluk_gelir_raporu`, 3 tetikleyici, `ev_temizlik` olayı (`005_gelismis.sql`); analiz sorguları `database/sorgular/analiz-*.sql` (`RANK`, `LAG`, `NTILE`), `ix_reservations_checkin` (`006_analiz_indeksleri.sql`); ayrıntı [veritabani.md](docs/veritabani.md) bölüm 8 |
 | **Eşzamanlılık:** transaction ve satır kilidi | MySQL: `BEGIN … SELECT … FOR UPDATE … COMMIT`, kilit bekleme 5 sn, 2 yeniden deneme; JSON: dosya kilidi; koşullu güncelleme + `UNIQUE(birim, gece)`; 50 süreçli testler |
-| **Güvenlik:** hazırlıklı ifadeler, `password_hash`, XSS kaçışı, CSRF, `session_regenerate_id`, her işlemde yetki | `MySqlDatabase` (`ATTR_EMULATE_PREPARES=false`), `AuthService`, `e()`, `Kernel` (CSRF), `Auth::login` ve parola değişiminde oturum kimliği yenileme, rota yetkisi + servislerde sahiplik denetimi |
+| **Güvenlik:** hazırlıklı ifadeler, `password_hash`, XSS kaçışı, CSRF, `session_regenerate_id`, her işlemde yetki (kontrol listesi, canlı deneme ve bilinen sınırlamalar: [Güvenlik kontrol listesi](docs/guvenlik.md)) | `MySqlDatabase` (`ATTR_EMULATE_PREPARES=false`), `AuthService`, `e()`, `Kernel` (CSRF), `Auth::login` ve parola değişiminde oturum kimliği yenileme, rota yetkisi + servislerde sahiplik denetimi |
 | **Etkileşim:** JSON döndüren AJAX ucu | `GET /api/musaitlik` (`ApiController`), `GET /api/rezervasyon/{no}/durum` (JSON ile kısmi yenileme) + 3 kendiliğinden yenilenen HTML bölümü (`/parca/...`); beklenmeyen yanıtta kullanıcıya uyarı |
-| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (358 test), [docs/izlenebilirlik.md](docs/izlenebilirlik.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
+| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (359 test), [Test raporu](docs/test-raporu.md), [docs/izlenebilirlik.md](docs/izlenebilirlik.md) (gerekçeler `tests/izlenebilirlik/` altında), [MySQL izlenebilirliği](docs/izlenebilirlik-mysql.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
 | **Kod kalitesi:** PHPStan, hatasız çalışma, anlaşılır hata mesajları | `composer analiz` (seviye 6, testler dahil), alan bazlı doğrulama mesajları, JSON uçta JSON hata, depo erişilemezse 503 ve açıklama |
 | **Süreç:** GitHub deposu, anlamlı commit geçmişi, Projects backlog, README | Bu depo; her SRS gereksinimi bir issue, 3 aşama milestone'u, [GitHub Projects panosu](https://github.com/users/Kayazilim/projects/1) (Yapılacak / Yapılıyor / Bitti, SRS önceliği, aşama görünümleri; issue kapanınca veya PR birleşince kart kendiliğinden Bitti'ye geçer), PR ile birleştirme |
 
@@ -310,6 +311,18 @@ Proje kartı ve ortak şartlar:
 
 ## Klasör yapısı
 
+### Paket düzeni (ders şablonu → bu depodaki yol)
+
+| Ders şablonu | Bu depodaki yol |
+| --- | --- |
+| Kök | `README.md`, `composer.json`, `composer.lock` |
+| Kod | `public/` (ön denetleyici, `public/assets/` yerel Bootstrap ve tema), `src/`, `views/`, ayrıca `config/` ve `storage/` |
+| Veritabanı | `database/schema.sql` (birleşik şema), `database/migrations/001–006` (001–004 tablolar, 005 görünüm/yordam/tetikleyici/olay, 006 analiz indeksi), örnek veri `database/ornek-veri.sql`. **Seed betikleri PHP'dir:** `src/Seed/DemoSeeder.php` (el yapımı demo veri) ve `src/Seed/SyntheticDataSeeder.php` (sabit tohumlu büyük hacim); çalıştırma `bin/seed.php`, `php bin/migrate.php --fresh --seed`, `composer seed` / `composer migrate:fresh`. Kurulum betikleri `bin/` içindedir. |
+| Belgeler | `docs/srs.md`, `docs/tasarim.md`, `docs/izlenebilirlik.md`, `docs/test-raporu.md`, `docs/guvenlik.md`, `docs/ai-gunlugu.md`, `docs/surec-raporu.md` ve ekler (`veritabani.md`, `hata-kayitlari.md`, `yedekleme.md`, `izlenebilirlik-mysql.md`, `kural-bozma-deneyi.md`, `tarayici-test-raporu.md`, `asama2-teslim-dokumani.md`) |
+| Testler | `tests/` (Unit, Integration, Integration/MySql, Concurrency, Support/InMemory, `izlenebilirlik/`) ve kökteki `phpunit.xml`, `phpstan.neon`, `phpcs.xml` |
+
+### Dizin listesi
+
 ```
 public/      ön denetleyici (index.php) ve CSS
 config/      app.php (süre, limit, oran, depo ve e-posta ayarları), routes.php (adres → controller + yetki),
@@ -320,14 +333,16 @@ database/    schema.sql (birleşik şema), ornek-veri.sql (örnek veri), migrati
 bin/         seed.php, gorev.php, migrate.php, yedek.php, izlenebilirlik.php, izlenebilirlik-mysql.php, kural-boz.php, eposta-dene.php
 storage/     data (JSON tablolar), uploads, logs, mail (simüle e-posta), backups – web'den erişilemez
 tests/       Unit, Integration, Concurrency, Support/InMemory (bellekteki sahte depolar) (+ bin/rezervasyon-isci.php paralel süreç, bin/sahte-smtp.php)
-docs/        srs.md, tasarim.md, veritabani.md, izlenebilirlik.md, izlenebilirlik-mysql.md, kural-bozma-deneyi.md, surec-raporu.md, hata-kayitlari.md, yedekleme.md, ai-gunlugu.md, arayüz tasarımları
+docs/        srs.md, tasarim.md, veritabani.md, izlenebilirlik.md, izlenebilirlik-mysql.md, test-raporu.md, guvenlik.md, kural-bozma-deneyi.md, surec-raporu.md, hata-kayitlari.md, yedekleme.md, tarayici-test-raporu.md, ai-gunlugu.md, arayüz tasarımları
 ```
 
 ## Belgeler
 
-- [Gereksinimler (SRS v2.3)](docs/srs.md) · [kaynak .docx](docs/OTEL_KIRALIK_EV_REZERVASYON_SISTEMI_SRS_v2_3.docx)
-- [Tasarım belgesi](docs/tasarim.md) (bölüm 13: Aşama 3 MySQL katmanı)
+- [Gereksinimler (SRS v2.4)](docs/srs.md) · [v2.3 kaynak .docx](docs/OTEL_KIRALIK_EV_REZERVASYON_SISTEMI_SRS_v2_3.docx) (v2.4 değişiklikleri yalnızca Markdown'dadır)
+- [Tasarım belgesi](docs/tasarim.md) (bölüm 13: Aşama 3 MySQL katmanı; bölüm 14: analizler ve veritabanı nesneleri)
 - [İzlenebilirlik: kullanıcı hikâyesi ve gereksinim → test](docs/izlenebilirlik.md)
+- [Test raporu](docs/test-raporu.md)
+- [Güvenlik kontrol listesi](docs/guvenlik.md)
 - [İzlenebilirlik: MySQL veritabanı şartları (VT-01…VT-08) → test](docs/izlenebilirlik-mysql.md)
 - [Kural bozma deneyi](docs/kural-bozma-deneyi.md)
 - [Süreç raporu](docs/surec-raporu.md)

@@ -119,6 +119,26 @@ foreach ($classes as $class) {
 }
 ksort($tests);
 
+// ------------------------------------------------------------------ gerekçeler (tests/izlenebilirlik/gerekce-*.php)
+/** @var array<string, string> $rationales kod => "Neden bu testler?" metni; dosya yoksa boş kalır */
+$rationales = [];
+$rationaleFiles = glob($root . '/tests/izlenebilirlik/gerekce-*.php') ?: [];
+sort($rationaleFiles);
+foreach ($rationaleFiles as $rationaleFile) {
+    $part = require $rationaleFile;
+    if (!is_array($part)) {
+        fwrite(STDERR, 'Uyarı: ' . basename($rationaleFile) . " dizi döndürmüyor, atlandı.\n");
+        continue;
+    }
+    foreach ($part as $code => $text) {
+        if (is_string($code) && is_string($text) && trim($text) !== '') {
+            $rationales[$code] = trim($text);
+        }
+    }
+}
+/** Markdown tablo hücresi için: | ve satır sonları kaçışlanır. */
+$cellText = static fn (string $text): string => str_replace(['|', "\r\n", "\r", "\n"], ['\\|', '<br>', '<br>', '<br>'], $text);
+
 // ------------------------------------------------------------------ 3) junit sonuçları
 /** @return array<string, string> "Sınıf::metot" => 'ok'|'kaldi'|'atlandi' */
 $parseJunit = static function (string $path): array {
@@ -180,6 +200,10 @@ $lines[] = '# İzlenebilirlik: MySQL Veri Tabanı (VT-01..VT-08) → Test';
 $lines[] = '';
 $lines[] = '> Bu dosya `php bin/izlenebilirlik-mysql.php` ile **otomatik üretilir**; elle düzenlemeyin.'
     . ' Yeniden üretmek için (MySQL açıkken): `composer test:mysql:izlenebilirlik`.';
+$lines[] = '> Gerekçeler tests/izlenebilirlik/gerekce-*.php dosyalarından gelir ("Neden bu testler?" sütunu).';
+$lines[] = '> Sonuç sütunundaki `a/b` değerinde `b`, bağlı testlerin çalıştırma sayısıdır (veri setli her satır ayrı sayılır); bu yüzden test metodu sayısından büyük olabilir.';
+$lines[] = '> Gerekçe metni, kodun "Testler" sütununda listelenmeyen ama konuyu tamamlayan testleri de anabilir;'
+    . ' bunlar ilgili koda `#[Group]` ile bağlı değildir. Testi olmayan kodlarda gerekçe nedenini açıklar.';
 $lines[] = '> Kaynaklar: testlerdeki `#[Group(\'VT-01\')]`, `#[Group(\'mysql\')]` ve SRS kodu öznitelikleri; MySQL junit sonucu'
     . ($json !== [] ? ' ve JSON deposu junit sonucu' : '') . '. Bir şartın testlerini çalıştırmak için:'
     . ' `EVOTEL_TEST_STORAGE=mysql vendor/bin/phpunit --group VT-07`.';
@@ -195,20 +219,20 @@ $lines[] = '';
 // (A) ders şartı → test
 $lines[] = '## A. Ders şartı → test (MySQL sonucu)';
 $lines[] = '';
-$lines[] = '| Kod | Şart | Testler | Sonuç |';
-$lines[] = '| --- | --- | --- | --- |';
+$lines[] = '| Kod | Şart | Testler | Sonuç | Neden bu testler? |';
+$lines[] = '| --- | --- | --- | --- | --- |';
 $courseSummary = [];
 foreach ($courseCodes as $code => $description) {
     $names = array_keys(array_filter($tests, static fn (array $t): bool => in_array($code, $t['codes'], true)));
     $c = $count($names, $mysql);
     $courseSummary[$code] = $c;
     if ($names === []) {
-        $lines[] = sprintf('| **%s** | %s | **TEST YOK** | — |', $code, $description);
+        $lines[] = sprintf('| **%s** | %s | **TEST YOK** | — | — |', $code, $description);
         continue;
     }
     $rows = array_map(static fn (string $n): string => $cell($n) . ' ' . $label($mysql[$n] ?? null), $names);
     $lines[] = sprintf(
-        '| **%s** | %s | %s | %d test: %d geçti, %d kaldı, %d atlandı%s |',
+        '| **%s** | %s | %s | %d test: %d geçti, %d kaldı, %d atlandı%s | %s |',
         $code,
         $description,
         implode('<br>', $rows),
@@ -216,7 +240,8 @@ foreach ($courseCodes as $code => $description) {
         $c['ok'],
         $c['failed'],
         $c['skipped'],
-        $c['none'] > 0 ? ', ' . $c['none'] . ' sonuç yok' : ''
+        $c['none'] > 0 ? ', ' . $c['none'] . ' sonuç yok' : '',
+        $cellText($rationales[$code] ?? '—')
     );
 }
 $lines[] = '';
@@ -289,6 +314,18 @@ if ($json !== []) {
     $lines[] = '| JSON deposunda atlanan (karşılaştırma) | ' . count(array_filter($json, static fn (string $s): bool => $s === 'atlandi')) . ' |';
 }
 $lines[] = '';
+
+$noRationale = array_values(array_filter(
+    array_keys($courseCodes),
+    static fn (string $c): bool => !isset($rationales[$c]) && array_filter($tests, static fn (array $t): bool => in_array($c, $t['codes'], true)) !== []
+));
+$lines[] = '## Gerekçesi yazılmamış kodlar';
+$lines[] = '';
+$lines[] = $noRationale === [] ? 'yok' : implode(', ', $noRationale) . '.';
+$lines[] = '';
+if ($noRationale !== []) {
+    fwrite(STDERR, 'Uyarı: testi olup gerekçesi yazılmamış VT kodları: ' . implode(', ', $noRationale) . "\n");
+}
 
 file_put_contents($output, implode("\n", $lines));
 printf(

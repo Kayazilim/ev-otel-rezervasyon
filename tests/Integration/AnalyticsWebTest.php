@@ -16,6 +16,7 @@ use Tests\Support\AppTestCase;
  */
 #[Group('FR-30')]
 #[Group('BR-30')]
+#[Group('FR-47')]
 final class AnalyticsWebTest extends AppTestCase
 {
     private Kernel $kernel;

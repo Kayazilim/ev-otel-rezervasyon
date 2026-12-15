@@ -1,7 +1,7 @@
 # CLAUDE.md — EvOtel (Otel / Kiralık Ev Rezervasyon Sistemi · PHP dersi proje 12)
 
 Bu dosya Claude Code'un (ana oturum ve tüm alt ajanlar) bu depoda uyacağı **bağlayıcı** kuralları toplar.
-Kaynaklar: `docs/srs.md` (SRS v2.3), `docs/tasarim.md`, `docs/asama2-teslim-dokumani.md`, `docs/surec-raporu.md`,
+Kaynaklar: `docs/srs.md` (SRS v2.4), `docs/tasarim.md`, `docs/test-raporu.md`, `docs/guvenlik.md`, `docs/asama2-teslim-dokumani.md`, `docs/surec-raporu.md`,
 `docs/izlenebilirlik.md`, `docs/kural-bozma-deneyi.md`, `docs/hata-kayitlari.md`, `docs/tarayici-test-raporu.md`,
 `docs/yedekleme.md`, `docs/ai-gunlugu.md`, `README.md`. Bu dosya ile belge çelişirse önce SRS, sonra tasarim.md geçerlidir;
 çelişkiyi kullanıcıya bildir. Dil: Türkçe (kod yorumları ve belgeler), satır sonu LF.
