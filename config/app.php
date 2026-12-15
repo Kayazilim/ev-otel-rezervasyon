@@ -64,6 +64,12 @@ $ayarlar = [
     'password_reset_minutes' => 60,           // FR-04
     'upload_max_bytes' => 2 * 1024 * 1024,    // NFR-19: en çok 2 MB
     'per_page' => 6,                          // bonus: sayfalama
+    // Örnek veri hacmi (composer seed / migrate:fresh): el yapımı demo verisinin üstüne sabit tohumlu
+    // sentetik ilan, müşteri ve ilan sahibi üretilir; yalnızca MySQL deposunda (JSON deposu el yapımı demo
+    // verisiyle kalır). 0 = yalnızca el yapımı demo verisi (testlerin varsayılanı).
+    'demo_ek_ilan' => 60,
+    'demo_ek_musteri' => 180,
+    'demo_ek_ilan_sahibi' => 20,
 ];
 
 // Yerel ayarlar (git'e girmez) varsa üzerine yazılır.

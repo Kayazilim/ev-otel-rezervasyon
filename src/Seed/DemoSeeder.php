@@ -35,6 +35,7 @@ use App\Model\UnitStatus;
 use App\Model\User;
 use App\Model\UserStatus;
 use App\Service\State\ReservationState;
+use App\Support\Settings;
 use App\Support\DateRange;
 use DateTimeImmutable;
 use RuntimeException;
@@ -42,7 +43,8 @@ use RuntimeException;
 /**
  * Örnek veri (ders kuralı: sunumda boş veriyle demo yapılmaz; AC-29: en az 10 birim, 3 oda tipi).
  * 8 ilan, 16 birim, 6 oda tipi; geçmiş, devam eden, bekleyen, iptal ve reddedilen rezervasyonlar;
- * her ilana birden çok yorum. Fotoğraf üretilmez (ders kuralı: resim, ikon veya çizim dosyası hazırlanmaz);
+ * her ilana birden çok yorum. Bunun üstüne SyntheticDataSeeder sabit tohumla büyük hacimli sentetik veri ekler
+ * (miktar config/app.php: demo_ek_ilan, demo_ek_musteri, demo_ek_ilan_sahibi). Fotoğraf üretilmez (ders kuralı: resim, ikon veya çizim dosyası hazırlanmaz);
  * ilanlar emoji yer tutucuyla görünür, fotoğrafı ilan sahibi panelinden yükler (FR-46). Veriler JSON
  * dosyalarına (veya seçiliyse MySQL'e) yazılır. Tarihler bugüne göre hesaplanır. Demo parolası README'de yazılıdır.
  */
@@ -64,6 +66,8 @@ final class DemoSeeder
 
     private int $reviewCount = 0;
 
+    private string $passwordHash = '';
+
     private DateTimeImmutable $today;
     private DateTimeImmutable $now;
 
@@ -73,13 +77,30 @@ final class DemoSeeder
         $this->today = $c->clock->today();
     }
 
-    /** @return array<string, int> */
-    public function run(): array
+    /** Betiklerin yükleme öncesi yazdığı bilgi: sentetik verinin hacmi (yalnızca MySQL deposunda üretilir). */
+    public static function volumeNote(Settings $settings): string
+    {
+        [$properties, $customers, $owners] = $settings->demoExtraVolume();
+        if ($properties === 0 && $customers === 0 && $owners === 0) {
+            return $settings->usesMySql()
+                ? 'Yalnızca el yapımı demo verisi yüklenecek (config/app.php: demo_ek_* = 0).'
+                : 'Yalnızca el yapımı demo verisi yüklenecek (sentetik veri yalnızca MySQL deposunda üretilir).';
+        }
+
+        return sprintf('El yapımı demo verisine ek olarak %d ilan, %d müşteri ve %d ilan sahibi üretilecek (sabit tohum). Bu işlem bir iki dakika sürebilir.', $properties, $customers, $owners);
+    }
+
+    /**
+     * @param bool $synthetic false ise yalnızca el yapımı demo verisi yüklenir (web isteğiyle tetiklenen
+     *        otomatik yüklemede kullanılır: büyük hacimli veri bir istek süresine sığmaz)
+     * @return array<string, int>
+     */
+    public function run(bool $synthetic = true): array
     {
         // Depodan bağımsız: JSON'da dosyalar, MySQL'de tablolar boşaltılır; yükleme tek işlemde yapılır.
         $this->c->resetStorage();
 
-        return $this->c->tx()->transactional(function (): array {
+        return $this->c->tx()->transactional(function () use ($synthetic): array {
             $amenities = $this->amenities();
             $this->seedUsers();
             $properties = $this->seedProperties($amenities);
@@ -87,15 +108,24 @@ final class DemoSeeder
             $this->seedCalendar();
             $reservations = $this->seedReservations();
             $this->seedExtras();
+            // Büyük hacimli sentetik veri (config/app.php demo_ek_*; testlerde 0 olduğundan eklenmez).
+            $extra = $synthetic ? (new SyntheticDataSeeder($this->c))->run($amenities, $this->passwordHash) : [];
 
-            return [
-                'kullanıcı' => count($this->users),
-                'ilan' => count($properties),
-                'oda/birim' => count($this->units),
+            $summary = [
+                'kullanıcı' => count($this->users) + ($extra['kullanıcı'] ?? 0),
+                'ilan' => count($properties) + ($extra['ilan'] ?? 0),
+                'oda/birim' => count($this->units) + ($extra['oda/birim'] ?? 0),
                 'oda tipi' => count(array_unique(array_map(fn (BookableUnit $u): string => $u->roomType->value, $this->units))),
-                'rezervasyon' => $reservations,
-                'yorum' => $this->reviewCount,
+                'rezervasyon' => $reservations + ($extra['rezervasyon'] ?? 0),
+                'yorum' => $this->reviewCount + ($extra['yorum'] ?? 0),
             ];
+            foreach (['ödeme', 'favori', 'bildirim', 'şikâyet', 'takvim'] as $key) {
+                if (isset($extra[$key])) {
+                    $summary[$key] = $extra[$key];
+                }
+            }
+
+            return $summary;
         });
     }
 
@@ -112,7 +142,7 @@ final class DemoSeeder
 
     private function seedUsers(): void
     {
-        $hash = password_hash(self::DEMO_PASSWORD, PASSWORD_DEFAULT);
+        $hash = $this->passwordHash = password_hash(self::DEMO_PASSWORD, PASSWORD_DEFAULT);
         $people = [
             'yonetici' => ['Sistem', 'Yöneticisi', 'yonetici@evotel.test', Role::Yonetici],
             'ayse' => ['Ayşe', 'Kaya', 'ayse@evotel.test', Role::IlanSahibi],

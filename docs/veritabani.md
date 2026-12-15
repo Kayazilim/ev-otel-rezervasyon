@@ -39,7 +39,7 @@ mysql -u root < database/schema.sql
 
 `database/schema.sql`, `database/migrations/001-004` dosyalarının sırayla birleştirilmiş halidir ve `evotel` veritabanını kendisi oluşturur. Migration'lar `schema_migrations` tablosunda izlenir (bu tablo ER'in parçası değil, kurulum aracının defteridir). Şema değişikliği her zaman yeni bir `00N_*.sql` dosyasıyla yapılır; mevcut migration düzenlenmez.
 
-Not: Örnek veri iki yoldan yüklenir: `composer migrate:fresh` (PHP `DemoSeeder`, tarihler bugüne göre) veya `database/ornek-veri.sql` (aynı seeder'ın 15.12.2026 tarihli `mysqldump` çıktısı: 15 kullanıcı, 8 ilan, 16 birim, 54 rezervasyon, 43 yorum; `schema_migrations` hariç).
+Not: Örnek veri iki yoldan yüklenir: `composer migrate:fresh` (PHP `DemoSeeder`, tarihler bugüne göre) veya `database/ornek-veri.sql` (aynı seeder'ın 15.12.2026 tarihli `mysqldump` çıktısı, yaklaşık 11 MB: el yapımı demo verisi + `SyntheticDataSeeder`'ın sabit tohumlu sentetik verisi; 215 kullanıcı, 68 ilan, 230 birim, 10.098 rezervasyon, 8.607 gece, 3.900 yorum, 9.513 ödeme; `schema_migrations` hariç). Sentetik veri yalnızca MySQL deposunda üretilir; JSON deposu el yapımı veriyle kalır.
 
 ## 2. Tablolar ve normalizasyon
 

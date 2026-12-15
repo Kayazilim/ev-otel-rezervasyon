@@ -47,7 +47,25 @@ final class Settings
         public readonly string $smtpSecure = 'tls',
         public readonly string $smtpUser = '',
         public readonly string $smtpPassword = '',
+        public readonly int $demoExtraProperties = 0,
+        public readonly int $demoExtraCustomers = 0,
+        public readonly int $demoExtraOwners = 0,
     ) {
+    }
+
+    /**
+     * Sentetik örnek veri hacmi [ek ilan, ek müşteri, ek ilan sahibi]. Yalnızca MySQL deposunda üretilir;
+     * JSON deposu el yapımı demo verisiyle olduğu gibi kalır ([0, 0, 0]).
+     *
+     * @return array{int, int, int}
+     */
+    public function demoExtraVolume(): array
+    {
+        if (!$this->usesMySql()) {
+            return [0, 0, 0];
+        }
+
+        return [$this->demoExtraProperties, $this->demoExtraCustomers, $this->demoExtraOwners];
     }
 
     public function usesMySql(): bool
@@ -111,6 +129,9 @@ final class Settings
             smtpSecure: in_array($smtpStr('secure', 'tls'), ['tls', 'ssl', 'yok'], true) ? $smtpStr('secure', 'tls') : 'tls',
             smtpUser: $smtpStr('user', ''),
             smtpPassword: $smtpStr('password', ''),
+            demoExtraProperties: max(0, $int('demo_ek_ilan', 0)),
+            demoExtraCustomers: max(0, $int('demo_ek_musteri', 0)),
+            demoExtraOwners: max(0, $int('demo_ek_ilan_sahibi', 0)),
         );
     }
 }

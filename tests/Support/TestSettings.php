@@ -15,7 +15,11 @@ use RuntimeException;
  */
 final class TestSettings
 {
-    public static function create(string $dir, string $logFile = '', bool $mailInbox = false): Settings
+    /**
+     * @param array{int, int, int} $demoExtra [ek ilan, ek müşteri, ek ilan sahibi]; varsayılan sentetik veri
+     *        üretmez (testler hızlı kalır).
+     */
+    public static function create(string $dir, string $logFile = '', bool $mailInbox = false, array $demoExtra = [0, 0, 0]): Settings
     {
         $env = static fn (string $name, string $default): string => is_string(getenv($name)) && getenv($name) !== '' ? (string) getenv($name) : $default;
         $root = dirname(__DIR__, 2);
@@ -35,6 +39,9 @@ final class TestSettings
             backupDir: $dir . '/backups',
             migrationsDir: $root . '/database/migrations',
             mailInbox: $mailInbox,
+            demoExtraProperties: $demoExtra[0],
+            demoExtraCustomers: $demoExtra[1],
+            demoExtraOwners: $demoExtra[2],
         );
         if ($settings->usesMySql() && !str_ends_with($settings->dbName, '_test')) {
             // Testler her seferinde tabloları boşaltır; gerçek veritabanı yanlışlıkla silinmesin.
