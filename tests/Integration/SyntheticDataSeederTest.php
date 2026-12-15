@@ -256,6 +256,81 @@ final class SyntheticDataSeederTest extends AppTestCase
         self::assertSame(15, $summary['kullanıcı']);
     }
 
+    /**
+     * Uzun geçmiş: ilanlar yavaş yavaş yayına girer, müşteriler zamanla kaydolur, yoğunluk mevsime göre değişir.
+     * Küçük hacim (6 ilan) ama ~3 yıllık aralık; her şey iş kurallarına ve ConsistencyAuditService'e uymalı.
+     */
+    #[Group('mysql')]
+    #[Group('VT-04')]
+    #[Group('T-11')]
+    public function testThreeYearHistoryIsRealisticAndConsistent(): void
+    {
+        if (!$this->usesMySql()) {
+            self::markTestSkipped('Sentetik veri yalnızca MySQL deposunda: composer test:mysql (EVOTEL_TEST_STORAGE=mysql).');
+        }
+        $base = $this->settings();
+        $long = new Settings(
+            dataDir: $base->dataDir,
+            uploadDir: $base->uploadDir,
+            mailDir: $base->mailDir,
+            viewsDir: $base->viewsDir,
+            storage: $base->storage,
+            dbHost: $base->dbHost,
+            dbPort: $base->dbPort,
+            dbName: $base->dbName,
+            dbUser: $base->dbUser,
+            dbPassword: $base->dbPassword,
+            backupDir: $base->backupDir,
+            migrationsDir: $base->migrationsDir,
+            demoExtraProperties: 6,
+            demoExtraCustomers: 30,
+            demoExtraOwners: 3,
+            demoHistoryDays: 1095,
+            demoFutureDays: 180,
+        );
+        $c = new \App\Core\Container($long, $this->clock);
+        $c->resetStorage();
+        (new DemoSeeder($c))->run();
+        $today = $this->clock->today();
+
+        $customers = [];
+        foreach ($c->users()->all() as $user) {
+            $customers[(int) $user->id] = $user;
+        }
+        $units = [];
+        foreach ($c->units()->all() as $unit) {
+            $units[(int) $unit->id] = $unit;
+        }
+        $properties = [];
+        foreach ($c->properties()->all() as $property) {
+            $properties[(int) $property->id] = $property;
+        }
+        $earliest = $today;
+        $summer = 0;
+        $winter = 0;
+        $firstStay = [];
+        foreach ($c->reservations()->all() as $reservation) {
+            $earliest = min($earliest, $reservation->checkIn);
+            self::assertLessThan(
+                $reservation->createdAt->format('Y-m-d'),
+                $customers[$reservation->customerId]->createdAt->format('Y-m-d'),
+                $reservation->number . ': müşteri kayıt gününden önce rezervasyon yok',
+            );
+            $propertyId = $units[$reservation->unitId]->propertyId;
+            $firstStay[$propertyId] = min($firstStay[$propertyId] ?? $reservation->checkIn, $reservation->checkIn);
+            if (in_array($properties[$propertyId]->city, ['Antalya', 'Muğla', 'İzmir'], true) && $reservation->checkIn < $today) {
+                $month = (int) $reservation->checkIn->format('n');
+                $summer += in_array($month, [6, 7, 8, 9], true) ? $reservation->nights() : 0;
+                $winter += in_array($month, [12, 1, 2, 3], true) ? $reservation->nights() : 0;
+            }
+        }
+        self::assertGreaterThan(900, \App\Support\Dates::daysBetween($earliest, $today), 'Yaklaşık 3 yıllık geçmiş');
+        self::assertGreaterThan($winter, $summer, 'Sahil ilanlarında yaz geceleri kıştan yoğun (mevsimsellik)');
+        $starts = array_values(array_map(static fn (\DateTimeImmutable $d): string => $d->format('Y-m'), $firstStay));
+        self::assertGreaterThan(1, count(array_unique($starts)), 'İlanlar aynı anda değil, zamanla yayına girer');
+        self::assertSame([], $c->consistencyAuditService()->violations(), 'T-11: 3 yıllık veride kesişme yok');
+    }
+
     #[Group('mysql')]
     #[Group('VT-04')]
     public function testTheSameSeedProducesTheSameListingsAndStays(): void

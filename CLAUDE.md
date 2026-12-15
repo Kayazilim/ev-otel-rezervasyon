@@ -15,14 +15,22 @@ Kaynaklar: `docs/srs.md` (SRS v2.3), `docs/tasarim.md`, `docs/asama2-teslim-doku
   `EVOTEL_DB_USER=root`, `EVOTEL_DB_PASSWORD=''`. Şifre hiçbir dosyaya yazılmaz; belgelerde "boş" diye geçer.
 - **Varsayılan veri deposu MySQL'dir** (15.12.2026, final aşaması, GitHub #77; `config/app.php` → `'storage' => 'mysql'`).
   Kurulum: WAMP MySQL'i başlat → `composer migrate:fresh` (veya phpMyAdmin'de `database/schema.sql` + `database/ornek-veri.sql`).
-  Örnek veri MySQL'de el yapımı demo + `SyntheticDataSeeder` (sabit tohum, `config/app.php` `demo_ek_*`; ~10 bin rezervasyon);
+  Örnek veri MySQL'de el yapımı demo + `SyntheticDataSeeder` (sabit tohum, `config/app.php` `demo_ek_*`, `demo_gecmis_gun`/`demo_gelecek_gun`; ~27,7 bin rezervasyon, 3 yıllık geçmiş; `migrate:fresh` ~3,5 dk, bellek `seed_memory_limit`);
   **JSON deposuna sentetik veri eklenmez** (kullanıcı kararı, 15.12.2026). JSON deposu `EVOTEL_STORAGE=json` ile hâlâ seçilebilir; testlerin kendi varsayılanı JSON'dur (`EVOTEL_TEST_STORAGE`).
   MySQL testleri: `EVOTEL_TEST_STORAGE=mysql EVOTEL_TEST_DB_PORT=<port> vendor/bin/phpunit` (veritabanı `evotel_test`).
 - Tablolar **3NF**'dir ve **Bölüm 3'teki ER diyagramına birebir uyar** (20 tablo). Bilinçli istisnalar yalnızca ER altında yazan
   ikisidir; yeni bir istisna gerekiyorsa önce sor, sonra tasarim.md'ye gerekçesiyle ekle.
 - **Tabloları oluşturan SQL**: `database/migrations/001_kullanicilar.sql`, `002_ilanlar.sql`, `003_rezervasyonlar.sql`,
-  `004_etkilesim.sql` (sırayla bir kez uygulanır, `schema_migrations` tablosu izler). Şema değişikliği **yalnızca yeni numaralı
-  migration** ile yapılır; eski migration düzenlenmez. Ders için tek parça `database/schema.sql` ve **örnek veri SQL dosyası**
+  `004_etkilesim.sql`, `005_gelismis.sql` (görünüm, yordam, tetikleyici, olay; `DELIMITER` içerir, `Migrator` böler),
+  `006_analiz_indeksleri.sql` (sırayla bir kez uygulanır, `schema_migrations` tablosu izler). Şema değişikliği **yalnızca yeni numaralı
+  migration** ile yapılır; eski migration düzenlenmez.
+- **SQL nesneleri** (ER'nin parçası değildir, **ER tabloları değişmez**; nesneler yalnızca yeni numaralı migration ile eklenir/değişir):
+  görünümler `v_rezervasyon_detay`, `v_ilan_ozet`, `v_odeme_ozet`; yordam `sp_doluluk_gelir_raporu`; tetikleyiciler
+  `trg_reservations_bu_durum` (durum geçişi), `trg_reservations_bu_fiyat` (`total_price` değişmez, BR-16),
+  `trg_properties_bd_silme` (kazara ilan silme koruması; `foreign_key_checks = 0` iken atlanır); olay `ev_temizlik`
+  (süresi geçmiş jeton ve eski kilitleri siler; rezervasyon durumlarına dokunmaz; test veritabanında kapalıdır).
+  Uygulama kodu bunları kullanmaz; ayrıntı `docs/veritabani.md` bölüm 8. Yönetici analizleri `database/sorgular/analiz-*.sql`
+  (`RANK`, `LAG`, `NTILE`) ve `MySqlAnalyticsRepository`; eşikleri `config/app.php` `analiz_*`. Ders için tek parça `database/schema.sql` ve **örnek veri SQL dosyası**
   `database/ornek-veri.sql` (phpMyAdmin / `mysql -u root` ile içe aktarılabilir) bulunmalıdır; yoksa veritabani-uzmani ajanı üretir.
 - Şema biçimi: InnoDB, `utf8mb4`, para `DECIMAL(10,2)` (TRY), tarih `DATE`/`DATETIME`, sabit seçenekler `ENUM`;
   `reservation_no`, `idempotency_key`, `token_hash`, `file_name` `ascii_bin`. Sütun boyutları servis doğrulamalarıyla eşit.
@@ -36,7 +44,9 @@ Kaynaklar: `docs/srs.md` (SRS v2.3), `docs/tasarim.md`, `docs/asama2-teslim-doku
   `ix_reservations_hold (status, expires_at)` → süresi dolan bekletmeler ·
   `uq_nights_unit_night (unit_id, night_date)` → çift rezervasyona son savunma ·
   `ix_properties_status_city (status, city)` → arama · `uq_reservations_idempotency` → çift gönderim (FR-35) ·
-  `uq_reviews_reservation` → rezervasyon başına tek yorum. Yeni sorgu eklenince gerekçe de güncellenir.
+  `uq_reviews_reservation` → rezervasyon başına tek yorum ·
+  `ix_reservations_checkin (check_in, status, unit_id, customer_id)` (006) → `check_in` aralığıyla başlayan analiz sorguları
+  (müşteri segmenti, iptal/ret; aylık trendde kazanç yok, bkz. `docs/veritabani.md` 8.6). Yeni sorgu eklenince gerekçe de güncellenir.
 - SQL **yalnızca PDO hazırlanmış ifadeleri** (`?`) ile ve **yalnızca `src/Repository/MySql/`** içinde; `ATTR_EMULATE_PREPARES=false`.
   Ekle-veya-güncelle: `INSERT … ON DUPLICATE KEY UPDATE col = ?` (`VALUES()` ve satır takma adı yok — MySQL 8/MariaDB uyumu).
   MySQL 1062 → `UniqueConstraintException`; 1205/1213 → en çok 2 yeniden deneme → `BusyException`.
@@ -57,6 +67,8 @@ Kaynaklar: `docs/srs.md` (SRS v2.3), `docs/tasarim.md`, `docs/asama2-teslim-doku
   "Yoğunluk var, lütfen tekrar deneyin". Yalıtım düzeyi **READ COMMITTED** (REPEATABLE READ'e geçilmez).
 - **Üç katmanlı koruma** korunur: (1) `BookingConflictService` uygulama kuralı, (2) transaction + birim satır kilidi,
   (3) `reservation_nights` üzerinde `UNIQUE(unit_id, night_date)` — kaldırılmaz (JSON'da `JsonSchema` aynı kısıtı uygular).
+  Durum tetikleyicisi `trg_reservations_bu_durum` bunlara **dördüncü savunma katmanı** olarak eklenir (uygulamayı atlayan
+  doğrudan SQL'de geçersiz durum geçişini reddeder); uygulama kontrolünün (`ReservationStateMachine`, koşullu UPDATE) yerine geçmez, onlar kaldırılmaz.
 - Aşama 2 JSON deposu: tüm yazma `JsonDatabase::transaction()` içinde tek `flock(LOCK_EX)` altında, `.tmp` + `.journal.json`
   + atomik `rename()`. `file_put_contents` ile doğrudan yazma yok.
 - Doğrulama: `tests/Concurrency/ParallelReservationTest.php` — 50 paralel istekte **tam 1 başarı, 49 çakışma** (T-05); uygulama

@@ -19,7 +19,7 @@ Tesis sahibi oda veya ev ilanı açar ve fiyat kurallarını tanımlar. Misafir 
 | --- | --- | --- |
 | 1. Projelendirme | [SRS](docs/srs.md), [tasarım belgesi](docs/tasarim.md) | Tamamlandı |
 | 2. Veritabanısız geliştirme (vize) | Tüm işlevler; veriler `storage/data` altındaki **JSON dosyalarında** | Tamamlandı; `EVOTEL_STORAGE=json` ile hâlâ seçilebilir |
-| 3. Veritabanı (final) | Aynı Repository arayüzlerinin PDO + MySQL uygulaması, birleşik şema (`database/schema.sql`), örnek veri (`database/ornek-veri.sql`), JOIN'li rapor, transaction + satır kilidi, indeks gerekçesi ([veritabani.md](docs/veritabani.md)) | **Etkin depo** (varsayılan: MySQL) |
+| 3. Veritabanı (final) | Aynı Repository arayüzlerinin PDO + MySQL uygulaması, birleşik şema (`database/schema.sql`), örnek veri (`database/ornek-veri.sql`), JOIN'li rapor, transaction + satır kilidi, indeks gerekçesi ([veritabani.md](docs/veritabani.md)); görünüm, saklı yordam, tetikleyici ve olay, yönetici analiz sorguları (pencere fonksiyonları) ve 27 bini aşkın rezervasyonluk örnek veri | **Etkin depo** (varsayılan: MySQL) |
 
 GitHub'da her SRS gereksinimi bir issue'dur; aşamalar milestone olarak, iş akışı Projects panosunda (Yapılacak / Yapılıyor / Bitti) izlenir: [milestone'lar](https://github.com/Kayazilim/ev-otel-rezervasyon/milestones) · [issue'lar](https://github.com/Kayazilim/ev-otel-rezervasyon/issues) · [Projects panosu](https://github.com/users/Kayazilim/projects/1). Pano private'tır; ekip üyeleri erişimi depo sahibinden ister.
 
@@ -66,7 +66,7 @@ PowerShell'de: `Copy-Item config/yerel.ornek.php config/yerel.php`. Dosyadaki `d
 composer migrate:fresh
 ```
 
-ya da phpMyAdmin'de (veritabanı seçmeden) İçe Aktar sekmesinden önce `database/schema.sql` (`evotel` veritabanını kendisi oluşturur), sonra `database/ornek-veri.sql` dosyasını yükleyin (yaklaşık 11 MB; WAMP phpMyAdmin'i kabul eder). Dosyalar `USE evotel` içerdiği için ad her zaman `evotel`'dir; başka bir ad için `composer migrate:fresh` ile birlikte `EVOTEL_DB_NAME` veya `config/yerel.php` kullanın. Yeniden yüklemek için önce `evotel` veritabanını silin. Komut satırı eşdeğeri (Git Bash, macOS, Linux; `mysql` PATH'te değilse WAMP'ta tam yolu `/c/wamp64/bin/mysql/mysql8.4.7/bin/mysql.exe`):
+Tam hacimli örnek veri üretildiği için bu komut yaklaşık 3,5 dakika sürer (206 sn ölçüldü); bitene kadar bekleyin. Bellek ayarı gerekmez: `bin/migrate.php` ve `bin/seed.php` `config/app.php` içindeki `seed_memory_limit` (1G) değerini kendileri uygular (varsayılan 128M ile de çalışır). Ya da phpMyAdmin'de (veritabanı seçmeden) İçe Aktar sekmesinden önce `database/schema.sql` (`evotel` veritabanını kendisi oluşturur; görünüm, yordam, tetikleyici ve olayları da kurar), sonra `database/ornek-veri.sql` dosyasını yükleyin (yaklaşık 32 MB, `mysql` istemcisiyle birkaç saniye; phpMyAdmin'de yükleme sınırı küçükse `upload_max_filesize` ve `post_max_size` değerlerini yükseltin veya komut satırını kullanın). Dosyalar `USE evotel` içerdiği için ad her zaman `evotel`'dir; başka bir ad için `composer migrate:fresh` ile birlikte `EVOTEL_DB_NAME` veya `config/yerel.php` kullanın. Yeniden yüklemek için önce `evotel` veritabanını silin. Komut satırı eşdeğeri (Git Bash, macOS, Linux; `mysql` PATH'te değilse WAMP'ta tam yolu `/c/wamp64/bin/mysql/mysql8.4.7/bin/mysql.exe`):
 
 ```bash
 mysql -u root --default-character-set=utf8mb4 < database/schema.sql
@@ -142,7 +142,7 @@ Tüm demo hesaplarının parolası: `Demo1234!`. Bu parola ve hesaplar yalnızca
 
 Örnek veri: 15 kullanıcı, 8 ilan, 16 oda/birim, 6 oda tipi, 54 rezervasyon (tamamlanan, devam eden, bekleyen, iptal, ret, süresi dolan), 43 yorum (her ilanda 4–7, yalnızca tamamlanmış konaklamalardan). Ayrıca takvim istisnaları, sezon/hafta sonu/uzun konaklama kuralları, KDV ve temizlik ücreti var.
 
-**Büyük hacimli sentetik veri (yalnızca MySQL):** `composer migrate:fresh` / `composer seed` MySQL deposunda el yapımı verinin üstüne sabit tohumlu sentetik veri ekler: toplam 215 kullanıcı (5'i kısıtlı), 68 ilan (20 şehir; 1'i yönetici tarafından kaldırılmış), 230 birim, 10.098 rezervasyon (her durumdan), 3.900 yorum, 10.230 ödeme kaydı (664'ü başarısız deneme), 436 favori, 2.229 bildirim, 21 şikâyet, 26.152 denetim kaydı. Sentetik veri de aynı servislerle (fiyat, iade, durum makinesi) üretilir; tutarlılık denetimi 0 ihlal verir. Yükleme WAMP'ta yaklaşık 1–1,5 dakika sürer. Hacim `config/app.php` içinde `demo_ek_ilan`, `demo_ek_musteri`, `demo_ek_ilan_sahibi` ayarlarıyla değişir (0 = yalnızca el yapımı veri). JSON deposu (`EVOTEL_STORAGE=json`) yalnızca el yapımı demo verisiyle kalır; ilk web isteğiyle tetiklenen otomatik yükleme de yalnızca el yapımı veriyi yükler.
+**Büyük hacimli sentetik veri (yalnızca MySQL):** `composer migrate:fresh` / `composer seed` MySQL deposunda el yapımı verinin üstüne sabit tohumlu sentetik veri ekler: toplam 655 kullanıcı (611 müşteri, 43 ilan sahibi, 1 yönetici; 15'i kısıtlı), 88 ilan (31 şehir; 1'i yönetici tarafından kaldırılmış), 280 birim, 27.749 rezervasyon (her durumdan; girişleri 16.12.2023 – 12.06.2027, yani 3 yıllık geçmiş ve yaklaşık 180 gün ileri), 13.147 yorum, 28.196 ödeme kaydı (1.875'i başarısız deneme), 1.389 favori, 4.659 bildirim, 129 şikâyet, 75.354 denetim kaydı. İlanlar tarih içinde yavaş yavaş yayına girer ve rezervasyonlar mevsimsellik gösterir. Sentetik veri de aynı servislerle (fiyat, iade, durum makinesi) üretilir; tutarlılık denetimi 0 ihlal verir. Yükleme WAMP'ta yaklaşık 3,5 dakika sürer (`composer migrate:fresh` 206 sn ölçüldü). Hacim `config/app.php` içinde `demo_ek_ilan` (80), `demo_ek_musteri` (600), `demo_ek_ilan_sahibi` (40), `demo_gecmis_gun` (1095) ve `demo_gelecek_gun` (180) ayarlarıyla değişir (ek ilan, müşteri ve ilan sahibi 0 = yalnızca el yapımı veri); üretim belleği `seed_memory_limit` ile sınırlanır. JSON deposu (`EVOTEL_STORAGE=json`) yalnızca el yapımı demo verisiyle kalır; ilk web isteğiyle tetiklenen otomatik yükleme de yalnızca el yapımı veriyi yükler.
 
 ### Senaryo rehberi (örnek veride neyi nerede görürsünüz)
 
@@ -159,16 +159,17 @@ Aşağıdakiler `composer migrate:fresh` (veya `schema.sql` + `ornek-veri.sql`) 
 | Başarısız ödeme | Sentetik veri: süresi dolan taleplerin yarısında tek başarısız deneme; her 20. onaylı/tamamlanmış rezervasyonda önce başarısız, sonra başarılı ödeme | Veritabanında `payments.status = 'basarisiz'` (arayüz başarısız denemeleri listelemez; canlı denemek için önizleme ekranında "Başarısız" seçin) |
 | Yorum (yalnızca tamamlanan konaklama), puan dağılımı | `elif@`, `emre@`, `merve@` … `@evotel.test` | İlan sayfası → Yorumlar |
 | Yorum denetimi (gizlenen / incelemede yorumlar) | `yonetici@evotel.test` | Yönetim → Yorum denetimi; Denetim kaydı (`yorum_denetimi`) |
-| Şikâyet akışı (Yeni → İnceleniyor → Çözüldü / Reddedildi, sahibine bildirim) | `ali@evotel.test` (yeni şikâyet), `yonetici@evotel.test` | Şikâyetlerim; Yönetim → Şikâyetler (21) |
-| Hesap kısıtlama (kısıtlı hesap giriş yapamaz) | `yonetici@evotel.test`; kısıtlı hesaplar ör. `busra.ozkan@evotel.test` | Yönetim → Kullanıcılar (durum: kısıtlı, 5 hesap); Denetim kaydı (`hesap_durumu`) |
-| İlan kaldırma: gelecek rezervasyonlar %100 iadeyle iptal, müşterilere ve sahibine bildirim | `yonetici@evotel.test` | Yönetim → İlanlar: Kadıköy Business Otel "kaldırıldı" (58 rezervasyon "Yönetici:" nedeniyle iptal) |
+| Şikâyet akışı (Yeni → İnceleniyor → Çözüldü / Reddedildi, sahibine bildirim) | `ali@evotel.test` (yeni şikâyet), `yonetici@evotel.test` | Şikâyetlerim; Yönetim → Şikâyetler (129: 27 yeni, 26 inceleniyor, 51 çözüldü, 25 reddedildi) |
+| Hesap kısıtlama (kısıtlı hesap giriş yapamaz) | `yonetici@evotel.test`; kısıtlı hesaplar ör. `cem.bozkurt@evotel.test` | Yönetim → Kullanıcılar (durum: kısıtlı, 15 hesap); Denetim kaydı (`hesap_durumu`) |
+| İlan kaldırma: gelecek rezervasyonlar %100 iadeyle iptal, müşterilere ve sahibine bildirim | `yonetici@evotel.test` | Yönetim → İlanlar: Çankaya Loft Daire "kaldırıldı" (toplam 14 rezervasyon "Yönetici:" nedeniyle iptal) |
 | Takvim istisnası (kapalı gün, özel fiyat) | `ayse@evotel.test` | Panel → Takvim / Fiyat (Karadeniz 103 bakımda; Uzungöl yılbaşı özel fiyat) |
-| Taslak / pasif ilan, pasif oda | Sentetik ilan sahipleri | Yönetim → İlanlar (2 taslak, 3 pasif); 9 pasif birim |
+| Taslak / pasif ilan, pasif oda | Sentetik ilan sahipleri | Yönetim → İlanlar (3 taslak, 4 pasif); pasif birimler |
 | Favoriler, bildirimler | Müşteri hesapları | Favorilerim, 🔔 Bildirimler |
 | Doluluk ve gelir raporu (JOIN'li sorgu), CSV | `ayse@evotel.test` (kendi ilanları), `yonetici@evotel.test` (tümü) | Panel → Doluluk ve gelir; Yönetim → Rapor |
+| Yönetici analizleri: şehir performansı (`RANK`), aylık trend (`LAG`), iptal/ret oranı, müşteri segmenti (`NTILE`) | `yonetici@evotel.test` | Yönetim → Rapor (dönem seçilerek); SQL'ler `database/sorgular/analiz-*.sql` |
 | Denetim kaydı ve çift rezervasyon tutarlılık denetimi | `yonetici@evotel.test` | Yönetim → Denetim kaydı; Yönetim paneli (0 sorun) |
 
-Kapsam: her rol (müşteri 191, ilan sahibi 23, yönetici 1) ve şemadaki her durum değeri (rezervasyon, ilan, birim, ödeme, yorum, şikâyet, takvim, fiyat kuralı) en az bir kayıtla temsil edilir. Yalnızca ödeme "beklemede" durumu yoktur, çünkü uygulama o durumu hiç kullanmaz. `photos` (ders kuralı: görsel üretilmez), `login_attempts` ve `password_reset_tokens` (çalışma anında dolan güvenlik tabloları) boş gelir. Kapsamı denetleyen testler: `tests/Integration/SyntheticDataSeederTest.php` (`composer test:mysql`).
+Kapsam: her rol (müşteri 611, ilan sahibi 43, yönetici 1) ve şemadaki her durum değeri (rezervasyon, ilan, birim, ödeme, yorum, şikâyet, takvim, fiyat kuralı) en az bir kayıtla temsil edilir. Yalnızca ödeme "beklemede" durumu yoktur, çünkü uygulama o durumu hiç kullanmaz. `photos` (ders kuralı: görsel üretilmez), `login_attempts` ve `password_reset_tokens` (çalışma anında dolan güvenlik tabloları) boş gelir. Kapsamı denetleyen testler: `tests/Integration/SyntheticDataSeederTest.php` (`composer test:mysql`).
 
 **Fotoğraflar:** ders kuralı gereği resim, ikon veya çizim dosyası hazırlanmaz; örnek veride ilanlar emoji yer tutucuyla görünür. Gerçek fotoğraflar ilan sahibi panelinden (İlanlarım → Fotoğraflar) yüklenir (FR-46). Örnek veri fotoğraf üretmez; çizim üreten kod depoda yoktur.
 
@@ -234,7 +235,7 @@ composer test
 
 | Komut | Ne yapar |
 | --- | --- |
-| `composer test` | Tüm PHPUnit testleri, JSON deposunda (302 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
+| `composer test` | Tüm PHPUnit testleri, JSON deposunda (358 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
 | `composer test:mysql` | Aynı testler MySQL'de (`evotel_test` veritabanı; `EVOTEL_TEST_DB_HOST/PORT/USER/PASSWORD`). Testler her seferinde tabloları boşalttığı için adı `_test` ile bitmeyen veritabanında çalışmaz. |
 | `composer test:hizli` | Eşzamanlılık testleri hariç |
 | `composer kapsam` | Satır kapsamı (Xdebug gerekir; HTML rapor `coverage/`) |
@@ -244,7 +245,7 @@ composer test
 | `composer analiz` | PHPStan statik analiz (seviye 6; `src`, `bin`, `config`, `tests`) |
 | `composer stil` / `composer stil:duzelt` | PSR-12 kod stili denetimi / otomatik düzeltme |
 
-Son çalıştırma (15.12.2026): `composer test` JSON deposunda 302 test / 1927 doğrulama (50 test MySQL'e özel olduğu için atlanır), `composer test:mysql` MySQL 8.4'te 302 test / 12.920 doğrulama / 1 atlanan, hepsi geçti. PHPStan ve PHPCS hatasız. Kural bozma deneyi ve kapsam (13.11.2026 ölçümü): 7 kuralın 7'sinde ilgili testler kırıldı. NFR-16 satır kapsamı: BookingConflictService %96,4 · ReservationService %99,7 · AvailabilityService %98,4 · PricingService %96,8.
+Son çalıştırma (15.12.2026): `composer test` JSON deposunda 358 test / 2102 doğrulama (74 test MySQL'e özel olduğu için atlanır), `composer test:mysql` MySQL 8.4'te 358 test / 14.430 doğrulama / 1 atlanan, hepsi geçti. PHPStan ve PHPCS hatasız. Kural bozma deneyinde (15.12.2026) 7 kuralın 7'sinde ilgili testler kırıldı. Kapsam (13.11.2026 ölçümü): NFR-16 satır kapsamı: BookingConflictService %96,4 · ReservationService %99,7 · AvailabilityService %98,4 · PricingService %96,8.
 
 Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group FR-18` (her test doğruladığı gereksinim kodunu `#[Group]` olarak taşır).
 
@@ -283,11 +284,11 @@ Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group F
 | **Framework yok** | Çalışma zamanı bağımlılığı yalnızca PHP ve eklentileri (`ArchitectureTest::testNoFrameworkIsUsed`) |
 | **Tasarım:** en az 2 desen + gerekçe | Repository, Strategy (fiyat ve iade), State (rezervasyon durumu) — [tasarim.md 5](docs/tasarim.md) |
 | **Veri erişimi:** Repository arayüzü; varsayılan PDO + MySQL, alternatif JSON (`EVOTEL_STORAGE=json`) | `src/Repository/*Interface.php`, `src/Repository/Json/`, `src/Repository/MySql/`; seçim tek yerde `Container::repository()` |
-| **Veritabanı:** 3NF, SQL migration, seed, JOIN'li rapor | `database/migrations/001–004.sql`, `bin/migrate.php --seed`, `MySqlReservationRepository::reportRows()` ve `database/sorgular/doluluk-gelir-raporu.sql` |
+| **Veritabanı:** 3NF, SQL migration, seed, JOIN'li rapor | `database/migrations/001–006.sql`, `bin/migrate.php --seed`, `MySqlReservationRepository::reportRows()` ve `database/sorgular/doluluk-gelir-raporu.sql`; 3 görünüm (`v_rezervasyon_detay`, `v_ilan_ozet`, `v_odeme_ozet`), saklı yordam `sp_doluluk_gelir_raporu`, 3 tetikleyici, `ev_temizlik` olayı (`005_gelismis.sql`); analiz sorguları `database/sorgular/analiz-*.sql` (`RANK`, `LAG`, `NTILE`), `ix_reservations_checkin` (`006_analiz_indeksleri.sql`); ayrıntı [veritabani.md](docs/veritabani.md) bölüm 8 |
 | **Eşzamanlılık:** transaction ve satır kilidi | MySQL: `BEGIN … SELECT … FOR UPDATE … COMMIT`, kilit bekleme 5 sn, 2 yeniden deneme; JSON: dosya kilidi; koşullu güncelleme + `UNIQUE(birim, gece)`; 50 süreçli testler |
 | **Güvenlik:** hazırlıklı ifadeler, `password_hash`, XSS kaçışı, CSRF, `session_regenerate_id`, her işlemde yetki | `MySqlDatabase` (`ATTR_EMULATE_PREPARES=false`), `AuthService`, `e()`, `Kernel` (CSRF), `Auth::login` ve parola değişiminde oturum kimliği yenileme, rota yetkisi + servislerde sahiplik denetimi |
 | **Etkileşim:** JSON döndüren AJAX ucu | `GET /api/musaitlik` (`ApiController`), `GET /api/rezervasyon/{no}/durum` (JSON ile kısmi yenileme) + 3 kendiliğinden yenilenen HTML bölümü (`/parca/...`); beklenmeyen yanıtta kullanıcıya uyarı |
-| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (302 test), [docs/izlenebilirlik.md](docs/izlenebilirlik.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
+| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (358 test), [docs/izlenebilirlik.md](docs/izlenebilirlik.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
 | **Kod kalitesi:** PHPStan, hatasız çalışma, anlaşılır hata mesajları | `composer analiz` (seviye 6, testler dahil), alan bazlı doğrulama mesajları, JSON uçta JSON hata, depo erişilemezse 503 ve açıklama |
 | **Süreç:** GitHub deposu, anlamlı commit geçmişi, Projects backlog, README | Bu depo; her SRS gereksinimi bir issue, 3 aşama milestone'u, [GitHub Projects panosu](https://github.com/users/Kayazilim/projects/1) (Yapılacak / Yapılıyor / Bitti, SRS önceliği, aşama görünümleri; issue kapanınca veya PR birleşince kart kendiliğinden Bitti'ye geçer), PR ile birleştirme |
 
@@ -315,7 +316,7 @@ config/      app.php (süre, limit, oran, depo ve e-posta ayarları), routes.php
              yerel.ornek.php (yerel.php örneği: SMTP gibi git'e girmeyen ayarlar)
 src/         Core, Controller, Service, Repository (Json, MySql), Model, Support, Exception, Seed
 views/       Bootstrap görünümleri (her çıktı e() ile kaçışlanır)
-database/    schema.sql (birleşik şema), ornek-veri.sql (örnek veri), migrations/ (MySQL şeması, 3NF), sorgular/ (JOIN'li rapor sorgusu)
+database/    schema.sql (birleşik şema), ornek-veri.sql (örnek veri), migrations/ (001–004 tablolar, 3NF; 005 görünüm, yordam, tetikleyici, olay; 006 analiz indeksi), sorgular/ (JOIN'li rapor sorgusu ve 4 analiz sorgusu `analiz-*.sql`)
 bin/         seed.php, gorev.php, migrate.php, yedek.php, izlenebilirlik.php, izlenebilirlik-mysql.php, kural-boz.php, eposta-dene.php
 storage/     data (JSON tablolar), uploads, logs, mail (simüle e-posta), backups – web'den erişilemez
 tests/       Unit, Integration, Concurrency, Support/InMemory (bellekteki sahte depolar) (+ bin/rezervasyon-isci.php paralel süreç, bin/sahte-smtp.php)

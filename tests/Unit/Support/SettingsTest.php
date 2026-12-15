@@ -38,6 +38,15 @@ final class SettingsTest extends TestCase
         self::assertSame(3, $s->alternativeCount, 'FR-36: en çok 3 alternatif');
     }
 
+    public function testAnalysisAndSeedSettingsComeFromConfig(): void
+    {
+        $s = Settings::fromArray(self::config());
+        self::assertSame([3, 10, 12, 731], [$s->analysisMinReservations, $s->analysisTopN, $s->analysisTrendMonths, $s->reportMaxDays]);
+        self::assertSame('1G', $s->seedMemoryLimit);
+        self::assertSame('1G', Settings::fromArray([])->seedMemoryLimit);
+        self::assertSame(1, Settings::fromArray(['analiz_ilk_n' => 0])->analysisTopN, 'en az 1');
+    }
+
     #[Group('NFR-17')]
     public function testServerTimezoneIsIstanbul(): void
     {
@@ -95,6 +104,19 @@ final class SettingsTest extends TestCase
             putenv('EVOTEL_STORAGE');
         }
         self::assertSame('json', Settings::fromArray(['storage' => 'bilinmeyen'])->storage, 'Geçersiz değer JSON\'a düşer');
+    }
+
+    /** Örnek veri aralığı config/app.php'den gelir (yaklaşık 3 yıl geçmiş); ayar yoksa küçük varsayılan, çok küçük değer 30 güne yükseltilir. */
+    public function testDemoDataWindowComesFromConfigWithSafeDefaults(): void
+    {
+        $s = Settings::fromArray(self::config());
+        self::assertGreaterThanOrEqual(1000, $s->demoHistoryDays, 'Yaklaşık 3 yıllık geçmiş');
+        self::assertGreaterThanOrEqual(150, $s->demoFutureDays);
+
+        $defaults = Settings::fromArray([]);
+        self::assertSame([300, 150], [$defaults->demoHistoryDays, $defaults->demoFutureDays]);
+        $tiny = Settings::fromArray(['demo_gecmis_gun' => 1, 'demo_gelecek_gun' => -5]);
+        self::assertSame([30, 30], [$tiny->demoHistoryDays, $tiny->demoFutureDays]);
     }
 
     #[Group('FR-04')]

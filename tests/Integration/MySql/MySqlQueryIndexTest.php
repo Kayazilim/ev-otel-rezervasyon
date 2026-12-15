@@ -34,7 +34,7 @@ use Tests\Support\RecordingMySqlDatabase;
 #[Group('mysql')]
 final class MySqlQueryIndexTest extends AppTestCase
 {
-    private const MIGRATIONS = ['001_kullanicilar.sql', '002_ilanlar.sql', '003_rezervasyonlar.sql', '004_etkilesim.sql'];
+    private const MIGRATIONS = ['001_kullanicilar.sql', '002_ilanlar.sql', '003_rezervasyonlar.sql', '004_etkilesim.sql', '005_gelismis.sql', '006_analiz_indeksleri.sql'];
 
     private int $customerId;
 
@@ -159,7 +159,8 @@ final class MySqlQueryIndexTest extends AppTestCase
         $repo->reportRows($this->ownerIds[0], $this->range('2026-01-01', '2026-03-01')); // MySqlReservationRepository::reportRows
         self::assertMatchesRegularExpression('/\bJOIN\b/i', $rec->log[0]['sql']);
         $plan = $this->explainLast($rec);
-        $this->assertUsesKey($plan, 'r', 'ix_reservations_overlap');
+        // 006 sonrası dar tarih aralığında optimize edici ix_reservations_checkin'i (range) da seçebilir; ikisi de indekstir.
+        $this->assertUsesKey($plan, 'r', ['ix_reservations_overlap', 'ix_reservations_checkin']);
         $this->assertUsesKey($plan, 'p', 'ix_payments_reservation');
         foreach ($plan as $row) {
             self::assertNotSame('ALL', $row['type'], 'Tablo ' . $row['table'] . ' tam taranmamalı: ' . json_encode($plan));
@@ -169,7 +170,7 @@ final class MySqlQueryIndexTest extends AppTestCase
         $rec->clearLog();
         $repo->reportRows(null, $this->range('2026-01-01', '2026-03-01'));
         $plan = $this->explainLast($rec);
-        $this->assertUsesKey($plan, 'r', 'ix_reservations_overlap');
+        $this->assertUsesKey($plan, 'r', ['ix_reservations_overlap', 'ix_reservations_checkin']);
         $this->assertUsesKey($plan, 'p', 'ix_payments_reservation');
     }
 
@@ -181,7 +182,7 @@ final class MySqlQueryIndexTest extends AppTestCase
         $declared = []; // ad => sütunlar (migration'dan)
         foreach (self::MIGRATIONS as $file) {
             $sql = (string) file_get_contents($root . '/database/migrations/' . $file);
-            preg_match_all('/^\s*(?:UNIQUE\s+)?KEY\s+(\w+)\s*\(([^)]+)\)/mi', $sql, $m, PREG_SET_ORDER);
+            preg_match_all('/^\s*(?:ADD\s+)?(?:UNIQUE\s+)?KEY\s+(\w+)\s*\(([^)]+)\)/mi', $sql, $m, PREG_SET_ORDER);
             foreach ($m as $hit) {
                 $declared[$hit[1]] = array_map(fn (string $c): string => trim($c, " `"), explode(',', $hit[2]));
             }

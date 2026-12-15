@@ -46,7 +46,10 @@ use Random\Randomizer;
  *
  * Sabit tohumlu (Mt19937) üretici kullanılır; aynı gün aynı ayarla çalıştırıldığında aynı ilanlar, kişiler,
  * tarihler ve puanlar oluşur. Miktar config/app.php'deki demo_ek_ilan, demo_ek_musteri ve demo_ek_ilan_sahibi
- * değerlerinden gelir (testlerde 0). Kurallar el yapımı veriyle aynıdır:
+ * değerlerinden, zaman aralığı demo_gecmis_gun / demo_gelecek_gun değerlerinden gelir (testlerde miktar 0).
+ * Gerçekçilik: ilanlar geçmiş boyunca yavaş yavaş yayına girer (ilanın ilk rezervasyonu yayına girişinden
+ * önce olmaz), müşteriler zamanla kaydolur (rezervasyonu kayıt tarihinden önce olmaz), yoğunluk bölgenin
+ * mevsimine göre değişir (sahilde yaz, dağda kış, tarihi şehirde ilkbahar/sonbahar). Kurallar el yapımı veriyle aynıdır:
  *  - Her birimin rezervasyonları zaman çizelgesinde art arda dizilir; aynı birimde geceler hiç kesişmez (T-11).
  *  - Tutarlar PricingService ile hesaplanır; fiyat kalemleri ve toplam BR-23–26'ya uyar.
  *  - İptal iadesi RefundService ile iptal tarihine göre hesaplanır (BR-17, BR-29); ret ve süre dolumunda tam iade.
@@ -58,6 +61,9 @@ final class SyntheticDataSeeder
 {
     /** Tohum değişirse üretilen veri de değişir; belgelerdeki sayılar bu tohumla alınmıştır. */
     public const SEED = 20261215;
+
+    /** Senaryo adımında rezervasyonların bir seferde okunduğu birim sayısı (bellek içindir, veriyi etkilemez). */
+    private const UNIT_CHUNK = 20;
 
     private Randomizer $rnd;
     private DateTimeImmutable $today;
@@ -81,8 +87,17 @@ final class SyntheticDataSeeder
     /** @var array<int, array<string, true>> birim id => gelecekte dolu geceler (takvim istisnası çakışmasın) */
     private array $busyNights = [];
 
-    /** @var array<int, list<int>> müşteri id => konakladığı ilanlar */
+    /** @var array<int, list<array{int, DateTimeImmutable}>> müşteri id => konakladığı [ilan id, çıkış günü] */
     private array $stayedAt = [];
+
+    /** @var array<int, DateTimeImmutable> ilan id => yayına giriş günü (ER'de sütun yok; yalnızca üretim sırasında kullanılır) */
+    private array $launchDay = [];
+
+    /** @var list<string> müşterilerin kayıt günleri (Y-m-d), artan sıralı; $customers ile aynı sırada */
+    private array $customerDays = [];
+
+    private int $historyDays = 300;
+    private int $futureDays = 150;
 
     /** @var array<string, int> */
     private array $stats = [
@@ -139,6 +154,28 @@ final class SyntheticDataSeeder
         'Eskişehir' => [['Odunpazarı', 'Tepebaşı'], 'tarih'],
         'Konya' => [['Meram', 'Selçuklu'], 'tarih'],
         'Sakarya' => [['Sapanca', 'Kartepe yolu'], 'dag'],
+        'Mersin' => [['Kızkalesi', 'Erdemli', 'Silifke'], 'sahil'],
+        'Hatay' => [['Antakya', 'Samandağ'], 'tarih'],
+        'Şanlıurfa' => [['Balıklıgöl', 'Eyyübiye'], 'tarih'],
+        'Kayseri' => [['Erciyes', 'Talas'], 'dag'],
+        'Karabük' => [['Safranbolu', 'Yenice'], 'tarih'],
+        'Tekirdağ' => [['Şarköy', 'Mürefte', 'Barbaros'], 'sahil'],
+        'Sinop' => [['Merkez', 'Gerze', 'Akliman'], 'sahil'],
+        'Denizli' => [['Pamukkale', 'Karahayıt'], 'tarih'],
+        'Edirne' => [['Selimiye', 'Karaağaç'], 'tarih'],
+        'Kastamonu' => [['İnebolu', 'Küre', 'Daday'], 'dag'],
+    ];
+
+    /**
+     * Bölge => ay (1–12) => boşluk çarpanı (yüzde). Küçük sayı = o ay yoğun (ardışık rezervasyonlar arası boşluk kısa),
+     * büyük sayı = sakin. Yalnızca tarihten hesaplanır (rastgele sayı tüketmez).
+     * @var array<string, array<int, int>>
+     */
+    private const SEASONALITY = [
+        'sahil' => [1 => 220, 2 => 220, 3 => 180, 4 => 140, 5 => 100, 6 => 60, 7 => 40, 8 => 40, 9 => 70, 10 => 140, 11 => 200, 12 => 220],
+        'dag' => [1 => 50, 2 => 50, 3 => 80, 4 => 160, 5 => 180, 6 => 150, 7 => 120, 8 => 120, 9 => 140, 10 => 140, 11 => 150, 12 => 60],
+        'sehir' => [1 => 130, 2 => 120, 3 => 100, 4 => 90, 5 => 90, 6 => 100, 7 => 130, 8 => 150, 9 => 90, 10 => 80, 11 => 90, 12 => 110],
+        'tarih' => [1 => 170, 2 => 150, 3 => 100, 4 => 60, 5 => 60, 6 => 100, 7 => 150, 8 => 150, 9 => 70, 10 => 60, 11 => 110, 12 => 160],
     ];
 
     /** @var array<string, array{list<string>, list<string>}> nitelik => [otel adı ekleri, ev adı ekleri] */
@@ -215,6 +252,8 @@ final class SyntheticDataSeeder
         if ($propertyCount === 0 && $customerCount === 0) {
             return [];
         }
+        $this->historyDays = $this->c->settings->demoHistoryDays;
+        $this->futureDays = $this->c->settings->demoFutureDays;
         $this->seedUsers(max(1, $ownerCount), max(1, $customerCount), $passwordHash);
         for ($i = 0; $i < $propertyCount; $i++) {
             $this->seedProperty($i, $amenityIds);
@@ -244,27 +283,53 @@ final class SyntheticDataSeeder
         $adminId = $this->c->users()->findByEmail('yonetici@evotel.test')->id
             ?? throw new \RuntimeException('Senaryo verisi için DemoSeeder yönetici hesabı (yonetici@evotel.test) bulunamadı.');
 
-        $unitIds = array_map(static fn (BookableUnit $u): int => (int) $u->id, $this->units);
-        $reservations = $this->c->reservations()->findByUnits($unitIds);
-        $syntheticReservation = [];
-        foreach ($reservations as $reservation) {
-            $syntheticReservation[(int) $reservation->id] = true;
+        // Bellek: 28 bin rezervasyonun tamamı aynı anda tutulmaz. Birimler parçalar halinde okunur; her parçadan yalnızca
+        // sonraki adımların ihtiyaç duyduğu küçük özetler (gizli kimlik kümesi, müşteri son işlemi, ödeme adayları,
+        // ilan bayrakları) alınır ve parça atılır. Sonuç, tümünü tek seferde okumakla aynıdır.
+        $unitProperty = [];
+        foreach ($this->units as $unit) {
+            $unitProperty[(int) $unit->id] = $unit->propertyId;
         }
+        $syntheticReservation = [];
+        $lastActivity = [];
+        $touch = static function (int $customerId, DateTimeImmutable $at) use (&$lastActivity): void {
+            $lastActivity[$customerId] = max($lastActivity[$customerId] ?? $at, $at);
+        };
+        $paymentCandidates = [];
+        $hasFuture = [];
+        $arrivesToday = [];
+        $todayKey = $this->today->format('Y-m-d');
+        foreach (array_chunk(array_keys($unitProperty), self::UNIT_CHUNK) as $chunk) {
+            foreach ($this->c->reservations()->findByUnits($chunk) as $reservation) {
+                $id = (int) $reservation->id;
+                $syntheticReservation[$id] = true;
+                $touch($reservation->customerId, $reservation->createdAt);
+                if ($reservation->cancelledAt !== null) {
+                    $touch($reservation->customerId, $reservation->cancelledAt);
+                }
+                // Başarısız ödeme: süresi dolan taleplerin yarısında tek, başarısız deneme; her 20. onaylı/tamamlanmış
+                // rezervasyonda başarılı ödemeden (+2 dk) önce başarısız bir deneme (+1 dk) vardır.
+                $retried = in_array($reservation->status, [ReservationStatus::Onaylandi, ReservationStatus::Tamamlandi], true) && $id % 20 === 0;
+                if (($reservation->status === ReservationStatus::SuresiDoldu && $id % 2 === 0) || $retried) {
+                    $paymentCandidates[$id] = [$reservation->totalPrice, $reservation->createdAt];
+                }
+                $propertyId = $unitProperty[$reservation->unitId];
+                $blocking = in_array($reservation->status, [ReservationStatus::Beklemede, ReservationStatus::Onaylandi], true);
+                if ($blocking && $reservation->checkIn->format('Y-m-d') === $todayKey) {
+                    $arrivesToday[$propertyId] = true;
+                }
+                if ($reservation->status === ReservationStatus::Onaylandi && $reservation->checkIn > $this->today) {
+                    $hasFuture[$propertyId] = true;
+                }
+            }
+        }
+        // Parçalar birim sırasıyla okunur; ödeme kayıtları eskisi gibi rezervasyon kimliği sırasıyla yazılsın diye sıralanır.
+        ksort($paymentCandidates);
         $syntheticReviews = array_values(array_filter($this->c->reviews()->all(), static fn (Review $r): bool => isset($syntheticReservation[$r->reservationId])));
         $complaints = array_values(array_filter($this->c->complaints()->all(), fn (Complaint $c): bool => isset($this->properties[(int) $c->propertyId])));
 
         // Kısıtlama, müşterinin son işleminden (rezervasyon, kendi iptali, yorum, şikâyet) sonra yapılır:
         // kısıtlı hesap giriş yapamadığı için (AuthService) kısıtlamadan sonra müşteri işlemi olamaz.
-        $lastActivity = [];
-        $touch = static function (int $customerId, DateTimeImmutable $at) use (&$lastActivity): void {
-            $lastActivity[$customerId] = max($lastActivity[$customerId] ?? $at, $at);
-        };
-        foreach ($reservations as $reservation) {
-            $touch($reservation->customerId, $reservation->createdAt);
-            if ($reservation->cancelledAt !== null) {
-                $touch($reservation->customerId, $reservation->cancelledAt);
-            }
-        }
         foreach ($syntheticReviews as $review) {
             $touch($review->customerId, $review->createdAt);
         }
@@ -311,36 +376,15 @@ final class SyntheticDataSeeder
             $this->notify($complaint->senderId, 'sikayet', sprintf('Şikâyetiniz #%d güncellendi: %s.%s', $complaint->id, $complaint->status->label(), $complaint->adminNote !== null ? ' Yönetici notu: ' . $complaint->adminNote : ''), $at, true);
         }
 
-        // Başarısız ödeme: süresi dolan taleplerin yarısında tek, başarısız deneme; her 20. onaylı/tamamlanmış
-        // rezervasyonda başarılı ödemeden (+2 dk) önce başarısız bir deneme (+1 dk) vardır.
-        foreach ($reservations as $reservation) {
-            $id = (int) $reservation->id;
-            $retried = in_array($reservation->status, [ReservationStatus::Onaylandi, ReservationStatus::Tamamlandi], true) && $id % 20 === 0;
-            if (($reservation->status === ReservationStatus::SuresiDoldu && $id % 2 === 0) || $retried) {
-                $ref = 'SIM-SYNF' . str_pad((string) $id, 6, '0', STR_PAD_LEFT);
-                $this->c->payments()->save(new Payment(null, $id, $ref, $reservation->totalPrice, 0, 'TRY', PaymentStatus::Basarisiz, $reservation->createdAt->modify('+1 minute')));
-                $this->stats['ödeme']++;
-            }
+        // Başarısız ödeme denemeleri (adaylar yukarıda, rezervasyonlar okunurken belirlendi).
+        foreach ($paymentCandidates as $id => [$totalPrice, $createdAt]) {
+            $ref = 'SIM-SYNF' . str_pad((string) $id, 6, '0', STR_PAD_LEFT);
+            $this->c->payments()->save(new Payment(null, $id, $ref, $totalPrice, 0, 'TRY', PaymentStatus::Basarisiz, $createdAt->modify('+1 minute')));
+            $this->stats['ödeme']++;
         }
 
         // Kaldırılacak ilan: gelecekte onaylı rezervasyonu olan, bugün girişi olan engelleyen rezervasyonu
         // olmayan ilk aktif sentetik ilan (giriş günü iptal yapılmaz, BR-17).
-        $unitProperty = [];
-        foreach ($this->units as $unit) {
-            $unitProperty[(int) $unit->id] = $unit->propertyId;
-        }
-        $hasFuture = [];
-        $arrivesToday = [];
-        foreach ($reservations as $reservation) {
-            $propertyId = $unitProperty[$reservation->unitId];
-            $blocking = in_array($reservation->status, [ReservationStatus::Beklemede, ReservationStatus::Onaylandi], true);
-            if ($blocking && $reservation->checkIn->format('Y-m-d') === $this->today->format('Y-m-d')) {
-                $arrivesToday[$propertyId] = true;
-            }
-            if ($reservation->status === ReservationStatus::Onaylandi && $reservation->checkIn > $this->today) {
-                $hasFuture[$propertyId] = true;
-            }
-        }
         foreach ($this->properties as $propertyId => $property) {
             if ($property->status !== PropertyStatus::Aktif || !isset($hasFuture[$propertyId]) || isset($arrivesToday[$propertyId])) {
                 continue;
@@ -354,18 +398,31 @@ final class SyntheticDataSeeder
 
     private function seedUsers(int $ownerCount, int $customerCount, string $hash): void
     {
+        // İlan sahipleri geçmiş aralığının başlangıcından önce kayıtlıdır (ilanlar sonradan yayına girer).
         for ($i = 0; $i < $ownerCount; $i++) {
-            $this->owners[] = $this->newUser(Role::IlanSahibi, UserStatus::Aktif, $hash);
+            $this->owners[] = $this->newUser(Role::IlanSahibi, UserStatus::Aktif, $hash, $this->rnd->getInt($this->historyDays + 10, $this->historyDays + 500));
         }
+        // Müşteriler zamanla kaydolur: üçte biri geçmiş aralığından önce, kalanı aralık boyunca (yeniye doğru artan yoğunlukla).
+        // Kayıt sırası = kimlik sırası; böylece rezervasyonu için yalnızca o tarihte kayıtlı müşteriler seçilebilir.
+        $base = max(1, intdiv($customerCount, 3));
+        $daysAgo = [];
         for ($i = 0; $i < $customerCount; $i++) {
+            $daysAgo[] = $i < $base
+                ? $this->rnd->getInt($this->historyDays + 60, $this->historyDays + 400)
+                : 3 + (int) round(($this->historyDays + 55) * (1 - sqrt($this->rnd->getInt(0, 10000) / 10000)));
+        }
+        rsort($daysAgo);
+        foreach ($daysAgo as $i => $days) {
             // Her 40 müşteriden biri yönetici tarafından kısıtlanmış (FR-41) olarak gelir.
             $status = $i % 40 === 7 ? UserStatus::Kisitli : UserStatus::Aktif;
-            $this->customers[] = $this->newUser(Role::Musteri, $status, $hash);
+            $user = $this->newUser(Role::Musteri, $status, $hash, $days);
+            $this->customers[] = $user;
+            $this->customerDays[] = $user->createdAt->format('Y-m-d');
         }
     }
 
     /** Rastgele ad kullanılır ama parola tektir: demo parolası README'de yazılıdır. */
-    private function newUser(Role $role, UserStatus $status, string $hash): User
+    private function newUser(Role $role, UserStatus $status, string $hash, int $registeredDaysAgo): User
     {
         $first = self::FIRST_NAMES[$this->rnd->getInt(0, count(self::FIRST_NAMES) - 1)];
         $last = self::LAST_NAMES[$this->rnd->getInt(0, count(self::LAST_NAMES) - 1)];
@@ -375,7 +432,7 @@ final class SyntheticDataSeeder
             $email = $base . $n . '@evotel.test';
         }
         $this->usedEmails[$email] = true;
-        $createdAt = $this->now->modify('-' . $this->rnd->getInt(30, 700) . ' days')->setTime($this->rnd->getInt(8, 22), $this->rnd->getInt(0, 59));
+        $createdAt = $this->now->modify('-' . $registeredDaysAgo . ' days')->setTime($this->rnd->getInt(8, 22), $this->rnd->getInt(0, 59));
         $this->stats['kullanıcı']++;
 
         return $this->c->users()->save(new User(null, $first, $last, $email, $hash, $role, $status, $createdAt));
@@ -405,10 +462,16 @@ final class SyntheticDataSeeder
             default => PropertyStatus::Aktif,
         };
         $owner = $this->owners[$index % count($this->owners)];
+        // Yayına giriş: ilanların ~%40'ı geçmiş aralığının başında zaten yayındadır, kalanı aralık boyunca sırayla eklenir.
+        $launchAgo = $this->rnd->getInt(30, max(30, $this->historyDays));
+        if ($index % 5 < 2) {
+            $launchAgo = $this->historyDays;
+        }
 
         $property = $this->c->properties()->save(new Property(null, (int) $owner->id, $name, $type, $description, $address, $city, $mode, $policy, $status));
         $propertyId = (int) $property->id;
         $this->properties[$propertyId] = $property;
+        $this->launchDay[$propertyId] = $this->today->modify('-' . $launchAgo . ' days');
         $this->stats['ilan']++;
 
         $names = self::AMENITIES_BY_REGION[$region];
@@ -466,9 +529,11 @@ final class SyntheticDataSeeder
     private function seedPricing(Property $property, string $region): void
     {
         $id = (int) $property->id;
-        $year = (int) $this->today->format('Y');
+        // Sezon kuralları geçmiş ve gelecek aralığındaki her yılı kapsar (bir önceki yıl dahil: kış sezonu yıl aşar).
+        $firstYear = (int) $this->today->modify('-' . $this->historyDays . ' days')->format('Y') - 1;
+        $lastYear = (int) $this->today->modify('+' . $this->futureDays . ' days')->format('Y');
         $this->c->priceRules()->save(new PriceRule(null, $id, null, PriceRuleType::HaftaSonu, 'Hafta sonu', null, null, null, $this->pick([1000, 1500, 2000, 2500]), ValueType::Yuzde, 1));
-        foreach ([$year - 1, $year, $year + 1] as $y) {
+        for ($y = $firstYear; $y <= $lastYear; $y++) {
             if ($region === 'sahil' || $region === 'tarih') {
                 $this->c->priceRules()->save(new PriceRule(null, $id, null, PriceRuleType::Sezon, 'Yaz sezonu ' . $y, new DateTimeImmutable("$y-06-15"), new DateTimeImmutable("$y-09-15"), null, $this->pick([2500, 3000, 4000]), ValueType::Yuzde, 1));
             }
@@ -489,18 +554,22 @@ final class SyntheticDataSeeder
     }
 
     /**
-     * Birimin rezervasyonlarını 300 gün öncesinden 150 gün sonrasına kadar art arda dizer.
-     * Sıradaki giriş her zaman bir öncekinin çıkışına eşit veya sonrasıdır: [giriş, çıkış) aralıkları kesişmez.
+     * Birimin rezervasyonlarını ilanın yayına girişinden (en geç demo_gecmis_gun gün öncesinden) demo_gelecek_gun gün
+     * sonrasına kadar art arda dizer. Sıradaki giriş her zaman bir öncekinin çıkışına eşit veya sonrasıdır:
+     * [giriş, çıkış) aralıkları kesişmez. Araya giren boşluk bölgenin mevsimine göre kısalır veya uzar.
      */
     private function seedTimeline(BookableUnit $unit): void
     {
         $property = $this->properties[$unit->propertyId];
         $isHouse = $property->type === PropertyType::KiralikEv;
+        $region = self::CITIES[$property->city][1];
+        $season = self::SEASONALITY[$region];
         $popularity = $this->rnd->getInt(1, 3); // 1 çok rağbet gören, 3 sakin ilan
-        $cursor = $this->today->modify('-' . $this->rnd->getInt(290, 300) . ' days');
-        $end = $this->today->modify('+150 days');
+        $cursor = $this->launchDay[$unit->propertyId]->modify('+' . $this->rnd->getInt(0, 7) . ' days');
+        $end = $this->today->modify('+' . $this->futureDays . ' days');
         while (true) {
-            $cursor = $cursor->modify('+' . $this->rnd->getInt(0, 6 * $popularity) . ' days');
+            $gap = intdiv($this->rnd->getInt(0, 6 * $popularity) * $season[(int) $cursor->format('n')], 100);
+            $cursor = $cursor->modify('+' . $gap . ' days');
             $nights = $isHouse
                 ? $this->pick([2, 3, 3, 4, 5, 7, 7, 10, 14])
                 : $this->pick([1, 1, 2, 2, 2, 3, 3, 4, 5, 7]);
@@ -515,8 +584,6 @@ final class SyntheticDataSeeder
 
     private function seedReservation(BookableUnit $unit, Property $property, DateRange $range): void
     {
-        $customer = $this->customers[$this->rnd->getInt(0, count($this->customers) - 1)];
-        $customerId = (int) $customer->id;
         $approval = $property->bookingMode === BookingMode::Onayli;
         $past = $range->checkOut <= $this->today;
         $ongoing = !$past && $range->checkIn <= $this->today;
@@ -544,11 +611,14 @@ final class SyntheticDataSeeder
         if ($status === ReservationStatus::Beklemede) {
             $createdAt = $this->now->modify('-' . $this->rnd->getInt(1, 20) . ' hours');
         } else {
-            $lead = $this->rnd->getInt(2, 45);
+            // İlan yayına girmeden talep alınamaz: önceden rezervasyon süresi yayına girişten itibaren kısalır.
+            $lead = min($this->rnd->getInt(2, 45), max(0, Dates::daysBetween($this->launchDay[$unit->propertyId], $range->checkIn)));
             $createdAt = $range->checkIn->modify('-' . $lead . ' days')->setTime($this->rnd->getInt(8, 23), $this->rnd->getInt(0, 59));
             // Karar gün sınırına bağlı (saate değil): rastgele sayı tüketimi kurulum saatine göre değişirse akış kayar (H-11).
             if ($createdAt >= $this->today) {
-                $createdAt = $this->now->modify('-' . $this->rnd->getInt(1, 60) . ' days')->setTime($this->rnd->getInt(8, 23), $this->rnd->getInt(0, 59));
+                $redrawn = $this->now->modify('-' . $this->rnd->getInt(1, 60) . ' days')->setTime($this->rnd->getInt(8, 23), $this->rnd->getInt(0, 59));
+                // Yeniden çekilen an ilanın yayına girişinden eski olamaz (rastgele sayı tüketimi değişmez).
+                $createdAt = max($this->launchDay[$unit->propertyId], $redrawn);
             }
         }
         $holdMinutes = $approval ? $this->c->settings->holdHoursApproval * 60 : $this->c->settings->holdMinutesInstant;
@@ -558,6 +628,11 @@ final class SyntheticDataSeeder
             $createdAt = $this->now->modify('-' . $this->rnd->getInt(2, 30) . ' days')->setTime($this->rnd->getInt(8, 23), $this->rnd->getInt(0, 59));
             $expires = $createdAt->modify('+' . $holdMinutes . ' minutes');
         }
+        // Müşteri: talep gününden önce kayıtlı olanlardan. Havuz yalnızca takvim gününe bağlıdır (kurulum saatine değil):
+        // bekleyen talep "bugün" oluşturulmuş sayılır, havuz dünün sonuna göre alınır (H-11).
+        $poolDay = ($status === ReservationStatus::Beklemede ? $this->today->modify('-1 day') : $createdAt)->format('Y-m-d');
+        $customer = $this->customers[$this->rnd->getInt(0, $this->registeredBefore($poolDay) - 1)];
+        $customerId = (int) $customer->id;
         $guests = $this->rnd->getInt(1, $unit->capacity);
         $quote = $this->c->pricingService()->quote($unit, $range);
         $paid = $status !== ReservationStatus::SuresiDoldu;
@@ -609,7 +684,7 @@ final class SyntheticDataSeeder
             case ReservationStatus::Tamamlandi:
                 $this->transition($id, ReservationStatus::Beklemede, ReservationStatus::Onaylandi, [], $approval ? $ownerId : null, $decidedAt);
                 $this->transition($id, ReservationStatus::Onaylandi, ReservationStatus::Tamamlandi, [], null, min($range->checkOut->setTime(12, 5), $this->now));
-                $this->stayedAt[$customerId][] = (int) $property->id;
+                $this->stayedAt[$customerId][] = [(int) $property->id, $range->checkOut];
                 $this->maybeReview($id, $customerId, $property, $range);
                 break;
             case ReservationStatus::IptalEdildi:
@@ -728,14 +803,16 @@ final class SyntheticDataSeeder
             $picked = [];
             $stayed = $this->stayedAt[(int) $customer->id] ?? [];
             if ($stayed !== [] && $this->roll() <= 50) {
-                $picked[$stayed[0]] = true;
+                $picked[$stayed[0][0]] = true;
             }
             $extra = $this->rnd->getInt(0, 4);
             for ($k = 0; $k < $extra; $k++) {
                 $picked[(int) $active[$this->rnd->getInt(0, count($active) - 1)]->id] = true;
             }
             foreach (array_keys($picked) as $propertyId) {
-                $this->c->favorites()->add(new Favorite((int) $customer->id, $propertyId, $this->now->modify('-' . $this->rnd->getInt(1, 200) . ' days')));
+                // Favori, müşteri kaydolduktan ve ilan yayına girdikten sonra eklenir.
+                $addedAt = max($customer->createdAt, $this->launchDay[$propertyId], $this->now->modify('-' . $this->rnd->getInt(1, $this->historyDays) . ' days'));
+                $this->c->favorites()->add(new Favorite((int) $customer->id, $propertyId, $addedAt));
                 $this->stats['favori']++;
             }
         }
@@ -757,21 +834,32 @@ final class SyntheticDataSeeder
             ComplaintStatus::Inceleniyor->value => 'İlan sahibinden açıklama istendi.',
         ];
         $statuses = [ComplaintStatus::Yeni, ComplaintStatus::Inceleniyor, ComplaintStatus::Cozuldu, ComplaintStatus::Cozuldu, ComplaintStatus::Reddedildi];
-        $count = max(2, intdiv(count($this->properties), 3)); // en az biri "Yeni" dışında (yönetici güncellemesi)
+        // Her ~150 tamamlanan konaklamaya bir şikâyet (en az 2; biri "Yeni" dışında olur: yönetici güncellemesi).
+        $stayCount = array_sum(array_map('count', $this->stayedAt));
+        $count = max(2, intdiv($stayCount, 150));
         $customers = array_keys($this->stayedAt);
         for ($i = 0; $i < $count && $customers !== []; $i++) {
             $senderId = $customers[$this->rnd->getInt(0, count($customers) - 1)];
-            $propertyIds = $this->stayedAt[$senderId];
-            $propertyId = $propertyIds[$this->rnd->getInt(0, count($propertyIds) - 1)];
+            $senderStays = $this->stayedAt[$senderId];
+            [$propertyId, $checkOut] = $senderStays[$this->rnd->getInt(0, count($senderStays) - 1)];
             $status = $statuses[$i % count($statuses)];
-            $createdAt = $this->now->modify('-' . $this->rnd->getInt(1, 120) . ' days')->setTime($this->rnd->getInt(9, 21), $this->rnd->getInt(0, 59));
+            // Şikâyet konaklamadan 1–14 gün sonra gelir; bugüne denk gelirse dün yazılmış sayılır (gün bazlı, saate bağlı değil).
+            $day = $checkOut->modify('+' . $this->rnd->getInt(1, 14) . ' days');
+            if ($day >= $this->today) {
+                $day = $this->today->modify('-1 day');
+            }
+            $createdAt = $day->setTime($this->rnd->getInt(9, 21), $this->rnd->getInt(0, 59));
             $this->c->complaints()->save(new Complaint(null, $senderId, $propertyId, null, $this->pick($texts), $status, $notes[$status->value] ?? null, $createdAt));
             $this->stats['şikâyet']++;
         }
     }
 
+    /** Takvim istisnası yalnızca gelecekte boş gecelere konur; geçmiş geceleri tutmak belleği gereksiz şişirir. */
     private function keepBusy(BookableUnit $unit, DateRange $range): void
     {
+        if ($range->checkOut <= $this->today) {
+            return;
+        }
         foreach ($range->nightDates() as $night) {
             $this->busyNights[(int) $unit->id][$night->format('Y-m-d')] = true;
         }
@@ -808,6 +896,23 @@ final class SyntheticDataSeeder
     private function pick(array $items): mixed
     {
         return $items[$this->rnd->getInt(0, count($items) - 1)];
+    }
+
+    /** Kayıt günü $day'den (Y-m-d) önce olan müşteri sayısı (en az 1); $customerDays artan sıralıdır. */
+    private function registeredBefore(string $day): int
+    {
+        $low = 0;
+        $high = count($this->customerDays);
+        while ($low < $high) {
+            $mid = intdiv($low + $high, 2);
+            if ($this->customerDays[$mid] < $day) {
+                $low = $mid + 1;
+            } else {
+                $high = $mid;
+            }
+        }
+
+        return max(1, $low);
     }
 
     private function ascii(string $text): string

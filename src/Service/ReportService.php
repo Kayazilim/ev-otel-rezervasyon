@@ -38,6 +38,7 @@ final class ReportService
         private readonly PropertyRepositoryInterface $properties,
         private readonly BookableUnitRepositoryInterface $units,
         private readonly ReservationRepositoryInterface $reservations,
+        private readonly int $maxDays = 731,
     ) {
     }
 
@@ -47,8 +48,8 @@ final class ReportService
         if ($to < $from) {
             throw ValidationException::single('bitis', 'Bitiş tarihi başlangıçtan önce olamaz.');
         }
-        if ($from->diff($to)->days > 731) {
-            throw ValidationException::single('bitis', 'Rapor dönemi en çok 2 yıl olabilir.');
+        if ($from->diff($to)->days > $this->maxDays) {
+            throw ValidationException::single('bitis', 'Rapor dönemi en çok ' . $this->maxDays . ' gün olabilir.');
         }
         $period = new DateRange($from, $to->modify('+1 day'));
 

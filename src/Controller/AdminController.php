@@ -15,6 +15,7 @@ use App\Model\ModerationStatus;
 use App\Model\PropertyStatus;
 use App\Model\Role;
 use App\Model\UserStatus;
+use App\Service\AnalyticsService;
 use App\Service\AuditService;
 use App\Service\ComplaintService;
 use App\Service\ConsistencyAuditService;
@@ -40,6 +41,7 @@ final class AdminController extends Controller
         private readonly ComplaintService $complaints,
         private readonly ReviewService $reviews,
         private readonly ReportService $reports,
+        private readonly AnalyticsService $analytics,
         private readonly AuditService $audit,
         private readonly ScheduledTaskService $task,
         private readonly ConsistencyAuditService $consistency,
@@ -222,6 +224,7 @@ final class AdminController extends Controller
             'input' => ['baslangic' => $request->query('baslangic'), 'bitis' => $request->query('bitis')],
             'action' => '/yonetim/rapor',
             'scope' => 'Tüm ilanlar',
+            'analytics' => $this->analytics->build($from, $to), // gelişmiş analizler (yalnızca yönetici)
         ]);
     }
 

@@ -53,7 +53,11 @@ final class MySqlStorageTest extends AppTestCase
             self::assertArrayHasKey($table, $engines, $table . ' tablosu migration ile oluşturulmalı');
             self::assertSame('InnoDB', $engines[$table], 'Transaction ve satır kilidi için InnoDB');
         }
-        self::assertCount(4, $this->c->mysqlDatabase()->select('SELECT name FROM schema_migrations'));
+        // Her migration dosyası tam bir kez uygulanır (sayı dosyalardan okunur; yeni migration eklenince test güncellenmez).
+        self::assertCount(
+            count(glob(dirname(__DIR__, 2) . '/database/migrations/*.sql') ?: []),
+            $this->c->mysqlDatabase()->select('SELECT name FROM schema_migrations'),
+        );
     }
 
     #[Group('FR-18')]
