@@ -39,6 +39,7 @@
         "seed": "php bin/seed.php --force",
         "migrate": "php bin/migrate.php",
         "migrate:fresh": "php bin/migrate.php --fresh --seed",
+        "ornek-veri:bol": "php bin/ornek-veri-bol.php",
         "gorev": "php bin/gorev.php",
         "yedek": "php bin/yedek.php",
         "eposta:dene": "php bin/eposta-dene.php",

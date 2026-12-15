@@ -36,6 +36,7 @@ final class SettingsTest extends TestCase
         self::assertSame(60, $s->passwordResetMinutes, 'FR-04: jeton 60 dk geçerli');
         self::assertSame(2 * 1024 * 1024, $s->uploadMaxBytes, 'NFR-19: en çok 2 MB');
         self::assertSame(3, $s->alternativeCount, 'FR-36: en çok 3 alternatif');
+        self::assertSame('Lax', $s->sessionSameSite, 'NFR-15: oturum çerezi SameSite=Lax');
     }
 
     #[Group('FR-36')]
@@ -46,6 +47,7 @@ final class SettingsTest extends TestCase
         self::assertSame([60, 12], [$s->alternativeSearchDays, $s->photoMaxPerProperty]);
         self::assertSame([-9000, 30000, 1, 100], [$s->seasonMinBp, $s->percentMaxBp, $s->priorityMin, $s->priorityMax]);
         self::assertSame([2, 30, 9000, 10000], [$s->longStayNightsMin, $s->longStayNightsMax, $s->longStayDiscountMaxBp, $s->chargePercentMaxBp]);
+        self::assertSame([1000, 524288, 20], [$s->csvMaxRows, $s->csvMaxBytes, $s->csvMaxErrors], 'FR-22: CSV sınırları config/app.php\'den');
         self::assertSame(60, Settings::fromArray([])->alternativeSearchDays, 'anahtar yoksa varsayılan');
     }
 

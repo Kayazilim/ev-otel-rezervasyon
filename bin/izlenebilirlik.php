@@ -18,7 +18,7 @@ declare(strict_types=1);
  *   - --json  : eşlemeyi (kod => açıklama, testler) ayrıca JSON dosyasına yazar (ör. issue/pano üretimi için)
  */
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require dirname(__DIR__) . '/src/bootstrap.php';
 
 $root = dirname(__DIR__);
 $options = getopt('', ['sonuc::', 'sonuc-mysql::', 'kapsam::', 'liste', 'json::']);

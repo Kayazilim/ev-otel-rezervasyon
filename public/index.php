@@ -19,7 +19,7 @@ if (PHP_SAPI === 'cli-server') {
 // display_errors açık olsa da. Hatalar günlüğe yazılır, kullanıcı sade bir hata sayfası görür (H-05).
 ini_set('display_errors', '0');
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require dirname(__DIR__) . '/src/bootstrap.php';
 
 $config = require dirname(__DIR__) . '/config/app.php';
 $container = App\Core\Container::fromConfig($config);

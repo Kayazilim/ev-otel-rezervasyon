@@ -86,6 +86,8 @@ return static function (Router $r): void {
     $r->post('/panel/ilan/{id}/fotograflar', [HostController::class, 'savePhoto'], $host);
     $r->get('/panel/takvim', [HostController::class, 'calendar'], $host);
     $r->post('/panel/takvim', [HostController::class, 'saveCalendar'], $host);
+    $r->post('/panel/takvim/csv', [HostController::class, 'importCalendarCsv'], $host);
+    $r->get('/panel/takvim/csv-ornek', [HostController::class, 'sampleCalendarCsv'], $host);
     $r->get('/panel/rezervasyonlar', [HostController::class, 'reservations'], $host);
     $r->get('/parca/panel-rezervasyonlar', [HostController::class, 'reservationsFragment'], $host);
     $r->post('/panel/rezervasyon/{no}/onayla', [HostController::class, 'approve'], $host);

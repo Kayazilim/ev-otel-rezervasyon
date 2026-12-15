@@ -12,7 +12,7 @@ declare(strict_types=1);
  * Günlük yedek ayrıca bin/gorev.php tarafından otomatik alınır (o gün yedek yoksa).
  */
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require dirname(__DIR__) . '/src/bootstrap.php';
 
 $config = require dirname(__DIR__) . '/config/app.php';
 $container = App\Core\Container::fromConfig($config);

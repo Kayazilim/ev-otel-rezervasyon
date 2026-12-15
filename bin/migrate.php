@@ -13,7 +13,7 @@ declare(strict_types=1);
  * ortam değişkenlerinden okunur (config/app.php). MySQL varsayılan depodur (JSON için EVOTEL_STORAGE=json).
  */
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require dirname(__DIR__) . '/src/bootstrap.php';
 
 $config = require dirname(__DIR__) . '/config/app.php';
 $config['storage'] = 'mysql'; // bu betik her zaman MySQL için çalışır

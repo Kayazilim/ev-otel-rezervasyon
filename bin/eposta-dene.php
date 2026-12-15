@@ -8,7 +8,7 @@ declare(strict_types=1);
  *   php bin/eposta-dene.php alici@ornek.com    alıcıya kısa bir deneme iletisi gönderir
  */
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require dirname(__DIR__) . '/src/bootstrap.php';
 
 $config = require dirname(__DIR__) . '/config/app.php';
 $container = App\Core\Container::fromConfig($config);

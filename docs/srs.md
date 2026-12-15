@@ -690,7 +690,7 @@ Aşağıdaki tablo kart alanlarını ve bu belgedeki kullanımlarını gösterir
 | **Olay / Kullanım Senaryosu** | UC-03 İlan, fiyat ve takvim yönetimi (adım 4, 5) |
 | **Öncelik** | Zorunlu **· ÇEKİRDEK** |
 | **Açıklama** | Sistem, ilan sahibinin tarih aralığına göre özel fiyat ve müsaitlik (açık/kapalı) tanımlamasını sağlamalıdır; Beklemede veya Onaylandı rezervasyonla çakışan geceler kapatılamamalıdır. |
-| **Gerekçe** | İlan sahibi bakım, kişisel kullanım veya özel fiyat için geceleri yönetebilmeli; ancak kabul edilmiş rezervasyonu tek taraflı bozmamalıdır. |
+| **Gerekçe** | İlan sahibi bakım, kişisel kullanım veya özel fiyat için geceleri yönetebilmeli; ancak kabul edilmiş rezervasyonu tek taraflı bozmamalıdır. Aynı güncelleme, ilan sahibinin kendi birimleri için CSV dosyasıyla toplu da yapılabilir: hepsi-ya-hiç çalışır (tek satır hatalıysa hiçbir değişiklik yapılmaz), dosya en çok 1000 satır ve 512 KB olabilir (`csv_max_rows`, `csv_max_bytes`), her satır aynı sahiplik ve takvim kurallarından geçer. |
 | **Kaynak** | İlan sahibi / işletme; Ders proje tanımı (ders yürütücüsü) |
 | **Çakışmalar** | Yok. |
 | **Uygunluk Ölçütü** | Beklemede/Onaylandı rezervasyonla çakışan geceyi kapatma isteği reddedilir ve ilgili rezervasyon bilgisi gösterilir (AC-18, T-09, CS-08). Rezervasyonsuz kapatılan gece aramada müsait görünmez. Özel gece fiyatı fiyat hesabında takvim istisnası olarak uygulanır (AC-25). |
@@ -1523,7 +1523,7 @@ Bu bölümdeki fonksiyonel olmayan gereksinimler de Bölüm 3.1'deki Volere gere
 | **Gerekçe** | Oturum ele geçirme ve parola deneme saldırıları hesap güvenliğini tehdit eder. |
 | **Kaynak** | Proje ekibi (mimari) |
 | **Çakışmalar** | NFR-06: Giriş kısıtı, hatalı parola giren meşru kullanıcıyı da geçici olarak engelleyebilir. |
-| **Uygunluk Ölçütü** | Başarılı girişte oturum kimliği değişir; art arda 5 başarısız girişten sonra 15 dakika boyunca giriş reddedilir; oturum çerezleri HttpOnly'dir ve HTTPS bağlantısında Secure işaretlidir. |
+| **Uygunluk Ölçütü** | Başarılı girişte oturum kimliği değişir; art arda 5 başarısız girişten sonra 15 dakika boyunca giriş reddedilir; oturum çerezleri HttpOnly'dir ve HTTPS bağlantısında Secure işaretlidir. Oturum çerezi ayrıca SameSite=Lax'tır (`session_samesite` ayarı; yalnızca Lax veya Strict kabul edilir) ve oturum yalnızca çerezle, katı kipte (`use_strict_mode`) açılır. |
 | **Müşteri Memnuniyeti** | 3 / 5 |
 | **Müşteri Memnuniyetsizliği** | 4 / 5 |
 | **Destekleyici Materyal** | FR-02; NFR-14. |

@@ -14,25 +14,37 @@ final class Session
     private const LAST_ACTIVITY = '_last_activity';
     private const FORM = '_form';
 
-    public function __construct(private readonly int $timeoutMinutes = 60)
+    public function __construct(private readonly int $timeoutMinutes = 60, private readonly string $sameSite = 'Lax')
     {
+    }
+
+    /**
+     * Çerez parametreleri. SameSite Lax: e-postadaki sıfırlama bağlantısı ve dış bağlantıyla gelişte
+     * oturum kaybolmaz (Strict olsaydı kaybolurdu); çapraz site POST'ları yine çerez taşımaz.
+     * Secure yalnızca HTTPS isteğinde (yerel http geliştirmede çerez çalışsın).
+     *
+     * @return array{lifetime: int, path: string, httponly: bool, samesite: string, secure: bool}
+     */
+    public function cookieParams(bool $secure): array
+    {
+        return [
+            'lifetime' => 0,
+            'path' => '/',
+            'httponly' => true,
+            'samesite' => $this->sameSite,
+            'secure' => $secure,
+        ];
     }
 
     public function start(bool $secure = false): void
     {
-        if (session_status() === PHP_SESSION_ACTIVE || PHP_SAPI === 'cli') {
+        if (session_status() === PHP_SESSION_ACTIVE || PHP_SAPI === 'cli' || headers_sent()) {
             return;
         }
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
         session_name('EVOTELSID');
-        session_set_cookie_params([
-            'lifetime' => 0,
-            'path' => '/',
-            'httponly' => true,
-            'samesite' => 'Lax',
-            'secure' => $secure,
-        ]);
+        session_set_cookie_params($this->cookieParams($secure));
         session_start();
     }
 

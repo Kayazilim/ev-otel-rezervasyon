@@ -16,7 +16,7 @@ declare(strict_types=1);
  *   - docs/srs.md: SRS kodlarının açıklamaları
  */
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require dirname(__DIR__) . '/src/bootstrap.php';
 
 $root = dirname(__DIR__);
 $options = getopt('', ['sonuc:', 'sonuc-json::', 'surum::', 'cikti::']);
