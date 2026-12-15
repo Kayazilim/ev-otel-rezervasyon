@@ -227,11 +227,14 @@ final class Kernel
         return $response;
     }
 
-    /** Sunumda boş veriyle demo yapılmaz: veri klasörü boşsa örnek veri bir kez yüklenir. */
+    /**
+     * Sunumda boş veriyle demo yapılmaz: veri klasörü boşsa örnek veri bir kez yüklenir. Burada yalnızca
+     * el yapımı demo verisi yüklenir; büyük hacimli sentetik veri `composer seed` ile eklenir (istek süresine sığmaz).
+     */
     private function ensureDemoData(): void
     {
         if ($this->container->needsDemoData()) {
-            (new DemoSeeder($this->container))->run();
+            (new DemoSeeder($this->container))->run(synthetic: false);
             $this->container->logger()->info('ornek_veri_yuklendi');
         }
     }

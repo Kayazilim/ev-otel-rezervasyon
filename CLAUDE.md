@@ -15,7 +15,8 @@ Kaynaklar: `docs/srs.md` (SRS v2.3), `docs/tasarim.md`, `docs/asama2-teslim-doku
   `EVOTEL_DB_USER=root`, `EVOTEL_DB_PASSWORD=''`. Şifre hiçbir dosyaya yazılmaz; belgelerde "boş" diye geçer.
 - **Varsayılan veri deposu MySQL'dir** (15.12.2026, final aşaması, GitHub #77; `config/app.php` → `'storage' => 'mysql'`).
   Kurulum: WAMP MySQL'i başlat → `composer migrate:fresh` (veya phpMyAdmin'de `database/schema.sql` + `database/ornek-veri.sql`).
-  JSON deposu `EVOTEL_STORAGE=json` ile hâlâ seçilebilir; testlerin kendi varsayılanı JSON'dur (`EVOTEL_TEST_STORAGE`).
+  Örnek veri MySQL'de el yapımı demo + `SyntheticDataSeeder` (sabit tohum, `config/app.php` `demo_ek_*`; ~10 bin rezervasyon);
+  **JSON deposuna sentetik veri eklenmez** (kullanıcı kararı, 15.12.2026). JSON deposu `EVOTEL_STORAGE=json` ile hâlâ seçilebilir; testlerin kendi varsayılanı JSON'dur (`EVOTEL_TEST_STORAGE`).
   MySQL testleri: `EVOTEL_TEST_STORAGE=mysql EVOTEL_TEST_DB_PORT=<port> vendor/bin/phpunit` (veritabanı `evotel_test`).
 - Tablolar **3NF**'dir ve **Bölüm 3'teki ER diyagramına birebir uyar** (20 tablo). Bilinçli istisnalar yalnızca ER altında yazan
   ikisidir; yeni bir istisna gerekiyorsa önce sor, sonra tasarim.md'ye gerekçesiyle ekle.

@@ -31,6 +31,7 @@ try {
 echo $applied === [] ? "Şema güncel; uygulanacak migration yok.\n" : "Uygulanan migration'lar:\n  " . implode("\n  ", $applied) . "\n";
 
 if (in_array('--seed', $argv, true)) {
+    echo App\Seed\DemoSeeder::volumeNote($container->settings) . "\n";
     $summary = (new App\Seed\DemoSeeder($container))->run();
     echo "Örnek veri yüklendi:\n";
     foreach ($summary as $label => $count) {

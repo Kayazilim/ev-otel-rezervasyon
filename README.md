@@ -102,6 +102,8 @@ Tüm demo hesaplarının parolası: `Demo1234!` (yalnızca yerel demo verisi, `s
 
 Örnek veri: 15 kullanıcı, 8 ilan, 16 oda/birim, 6 oda tipi, 54 rezervasyon (tamamlanan, devam eden, bekleyen, iptal, ret, süresi dolan), 43 yorum (her ilanda 4–7, yalnızca tamamlanmış konaklamalardan). Ayrıca takvim istisnaları, sezon/hafta sonu/uzun konaklama kuralları, KDV ve temizlik ücreti var.
 
+**Büyük hacimli sentetik veri (yalnızca MySQL):** `composer migrate:fresh` / `composer seed` MySQL deposunda el yapımı verinin üstüne sabit tohumlu sentetik veri ekler: toplam 215 kullanıcı, 68 ilan (20 şehir), 230 birim, 10.098 rezervasyon (her durumdan), 3.900 yorum, 9.513 ödeme, 436 favori, 2.149 bildirim, 20 şikâyet. Sentetik veri de aynı servislerle (fiyat, iade, durum makinesi) üretilir; tutarlılık denetimi 0 ihlal verir. Yükleme WAMP'ta yaklaşık 1–1,5 dakika sürer. Hacim `config/app.php` içinde `demo_ek_ilan`, `demo_ek_musteri`, `demo_ek_ilan_sahibi` ayarlarıyla değişir (0 = yalnızca el yapımı veri). JSON deposu (`EVOTEL_STORAGE=json`) yalnızca el yapımı demo verisiyle kalır; ilk web isteğiyle tetiklenen otomatik yükleme de yalnızca el yapımı veriyi yükler.
+
 **Fotoğraflar:** ders kuralı gereği resim, ikon veya çizim dosyası hazırlanmaz; örnek veride ilanlar emoji yer tutucuyla görünür. Gerçek fotoğraflar ilan sahibi panelinden (İlanlarım → Fotoğraflar) yüklenir (FR-46). Örnek veri fotoğraf üretmez; çizim üreten kod depoda yoktur.
 
 ### Şikâyet akışı

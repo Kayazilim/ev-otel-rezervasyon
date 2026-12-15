@@ -32,6 +32,7 @@ Aşağıdaki örnekler kayıtlardan derlendi. Her birinde yapay zekânın öneri
 | 14.11 | Lovable'dan istenen Airbnb/Booking tarzı yeniden tasarım (11 ekran) | Lovable işin yarısında durdu. Belirteçleri ve ilk üç sayfayı yazdı; ana sayfa, arama ve üst menü dosyalarında derleme hatası bıraktı, diğer ekranları hiç yapmadı. Yanıtının sonunda "kısmi kaldı" dedi. | Lovable'ın yanıtı ve değişiklik listesi okunurken | Hata düzeltmesi için ek kredi harcanmadı. Yalnızca tasarım belirteçleri alındı; bütün ekranlar PHP görünümlerinde ve Bootstrap ile elle uygulandı. |
 | 10.11 | Ekip deposu paketlerinde, ekip deposundaki eski `src/Model/Property.php` dosyasını silme adımı | O dosyanın yerine bizim sürümümüz yazılıyordu; silme adımı yeni dosyayı da silecekti. | Paket betiği çalıştırılmadan önce gözden geçirilirken | Adım kaldırıldı; paketler ekip deposunun kopyasına sırayla uygulanarak denendi. |
 | 16.11 | Form değerlerinin korunması (12.11 PR #87) ve test saat bağımlılığı | PR #87 sonrası yapılan denetimde `views/host/pricing.php` içinde `$old` dizisinin tanımlanıp hiç kullanılmadığı, `photos.php` oda seçimi ile `preview.php` onay kutusunun sıfırlandığı, `report.php` hatalı tarihte girdilerin ezildiği, yönetim satır içi formlarında `durum` alan hatasının basılmadığı ve `_calendar.php` / `_reservations_table.php` parçalarının `FrozenClock` yerine sistem saatini (`date()`, `new DateTimeImmutable('today')`) çağırdığı görüldü. | Aşama 2 ödev maddeleri (Bölüm 1–8) kod tabanında görünüm görünüm taranırken | Tüm eksik formlarda değer/alan hatası korundu; `Kernel` üzerinden `clockNow` paylaşılarak görünümler `ClockInterface`'e bağlandı ve `WebTest` doğrulamaları eklendi. |
+| 15.12 | Sentetik örnek verinin JSON deposunda da (1/6 hacimle) üretilmesi ve bunun için `JsonDatabase` benzersizlik denetimine dizin eklenmesi | Tam hacimde JSON yüklemesi 160 sn sürüp 128 MB bellek sınırını aştı; küçültmek için ek ayar (`demo_ek_json_bolen`) ve JSON çekirdek koduna değişiklik gerekti. Kullanıcı JSON deposunun olduğu gibi kalmasını istedi. | Ölçüm (süre/bellek) ve kullanıcının değerlendirmesi | `JsonDatabase` değişikliği geri alındı, bölen ayarı kaldırıldı; sentetik veri yalnızca MySQL'de üretiliyor, JSON'da 0 olduğu testle doğrulanıyor. |
 
 Reddedilen veya değiştirilen öneriler:
 
@@ -40,6 +41,30 @@ Reddedilen veya değiştirilen öneriler:
 - Bildirim sayacının 15 saniye olan yenileme aralığı, ders kalıbındaki "birkaç saniyede bir" ifadesine göre 5 saniyeye indirildi (PR #85).
 
 ## Kayıtlar
+
+### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5) · Büyük hacimli sentetik örnek veri (yalnızca MySQL)
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Sunum ve rapor/arama/sayfalama denemeleri için çok daha fazla gerçekçi örnek veri; JSON deposu olduğu gibi kalacak. |
+| İstem özeti | "Çok daha fazla sentetik veri üret … JSON için yapma, o olduğu gibi kalsın"; ardından commit, push ve PR. |
+| Çıktı | `src/Seed/SyntheticDataSeeder.php` (sabit tohum `Mt19937(20261215)`; 20 şehir, bölgeye göre olanak ve fiyat, sezon/hafta sonu/uzun konaklama kuralları, birim başına geçmişten geleceğe zaman çizelgesi, her durumdan rezervasyon, ödeme/iade, yorum, favori, bildirim, şikâyet, takvim istisnası; fotoğraf yok), `DemoSeeder::run(synthetic)` + `volumeNote`, `Settings::demoExtraVolume()` (JSON'da `[0, 0, 0]`), `config/app.php` `demo_ek_ilan=60`, `demo_ek_musteri=180`, `demo_ek_ilan_sahibi=20`; web otomatik yüklemesi yalnızca el yapımı veri; `tests/Integration/SyntheticDataSeederTest.php`; yeniden üretilen `database/ornek-veri.sql` (~11 MB); README, veritabani.md, CLAUDE.md. |
+| Alt ajan kullanımı | Bu iş ana oturumda yapıldı (seeder iş kurallarına sıkı bağlı olduğu için bölünmedi). |
+| Doğrulama | WAMP MySQL 8.4.7: `composer migrate:fresh` 72 sn; 215 kullanıcı, 68 ilan, 230 birim, 10.098 rezervasyon, 3.900 yorum, 9.513 ödeme; tutarlılık denetimi 0 ihlal. `ornek-veri.sql` ayrı veritabanına `schema.sql` ile birlikte içe aktarılıp sayımlar karşılaştırıldı. Seeder testleri MySQL'de 7 test / 10.246 doğrulama (toplam = kalemler, iade = ödeme kaydı, gelecekte kayıt yok, her durumdan örnek, @evotel.test, fotoğraf yok, aynı tohum aynı veri). `composer test`, `composer test:mysql`, PHPStan, PHPCS sonuçları PR açıklamasında. |
+
+**Kabul edilen**
+
+- Sentetik verinin doğrudan tablolara değil, uygulamanın kendi servisleriyle (fiyat teklifi, iade hesabı, `updateStatusIf`, `releaseNights`) üretilmesi. Gerekçe: veri iş kurallarıyla çelişemez; tutarlılık denetimi bunu doğrular.
+- Sabit tohum. Gerekçe: aynı gün aynı veri; testte tekrarlanabilirlik.
+- Web isteğiyle tetiklenen otomatik yüklemenin yalnızca el yapımı veriyi yüklemesi. Gerekçe: büyük yükleme bir istek süresine sığmaz.
+
+**Değiştirilerek kabul edilen**
+
+- PHPStan, ardışık `getInt(1, 100)` çağrılarını aynı değer sanıp olasılık eşiklerini "ölü dal" saydı. Çağrılar `@phpstan-impure` işaretli `roll()` yardımcısına taşındı; üretilen veri değişmedi.
+
+**Reddedilen**
+
+- JSON deposunda 1/6 hacimle sentetik veri ve `JsonDatabase` benzersizlik dizini. Gerekçe: kullanıcı JSON deposunun olduğu gibi kalmasını istedi; JSON çekirdek kodu değişmemeli.
 
 ### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; alt ajanlar Claude Sonnet) · MySQL testleri, MySQL izlenebilirlik dosyası ve WAMP denemesi
 

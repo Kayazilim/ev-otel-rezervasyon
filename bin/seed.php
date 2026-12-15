@@ -38,6 +38,7 @@ foreach (glob($container->settings->uploadDir . '/*') ?: [] as $file) {
     }
 }
 
+echo App\Seed\DemoSeeder::volumeNote($container->settings) . "\n";
 $summary = (new App\Seed\DemoSeeder($container))->run();
 
 echo "Örnek veri yüklendi:\n";

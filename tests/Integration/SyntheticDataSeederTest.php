@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration;
+
+use App\Model\ModerationStatus;
+use App\Model\PropertyStatus;
+use App\Model\ReservationStatus;
+use App\Seed\DemoSeeder;
+use App\Service\State\ReservationState;
+use App\Support\Settings;
+use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\AppTestCase;
+use Tests\Support\TestSettings;
+
+/**
+ * Büyük hacimli sentetik örnek veri (SyntheticDataSeeder): el yapımı demo verisinin üstüne eklenir ve
+ * aynı iş kurallarına uyar. Yalnızca MySQL deposunda üretilir (JSON deposu el yapımı demo verisiyle kalır);
+ * bu yüzden üretim testleri composer test:mysql ile çalışır, JSON kipinde atlanır. Testte hacim küçük tutulur
+ * (6 ilan, 30 müşteri, 3 ilan sahibi).
+ */
+#[Group('AC-29')]
+final class SyntheticDataSeederTest extends AppTestCase
+{
+    protected function settings(): Settings
+    {
+        return TestSettings::create($this->dir, demoExtra: [6, 30, 3]);
+    }
+
+    /** @return array<string, int> */
+    private function seed(): array
+    {
+        if (!$this->usesMySql()) {
+            self::markTestSkipped('Sentetik veri yalnızca MySQL deposunda: composer test:mysql (EVOTEL_TEST_STORAGE=mysql).');
+        }
+
+        return (new DemoSeeder($this->c))->run();
+    }
+
+    #[Group('mysql')]
+    #[Group('VT-04')]
+    #[Group('T-11')]
+    #[Group('FR-24')]
+    public function testSyntheticDataIsAddedOnTopOfTheDemoDataAndStaysConsistent(): void
+    {
+        $summary = $this->seed();
+
+        self::assertSame(15 + 30 + 3, $summary['kullanıcı'], 'el yapımı 15 kullanıcı + sentetik müşteri ve ilan sahipleri');
+        self::assertSame(8 + 6, $summary['ilan']);
+        self::assertGreaterThan(54 + 100, $summary['rezervasyon'], 'el yapımı 54 rezervasyonun üstüne yüzlerce sentetik rezervasyon');
+        self::assertSame(count($this->c->reservations()->all()), $summary['rezervasyon']);
+        self::assertSame([], $this->c->consistencyAuditService()->violations(), 'T-11: aynı birimde kesişen engelleyen rezervasyon yok');
+
+        foreach ($this->c->reviews()->all() as $review) {
+            $reservation = $this->c->reservations()->findById($review->reservationId);
+            self::assertNotNull($reservation);
+            self::assertSame(ReservationStatus::Tamamlandi, $reservation->status, 'FR-24: yorum yalnızca tamamlanmış konaklamadan');
+            self::assertSame($review->customerId, $reservation->customerId, 'Yorumu konaklayan müşteri yazar');
+            self::assertGreaterThanOrEqual(1, $review->rating);
+            self::assertLessThanOrEqual(5, $review->rating);
+        }
+    }
+
+    #[Group('mysql')]
+    #[Group('VT-04')]
+    #[Group('BR-16')]
+    #[Group('BR-17')]
+    public function testAmountsStatusesAndTimestampsFollowTheBusinessRules(): void
+    {
+        $this->seed();
+        $now = $this->clock->now();
+        $seen = [];
+        $withNights = [];
+        foreach ($this->c->reservations()->allNights() as $night) {
+            $withNights[$night->reservationId] = true;
+        }
+
+        foreach ($this->c->reservations()->all() as $reservation) {
+            $seen[$reservation->status->value] = true;
+            $id = (int) $reservation->id;
+            $charges = array_sum(array_map(static fn ($ch): int => $ch->amount, $this->c->reservations()->chargesOf($id)));
+            self::assertSame($reservation->totalPrice, $charges, $reservation->number . ': toplam = kalemlerin toplamı (BR-16)');
+            self::assertLessThanOrEqual($now, $reservation->createdAt, $reservation->number . ': gelecekte oluşturulmuş kayıt yok');
+            self::assertLessThanOrEqual($now, $reservation->updatedAt, $reservation->number);
+            self::assertLessThanOrEqual(30, $reservation->nights(), 'BR-14: en çok 30 gece');
+            self::assertMatchesRegularExpression('/^RZ-\d{8}-[A-Z2-9]{6}$/', $reservation->number);
+
+            $paid = $this->c->paymentService()->paidAmount($id);
+            $refunded = $this->c->paymentService()->refundedAmount($id);
+            self::assertLessThanOrEqual($paid, $refunded, 'İade ödenen tutarı aşamaz');
+            self::assertSame($reservation->refundAmount, $refunded, $reservation->number . ': iade tutarı ödeme kaydıyla aynı');
+            if ($reservation->status === ReservationStatus::Reddedildi) {
+                self::assertSame($paid, $refunded, 'Ret: tam iade (BR-28)');
+            }
+            if ($reservation->status === ReservationStatus::IptalEdildi) {
+                self::assertNotNull($reservation->cancelledAt);
+                self::assertLessThan($reservation->checkIn, $reservation->cancelledAt, 'Giriş günü ve sonrasında iptal yok (BR-17)');
+            }
+            if ($reservation->status === ReservationStatus::Beklemede) {
+                self::assertGreaterThan($now, $reservation->expiresAt, 'Bekleyen talebin süresi henüz dolmamış');
+            }
+            if ($reservation->status === ReservationStatus::SuresiDoldu) {
+                self::assertLessThan($now, $reservation->expiresAt);
+            }
+            if ($reservation->status === ReservationStatus::Tamamlandi) {
+                self::assertLessThanOrEqual($this->clock->today(), $reservation->checkOut, 'Tamamlanan konaklama geçmişte');
+            }
+            self::assertSame(ReservationState::of($reservation->status)->holdsNights(), isset($withNights[$id]), $reservation->number . ': gece kaydı durumla uyumlu');
+        }
+        foreach (ReservationStatus::cases() as $status) {
+            self::assertArrayHasKey($status->value, $seen, 'Her durumdan örnek var: ' . $status->value);
+        }
+    }
+
+    #[Group('mysql')]
+    #[Group('VT-04')]
+    #[Group('FR-09')]
+    public function testOwnersCustomersAndListingsAreVariedButShipNoPictures(): void
+    {
+        $this->seed();
+
+        $emails = array_map(static fn ($u): string => $u->email, $this->c->users()->all());
+        self::assertSame(count($emails), count(array_unique($emails)), 'E-postalar benzersiz');
+        foreach ($emails as $email) {
+            self::assertStringEndsWith('@evotel.test', $email, 'Demo hesapları yalnızca @evotel.test');
+        }
+        $cities = array_unique(array_map(static fn ($p): string => $p->city, $this->c->properties()->all()));
+        self::assertGreaterThan(5, count($cities), 'Farklı şehirlerde ilanlar');
+        self::assertNotSame([], array_filter($this->c->properties()->all(), static fn ($p): bool => $p->status === PropertyStatus::Aktif));
+        foreach ($this->c->properties()->all() as $property) {
+            self::assertSame([], $this->c->photos()->findByProperty((int) $property->id), 'Ders kuralı: fotoğraf üretilmez');
+        }
+        $published = array_filter($this->c->reviews()->all(), static fn ($r): bool => $r->moderationStatus === ModerationStatus::Yayinda);
+        self::assertNotSame([], $published);
+    }
+
+    /** Web isteğiyle tetiklenen otomatik yükleme yalnızca el yapımı veriyi yükler: büyük hacim bir isteğe sığmaz. */
+    public function testWebAutoLoadSeedsOnlyTheHandMadeDemoData(): void
+    {
+        $page = (new \App\Core\Kernel($this->c))->handle(new \App\Core\Request('GET', '/'));
+
+        self::assertSame(200, $page->status);
+        self::assertCount(8, $this->c->properties()->all(), 'Otomatik yükleme: yalnızca 8 el yapımı ilan');
+        self::assertCount(54, $this->c->reservations()->all());
+        $_SESSION = [];
+    }
+
+    public function testSyntheticVolumeIsMySqlOnlyAndJsonStaysAsItWas(): void
+    {
+        $config = ['demo_ek_ilan' => 60, 'demo_ek_musteri' => 180, 'demo_ek_ilan_sahibi' => 20];
+
+        self::assertSame([60, 180, 20], Settings::fromArray($config + ['storage' => 'mysql'])->demoExtraVolume());
+        self::assertSame([0, 0, 0], Settings::fromArray($config + ['storage' => 'json'])->demoExtraVolume(), 'JSON deposuna sentetik veri eklenmez');
+        self::assertSame([0, 0, 0], Settings::fromArray(['storage' => 'mysql'])->demoExtraVolume(), 'Varsayılan: sentetik veri yok');
+        self::assertStringContainsString('yalnızca MySQL', DemoSeeder::volumeNote(Settings::fromArray($config + ['storage' => 'json'])));
+        self::assertStringContainsString('60 ilan', DemoSeeder::volumeNote(Settings::fromArray($config + ['storage' => 'mysql'])));
+    }
+
+    /** JSON deposunda composer seed yalnızca el yapımı demo verisini yükler (8 ilan, 54 rezervasyon). */
+    public function testJsonSeedLoadsOnlyTheHandMadeDemoData(): void
+    {
+        if ($this->usesMySql()) {
+            self::markTestSkipped('JSON deposuna özgü.');
+        }
+        $summary = (new DemoSeeder($this->c))->run();
+
+        self::assertSame(8, $summary['ilan']);
+        self::assertSame(54, $summary['rezervasyon']);
+        self::assertSame(15, $summary['kullanıcı']);
+    }
+
+    #[Group('mysql')]
+    #[Group('VT-04')]
+    public function testTheSameSeedProducesTheSameListingsAndStays(): void
+    {
+        $fingerprint = function (): string {
+            $this->seed();
+            $parts = [];
+            foreach ($this->c->properties()->all() as $p) {
+                $parts[] = $p->name . '|' . $p->city;
+            }
+            foreach ($this->c->reservations()->all() as $r) {
+                $parts[] = $r->unitId . '|' . $r->checkIn->format('Y-m-d') . '|' . $r->status->value . '|' . $r->totalPrice;
+            }
+
+            return hash('sha256', implode("\n", $parts));
+        };
+
+        self::assertSame($fingerprint(), $fingerprint(), 'Sabit tohum: aynı gün aynı veri');
+    }
+}
