@@ -42,6 +42,20 @@ Reddedilen veya değiştirilen öneriler:
 
 ## Kayıtlar
 
+### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5) · Veritabanı teslim maddesi denetimi ve çalıştırma sırası
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Teslim maddesinin ("SQL şeması, migration dosyaları, örnek veri dosyası/betiği ve çalıştırma sırası; ER diyagramı şemayla uyumlu") karşılandığını doğrulamak. |
+| İstem özeti | "Bu var mı?" |
+| Çıktı | `docs/veritabani.md` 1.2'ye örnek veri içe aktarma komutu ve yeni "1.3 Çalıştırma sırası" tablosu (migration → oluşturduğu tablolar → örnek veri). |
+| Alt ajan kullanımı | Yok (denetim ana oturumda). |
+| Doğrulama | `schema.sql` ile `migrations/001-004` normalize edilerek karşılaştırıldı: fark yalnızca `schema_migrations`. `MySqlSchemaErTest` WAMP MySQL'de 19/19 geçti (ER tasarim.md'den okunur). tasarim.md ve CLAUDE.md'deki ER blokları birebir aynı. Tablodaki migration–tablo eşlemesi dosyalardaki `CREATE TABLE` satırlarından doğrulandı. |
+
+**Kabul edilen**
+
+- Çalıştırma sırasının belgede tablo olarak yazılması. Gerekçe: README'de sıra vardı ama veritabani.md'nin "Yol B"si örnek veriyi ikinci adım olarak göstermiyordu; teslim maddesi sırayı açıkça istiyor.
+
 ### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5) · Büyük hacimli sentetik örnek veri (yalnızca MySQL)
 
 | Alan | İçerik |

@@ -34,8 +34,21 @@ EVOTEL_DB_PORT=3310 EVOTEL_DB_NAME=evotel_explain php bin/migrate.php --fresh --
 Yol B, tek dosya ile (phpMyAdmin "İçe aktar" veya komut satırı):
 
 ```
-mysql -u root < database/schema.sql
+mysql -u root < database/schema.sql                                # 1) tablolar ve ilişkiler (evotel veritabanını da oluşturur)
+mysql -u root --default-character-set=utf8mb4 < database/ornek-veri.sql   # 2) örnek veri
 ```
+
+### 1.3 Çalıştırma sırası
+
+| Sıra | Dosya / betik | Ne yapar |
+| --- | --- | --- |
+| 1 | `database/migrations/001_kullanicilar.sql` | `users`, `login_attempts`, `password_reset_tokens` |
+| 2 | `database/migrations/002_ilanlar.sql` | `properties`, `bookable_units`, `photos`, `amenities`, `property_amenities`, `calendar_entries`, `price_rules`, `pricing_rules` |
+| 3 | `database/migrations/003_rezervasyonlar.sql` | `reservations`, `reservation_nights`, `reservation_charges`, `payments` |
+| 4 | `database/migrations/004_etkilesim.sql` | `reviews`, `favorites`, `notifications`, `complaints`, `audit_logs` |
+| 5 | Örnek veri: `src/Seed/DemoSeeder.php` + `src/Seed/SyntheticDataSeeder.php` (`bin/seed.php`) veya `database/ornek-veri.sql` | El yapımı demo verisi + sabit tohumlu sentetik veri |
+
+Sıra yabancı anahtarlardan gelir: her migration yalnızca önceki dosyalarda oluşturulmuş tablolara bağlanır. `bin/migrate.php` 1–4'ü dosya adı sırasıyla bir kez uygular (`--seed` ile 5'i de çalıştırır); `database/schema.sql` 1–4'ün aynı sırayla birleştirilmiş kopyasıdır. Şemanın ER diyagramıyla uyumu `tests/Integration/MySql/MySqlSchemaErTest.php` ile her MySQL test koşusunda denetlenir (diyagram `docs/tasarim.md`'den okunur).
 
 `database/schema.sql`, `database/migrations/001-004` dosyalarının sırayla birleştirilmiş halidir ve `evotel` veritabanını kendisi oluşturur. Migration'lar `schema_migrations` tablosunda izlenir (bu tablo ER'in parçası değil, kurulum aracının defteridir). Şema değişikliği her zaman yeni bir `00N_*.sql` dosyasıyla yapılır; mevcut migration düzenlenmez.
 
