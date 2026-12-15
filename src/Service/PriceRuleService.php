@@ -19,6 +19,7 @@ use App\Repository\PriceRuleRepositoryInterface;
 use App\Repository\PricingRuleRepositoryInterface;
 use App\Repository\PropertyRepositoryInterface;
 use App\Repository\TransactionManagerInterface;
+use App\Support\Settings;
 use App\Support\Text;
 use DateTimeImmutable;
 
@@ -35,6 +36,7 @@ final class PriceRuleService
         private readonly PricingRuleRepositoryInterface $pricingRules,
         private readonly TransactionManagerInterface $tx,
         private readonly AuditService $audit,
+        private readonly Settings $settings,
     ) {
     }
 
@@ -72,11 +74,15 @@ final class PriceRuleService
             if ($end < $start) {
                 $errors['bitis'] = 'Sezon bitişi başlangıçtan önce olamaz.';
             }
-            if ($percentBp < -9000 || $percentBp > 30000 || $percentBp === 0) {
-                $errors['deger'] = 'Sezon farkı %-90 ile %300 arasında ve sıfırdan farklı olmalıdır.';
+            if ($percentBp < $this->settings->seasonMinBp || $percentBp > $this->settings->percentMaxBp || $percentBp === 0) {
+                $errors['deger'] = sprintf(
+                    'Sezon farkı %%%d ile %%%d arasında ve sıfırdan farklı olmalıdır.',
+                    intdiv($this->settings->seasonMinBp, 100),
+                    intdiv($this->settings->percentMaxBp, 100)
+                );
             }
-            if ($priority < 1 || $priority > 100) {
-                $errors['oncelik'] = 'Öncelik 1 ile 100 arasında olmalıdır.';
+            if ($priority < $this->settings->priorityMin || $priority > $this->settings->priorityMax) {
+                $errors['oncelik'] = sprintf('Öncelik %d ile %d arasında olmalıdır.', $this->settings->priorityMin, $this->settings->priorityMax);
             }
             if ($errors !== []) {
                 throw new ValidationException($errors);
@@ -117,8 +123,8 @@ final class PriceRuleService
         return $this->tx->transactional(function () use ($ownerId, $propertyId, $unitId, $percentBp): PriceRule {
             $this->ownedProperty($ownerId, $propertyId);
             $this->assertUnitOfProperty($unitId, $propertyId);
-            if ($percentBp <= 0 || $percentBp > 30000) {
-                throw ValidationException::single('deger', 'Hafta sonu farkı %0 ile %300 arasında olmalıdır.');
+            if ($percentBp <= 0 || $percentBp > $this->settings->percentMaxBp) {
+                throw ValidationException::single('deger', sprintf('Hafta sonu farkı %%0 ile %%%d arasında olmalıdır.', intdiv($this->settings->percentMaxBp, 100)));
             }
             foreach ($this->priceRules->findByProperty($propertyId) as $other) {
                 if ($other->type === PriceRuleType::HaftaSonu && $other->unitId === $unitId) {
@@ -139,11 +145,11 @@ final class PriceRuleService
             $this->ownedProperty($ownerId, $propertyId);
             $this->assertUnitOfProperty($unitId, $propertyId);
             $errors = [];
-            if ($minNights < 2 || $minNights > 30) {
-                $errors['en_az_gece'] = 'Asgari gece sayısı 2 ile 30 arasında olmalıdır.';
+            if ($minNights < $this->settings->longStayNightsMin || $minNights > $this->settings->longStayNightsMax) {
+                $errors['en_az_gece'] = sprintf('Asgari gece sayısı %d ile %d arasında olmalıdır.', $this->settings->longStayNightsMin, $this->settings->longStayNightsMax);
             }
-            if ($valueType === ValueType::Yuzde && ($value <= 0 || $value > 9000)) {
-                $errors['deger'] = 'İndirim yüzdesi %0 ile %90 arasında olmalıdır.';
+            if ($valueType === ValueType::Yuzde && ($value <= 0 || $value > $this->settings->longStayDiscountMaxBp)) {
+                $errors['deger'] = sprintf('İndirim yüzdesi %%0 ile %%%d arasında olmalıdır.', intdiv($this->settings->longStayDiscountMaxBp, 100));
             }
             if ($valueType === ValueType::Sabit && $value <= 0) {
                 $errors['deger'] = 'İndirim tutarı sıfırdan büyük olmalıdır.';
@@ -195,8 +201,8 @@ final class PriceRuleService
             if (trim($name) === '' || Text::length($name) > 80) {
                 $errors['ad'] = 'Kalem adı zorunludur (en çok 80 karakter).';
             }
-            if ($method === CalcMethod::Yuzde && ($value <= 0 || $value > 10000)) {
-                $errors['deger'] = 'Yüzde değeri %0 ile %100 arasında olmalıdır.';
+            if ($method === CalcMethod::Yuzde && ($value <= 0 || $value > $this->settings->chargePercentMaxBp)) {
+                $errors['deger'] = sprintf('Yüzde değeri %%0 ile %%%d arasında olmalıdır.', intdiv($this->settings->chargePercentMaxBp, 100));
             }
             if ($method !== CalcMethod::Yuzde && $value <= 0) {
                 $errors['deger'] = 'Tutar sıfırdan büyük olmalıdır.';

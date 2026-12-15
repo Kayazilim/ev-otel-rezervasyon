@@ -108,7 +108,7 @@ composer stil        # PHPCS (PSR-12)
 2. `/ara` sayfası ilan sonuçlarını getiriyor.
 3. `yonetici@evotel.test` demo hesabıyla (parola [Demo hesapları](#demo-hesapları) bölümünde) giriş yapılıp `/yonetim/rapor` açılıyor.
 4. Bir demo müşteriyle (ör. `ali@evotel.test`) giriş yapılabiliyor.
-5. `composer test` hatasız geçiyor (387 test).
+5. `composer test` hatasız geçiyor (390 test).
 
 MySQL çalışmıyorsa veya tablolar kurulmamışsa sayfada "Veri deposuna ulaşılamıyor" ve yapılacak işlem yazar. Şema ve indeks gerekçeleri: [docs/veritabani.md](docs/veritabani.md).
 
@@ -254,7 +254,7 @@ composer test
 
 | Komut | Ne yapar |
 | --- | --- |
-| `composer test` | Tüm PHPUnit testleri, JSON deposunda (387 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
+| `composer test` | Tüm PHPUnit testleri, JSON deposunda (390 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
 | `composer test:mysql` | Aynı testler MySQL'de (`evotel_test` veritabanı; `EVOTEL_TEST_DB_HOST/PORT/USER/PASSWORD`). Testler her seferinde tabloları boşalttığı için adı `_test` ile bitmeyen veritabanında çalışmaz. |
 | `composer test:mysql:yavas` | Yavaş MySQL testi (`EVOTEL_TEST_SLOW=1`; yaklaşık 4 dk, tam hacim): `ornek-veri.sql` içe aktarımının `migrate:fresh` ile aynı veriyi verdiğini ve her durum/tür değerinin temsil edildiğini sınar (`SampleDataDumpEquivalenceTest`; ödeme durumu `beklemede` bilinçli istisnadır). Normal `composer test` ve `composer test:mysql` bu testi atlar. |
 | `composer test:hizli` | Eşzamanlılık testleri hariç |
@@ -265,9 +265,9 @@ composer test
 | `composer analiz` | PHPStan statik analiz (seviye 6; `src`, `bin`, `config`, `tests`) |
 | `composer stil` / `composer stil:duzelt` | PSR-12 kod stili denetimi / otomatik düzeltme |
 
-Son çalıştırma (15.12.2026; PHP 8.3.28, PHPUnit 11.5.57, MySQL 8.4.7): `composer test` JSON deposunda 387 test / 2207 doğrulama (75 atlandı; MySQL'e özel testler dahil), `composer test:mysql` MySQL'de 387 test / 14.535 doğrulama / 2 atlanan (biri JSON'a özgü, biri yalnızca `composer test:mysql:yavas` ile koşan tam hacim testi), hepsi geçti. `composer analiz` 299 dosyada hatasız, `composer stil` 299 dosyada 0 hata/uyarı. 50 paralel istekli T-05 hem JSON'da hem MySQL'de 1 başarı, 49 çakışma verdi. Kural bozma deneyinde (15.12.2026) 7 kuralın 7'sinde ilgili testler kırıldı. Ayrıntı: [Test raporu](docs/test-raporu.md).
+Son çalıştırma (15.12.2026; PHP 8.3.28, PHPUnit 11.5.57, MySQL 8.4.7): `composer test` JSON deposunda 390 test / 2482 doğrulama (75 atlandı; MySQL'e özel testler dahil), `composer test:mysql` MySQL'de 387 test / 14.535 doğrulama / 2 atlanan (15.12 ölçümü, yeni 3 test sonrası yeniden koşulacak; biri JSON'a özgü, biri yalnızca `composer test:mysql:yavas` ile koşan tam hacim testi), hepsi geçti. `composer analiz` 300 dosyada hatasız, `composer stil` 300 dosyada 0 hata/uyarı. 50 paralel istekli T-05 hem JSON'da hem MySQL'de 1 başarı, 49 çakışma verdi. Kural bozma deneyinde (15.12.2026) 7 kuralın 7'sinde ilgili testler kırıldı. Ayrıntı: [Test raporu](docs/test-raporu.md).
 
-İzlenebilirlik tablosu 168 gereksinim koduna (47 FR, 21 NFR, 30 BR, 32 AC, 11 UC, 12 CS, 15 T) karşı 335 test metodunu eşler ([izlenebilirlik.md](docs/izlenebilirlik.md)); 387 sayısı veri setli testlerin her çalıştırmasını ayrı sayar.
+İzlenebilirlik tablosu 168 gereksinim koduna (47 FR, 21 NFR, 30 BR, 32 AC, 11 UC, 12 CS, 15 T) karşı 338 test metodunu eşler ([izlenebilirlik.md](docs/izlenebilirlik.md)); 390 sayısı veri setli testlerin her çalıştırmasını ayrı sayar.
 
 Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group FR-18` (her test doğruladığı gereksinim kodunu `#[Group]` olarak taşır).
 
@@ -310,7 +310,7 @@ Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group F
 | **Eşzamanlılık:** transaction ve satır kilidi | MySQL: `BEGIN … SELECT … FOR UPDATE … COMMIT`, kilit bekleme 5 sn, 2 yeniden deneme; JSON: dosya kilidi; koşullu güncelleme + `UNIQUE(birim, gece)`; 50 süreçli testler |
 | **Güvenlik:** hazırlıklı ifadeler, `password_hash`, XSS kaçışı, CSRF, `session_regenerate_id`, her işlemde yetki (kontrol listesi, canlı deneme ve bilinen sınırlamalar: [Güvenlik kontrol listesi](docs/guvenlik.md)) | `MySqlDatabase` (`ATTR_EMULATE_PREPARES=false`), `AuthService`, `e()`, `Kernel` (CSRF), `Auth::login` ve parola değişiminde oturum kimliği yenileme, rota yetkisi + servislerde sahiplik denetimi |
 | **Etkileşim:** JSON döndüren AJAX ucu | `GET /api/musaitlik` (`ApiController`), `GET /api/rezervasyon/{no}/durum` (JSON ile kısmi yenileme) + 3 kendiliğinden yenilenen HTML bölümü (`/parca/...`); beklenmeyen yanıtta kullanıcıya uyarı |
-| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (387 test), [Test raporu](docs/test-raporu.md), [docs/izlenebilirlik.md](docs/izlenebilirlik.md) (gerekçeler `tests/izlenebilirlik/` altında), [MySQL izlenebilirliği](docs/izlenebilirlik-mysql.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
+| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (390 test), [Test raporu](docs/test-raporu.md), [docs/izlenebilirlik.md](docs/izlenebilirlik.md) (gerekçeler `tests/izlenebilirlik/` altında), [MySQL izlenebilirliği](docs/izlenebilirlik-mysql.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
 | **Kod kalitesi:** PHPStan, hatasız çalışma, anlaşılır hata mesajları | `composer analiz` (seviye 6, testler dahil), alan bazlı doğrulama mesajları, JSON uçta JSON hata, depo erişilemezse 503 ve açıklama |
 | **Süreç:** GitHub deposu, anlamlı commit geçmişi, Projects backlog, README | Bu depo; her SRS gereksinimi bir issue, 3 aşama milestone'u, [GitHub Projects panosu](https://github.com/users/Kayazilim/projects/1) (Yapılacak / Yapılıyor / Bitti, SRS önceliği, aşama görünümleri; issue kapanınca veya PR birleşince kart kendiliğinden Bitti'ye geçer), PR ile birleştirme |
 

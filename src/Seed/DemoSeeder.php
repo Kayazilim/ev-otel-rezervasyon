@@ -333,10 +333,10 @@ final class DemoSeeder
             $property = $this->c->properties()->findById($unit->propertyId) ?? throw new RuntimeException('İlan bulunamadı');
             $range = new DateRange($this->today->modify(($offset >= 0 ? '+' : '') . $offset . ' days'), $this->today->modify(($offset + $nights >= 0 ? '+' : '') . ($offset + $nights) . ' days'));
             $createdAt = ($offset > 0 ? $this->now->modify('-2 days') : $range->checkIn->modify('-10 days')->setTime(10, 15))->modify('+' . $i . ' minutes');
-            $holdHours = $property->bookingMode === BookingMode::Onayli ? 24 : 0;
+            $holdHours = $property->bookingMode === BookingMode::Onayli ? $this->c->settings->holdHoursApproval : 0;
             $expires = $status === ReservationStatus::Beklemede
                 ? $this->now->modify('+' . (20 + $i % 3) . ' hours')
-                : $createdAt->modify($holdHours > 0 ? '+24 hours' : '+10 minutes');
+                : $createdAt->modify($holdHours > 0 ? '+' . $holdHours . ' hours' : '+' . $this->c->settings->holdMinutesInstant . ' minutes');
             $quote = $this->c->pricingService()->quote($unit, $range);
             $number = 'RZ-' . $createdAt->format('Ymd') . '-' . substr(str_shuffle(str_repeat($alphabet, 2)), 0, 6);
 

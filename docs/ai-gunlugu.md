@@ -42,6 +42,7 @@ Aşağıdaki örnekler kayıtlardan derlendi. Her birinde yapay zekânın öneri
 | 15.12 | Analiz ajanı (B): en az rezervasyon, ilk N ve trend ay sayısı eşiklerini koda gömdü | CLAUDE.md Bölüm 4'e aykırı: sayısal ayarlar yalnızca `config/app.php`'de olmalı. | Bağımsız inceleme ve `SettingsTest` kuralı | `analiz_min_rezervasyon`, `analiz_ilk_n`, `analiz_trend_ay` anahtarlarına taşındı. |
 | 15.12 | SQL nesneleri ajanı (A): `ev_temizlik` olayını test veritabanında da açık bıraktı | Olay gerçek `NOW()` ile çalışır; testlerin `FrozenClock` ile yazdığı eski jeton ve kilit satırlarını silebilirdi. Ajan bu riski düşünmedi. | Bağımsız inceleme | Test veritabanlarında olay `DISABLE` edilir (`AppTestCase::disableCleanupEvent()`); `schema.sql`'den kurulan taze veritabanında etkin olduğu ayrı testle doğrulanır. |
 | 15.12 | CLAUDE.md Bölüm 8'deki hata numarası: "sonraki H-16" yazıldı (Ajan6 H-15–H-18 kullandığı için yanlıştı) | Numara çakışacaktı; sıradaki numara H-19'dur | `docs/hata-kayitlari.md` son numarası kontrol edildi | Ayrı Haiku ajanıyla H-19 olarak düzeltildi. |
+| 15.12 | Tutarlılık denetimi düzeltmesi: `ArchitectureTest`'e yeni kural testleri düzeltmeden sonra yazıldı | CLAUDE.md Bölüm 7 sırasına (önce hatayı yakalayan test, sonra düzeltme) aykırı; testin eski kodla kırıldığı doğrudan gösterilmedi. | Ana oturum diff'i okurken | Eski kodun desenleri diff'ten teyit edildi (eski `Container`'da `'SELECT id FROM users'`, eski `BackupService`'te `file_get_contents`); testlerin bunları yakaladığı bu kanıtla gerekçelendirildi. |
 | 15.12 | Kapı ajanı (`test-dogrulayici`): yeni dosyalarda CRLF satır sonu bildirdi | Yanlış pozitifti: Git Bash'te `grep -c $'\r'` yanlış sayı verdi; dosyalar LF idi. | Ana oturum baytları PHP `substr_count` ile saydı | CR sayısı 0 çıktı, dosyalara dokunulmadı. Satır sonu denetimi PHP ile yapılıyor. |
 
 Reddedilen veya değiştirilen öneriler:
@@ -51,6 +52,31 @@ Reddedilen veya değiştirilen öneriler:
 - Bildirim sayacının 15 saniye olan yenileme aralığı, ders kalıbındaki "birkaç saniyede bir" ifadesine göre 5 saniyeye indirildi (PR #85).
 
 ## Kayıtlar
+
+### 15.12.2026 · Kaan Şahin · Claude Code (Opus 5.5 + Haiku/Sonnet alt ajanlar) · Proje geneli tutarlılık denetimi ve düzeltmeler
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Projeyi 10 boyutta (belge-kod uyumu, katman kuralları, koda gömülü sayılar vb.) taramak, doğrulanan bulguları düzeltmek. |
+| İstem özeti | 10 boyut × Haiku bulucu (`basit-isci`) + boyut başına Haiku çürütücü (18 ajan). 12 bulgu doğrulandı, 6 bulgu çürütüldü/reddedildi. Düzeltmeler: belgeler için Haiku, kod için `gelistirici` (Sonnet). Ana oturum (Opus) diff'i okudu, kapıları çalıştırdı. |
+| Çıktı | `src/Support/FileStore.php` (yeni), `MySqlDatabase::hasRows`, `ArchitectureTest`'e 2 yeni kural testi, `config/app.php`'e taşınan sayılar, belge düzeltmeleri; `docs/test-raporu.md` 11.5. |
+| Doğrulama | `composer test` JSON 390 test / 2482 doğrulama / 75 atlandı; `composer analiz` 300 dosya hatasız; `composer stil` 0 hata; `composer izlenebilirlik` 168 gereksinim, 338 test; `php bin/kural-boz.php` 7/7, 384 test geri yüklemeden sonra geçti. MySQL testlerini kullanıcı yerelde koşacak (387 test sayısı 15.12 ölçümüdür). |
+
+**Kabul edilen**
+
+- 3 belge çelişkisinin düzeltilmesi (Haiku): çelişkiler dosyalardan doğrulandı, düşük risk.
+- Container'daki SQL'in `MySqlDatabase::hasRows`'a taşınması: SQL yalnızca `src/Repository/MySql/` içinde olmalı (CLAUDE.md Bölüm 1, 4); `gelistirici` (Sonnet) yaptı.
+- Service katmanındaki dosya G/Ç'sinin `FileStore`'a taşınması ve 2 `ArchitectureTest` testi: Service'in dosya sistemini çağırmaması kuralı (Bölüm 4); aynı ajan.
+- Koda gömülü sayıların `config/app.php`'ye taşınması: sayısal ayarlar yalnızca config'de olmalı; `gelistirici` (Sonnet).
+
+**Değiştirilerek kabul edilen**
+
+- `asama2-teslim-dokumani.md` eski sayıları silinmedi, anlık görüntü notu eklendi: tarihsel teslim belgesi, mevcut içerik silinmez.
+- Container SQL bulgusu "yüksek" raporlanmıştı, Opus "orta" saydı: yalnızca bağlantı/boş veri kontrolü, kullanıcı verisi içermiyor.
+
+**Reddedilen**
+
+- İade oranlarını config'e taşımak: `php bin/kural-boz.php` `iade-orani` deneyi metni birebir arıyor ve oranlar BR-17 gereği Strategy sınıflarındadır.
 
 ### 15.12.2026 · Kaan Şahin · Claude Code (Opus 5.5 + Sonnet/Haiku alt ajanlar) · Final güvenlik, belge denetimi ve sıfırdan kurulum
 

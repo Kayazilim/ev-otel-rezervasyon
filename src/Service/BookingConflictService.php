@@ -247,7 +247,7 @@ final class BookingConflictService
         $today = $this->clock->today();
         $lastCheckIn = $today->modify('+' . $this->settings->maxDaysAhead . ' days');
         $found = [];
-        for ($distance = 1; $distance <= 60 && count($found) < $limit; $distance++) {
+        for ($distance = 1; $distance <= $this->settings->alternativeSearchDays && count($found) < $limit; $distance++) {
             foreach ([$distance, -$distance] as $shift) {
                 $candidate = $range->shift($shift);
                 if ($candidate->checkIn < $today || $candidate->checkIn > $lastCheckIn) {

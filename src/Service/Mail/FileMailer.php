@@ -6,6 +6,7 @@ namespace App\Service\Mail;
 
 use App\Exception\MailDeliveryException;
 use App\Support\ClockInterface;
+use App\Support\FileStore;
 
 /**
  * Simüle e-posta kutusu: her ileti storage/mail altına ayrı bir .txt dosyası olarak yazılır.
@@ -14,13 +15,16 @@ use App\Support\ClockInterface;
  */
 final class FileMailer implements MailerInterface
 {
-    public function __construct(private readonly string $directory, private readonly ClockInterface $clock)
-    {
+    public function __construct(
+        private readonly string $directory,
+        private readonly ClockInterface $clock,
+        private readonly FileStore $files = new FileStore(),
+    ) {
     }
 
     public function send(string $to, string $subject, string $body): void
     {
-        if (!is_dir($this->directory) && !@mkdir($this->directory, 0775, true) && !is_dir($this->directory)) {
+        if (!$this->files->ensureDir($this->directory)) {
             throw new MailDeliveryException('Posta kutusu klasörü oluşturulamadı: ' . $this->directory);
         }
         $file = sprintf(
@@ -30,7 +34,7 @@ final class FileMailer implements MailerInterface
             bin2hex(random_bytes(3))
         );
         $content = 'Kime: ' . self::oneLine($to) . "\nKonu: " . self::oneLine($subject) . "\n\n" . $body . "\n";
-        if (@file_put_contents($file, $content, LOCK_EX) === false) {
+        if (!$this->files->write($file, $content, true)) {
             throw new MailDeliveryException('İleti yazılamadı: ' . $file);
         }
     }

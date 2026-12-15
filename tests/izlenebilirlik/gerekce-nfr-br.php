@@ -187,7 +187,9 @@ return [
         . 'döndürüldüğünü ve en eski dosyanın silindiğini, son penceredeki HATA sayısı eşiği aşınca etkin yöneticilere kişisel veri '
         . 'içermeyen tek bildirim yazıldığını, eşikte ve aynı pencerede yeniden bildirim üretilmediğini sınar.',
     'NFR-11' => 'ParallelReservationTest::testNfr01FiftyConcurrentSearchesStayUnderThreeSecondsAtP95 (NFR-11 grubuyla) 50 paralel aramanın p95 < 3 '
-        . 'sn olduğunu, ArchitectureTest katmanlı ve değiştirilebilir yapıyı doğrular. İndeks ölçütü MySQL kipinde MySqlQueryIndexTest ile '
+        . 'sn olduğunu, ArchitectureTest katmanlı ve değiştirilebilir yapıyı doğrular '
+        . '(testServicesDoNoDirectFileOrDatabaseIo servislerde doğrudan dosya/PDO G/Ç olmadığını, '
+        . 'testSqlTextLivesOnlyInTheMySqlLayer SQL metninin yalnız MySql katmanında bulunduğunu denetler). İndeks ölçütü MySQL kipinde MySqlQueryIndexTest ile '
         . 'ölçülür (MySqlQueryIndexTest EXPLAIN testleri VT-06 ve NFR-11 gruplarıyla etiketlidir): testFindOverlappingUsesTheOverlapIndex çakışma sorgusunun '
         . 'ix_reservations_overlap, testNightUniquenessLookupUsesTheUniqueNightIndex gece sorgusunun uq_nights_unit_night indeksini (type '
         . 'const) kullandığını EXPLAIN ile, testEveryMigrationIndexExistsInTheDatabaseAndIsDocumentedWithItsReason her indeksin '

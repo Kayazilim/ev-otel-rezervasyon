@@ -148,10 +148,12 @@ Aşama 1'de hazırlanan `docs/srs.md` ve `docs/tasarim.md` belgelerinde planlana
 
 | Kapsam Grubu | Durum | Açıklama |
 | --- | --- | --- |
-| **Otomatik Testle Doğrulanan SRS Maddeleri (`docs/izlenebilirlik.md`)** | **FR 46/46 (%100)**, **BR 30/30 (%100)**, **UC 5/5 (%100)**, **CS 12/12 (%100)**, **T 15/15 (%100)**, **NFR 18/19 (%95)**, **AC 31/32 (%97)** | Ayrıca `docs/tasarim.md` (s. 760) içinde not edilen *"17 FR hiçbir UC'ye bağlı değil"* izlenebilirlik açığı, Bölüm 2.2'deki genişletilmiş `UC-06..UC-11` eşlemesiyle tamamen kapatılmıştır. |
+| **Otomatik Testle Doğrulanan SRS Maddeleri (`docs/izlenebilirlik.md`)** | **FR 46/46 (%100)**, **BR 30/30 (%100)**, **UC 5/5 (%100)**, **CS 12/12 (%100)**, **T 15/15 (%100)**, **NFR 18/19 (%95)**, **AC 31/32 (%97)** | Ayrıca `docs/tasarim.md` (s. 760) içinde not edilen *"17 FR hiçbir UC'ye bağlı değil"* izlenebilirlik açığı, Bölüm 2.2'deki genişletilmiş `UC-06..UC-11` eşlemesiyle eşlemesiyle izlenmektedir (bkz. not). |
 | **Elle Doğrulamaya Bırakılan Maddeler (2 kod)** | `NFR-07`, `AC-10` | Chrome, Firefox, Edge, Safari (son 2 ana sürüm) ve mobil tarayıcılarda görsel/etkileşimli uyumluluk testi PHPUnit ile değil elle tarayıcı kontrolüyle doğrulanır. |
 | **Aşama 3'e (Veritabanı Aşaması) Bırakılanlar** | `src/Repository/MySql/` (22 sınıf), `database/migrations/`, `bin/migrate.php`, `tests/Integration/MySqlStorageTest.php` (7 test) | Aşama 2 "veritabanısız JSON prototip" kuralı gereği varsayılan depo JSON'dur (`MySqlStorageTest` JSON modunda bilinçli olarak `Skipped: 7` döner). Bu katman çalışma deposunda MySQL 8.4 ile doğrulandı; ekip deposuna final aşamasında eklenecektir. |
 | **SRS Bölüm 11.2 Kapsam Dışı Öğeler** | Plan gereği uygulama dışı | Gerçek ödeme POS / otomatik iade, canlı sohbet, çoklu dil / para birimi, yapay zekâ destekli talep bazlı fiyatlandırma, harici harita / OTA senkronizasyonu, grup/sepet rezervasyonu ve ders kuralı gereği statik resim/ikon çizimleri. |
+
+> **Not:** Yukarıdaki tablo Aşama 2 teslim anının anlık görüntüsüdür. Güncel durum (FR 47/47, NFR 20/21, UC 5/11 otomatik testle; UC-06–UC-11 SRS 9.6–9.11 senaryolarıyla izlenmekte, otomatik testi yoktur) `docs/izlenebilirlik.md` ve `docs/test-raporu.md` dosyalarındadır.
 
 ---
 

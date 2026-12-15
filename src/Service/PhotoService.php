@@ -30,7 +30,6 @@ final class PhotoService
         'image/png' => ['png'],
         'image/webp' => ['webp'],
     ];
-    private const MAX_PER_PROPERTY = 12;
 
     public function __construct(
         private readonly PhotoRepositoryInterface $photos,
@@ -39,6 +38,7 @@ final class PhotoService
         private readonly TransactionManagerInterface $tx,
         private readonly string $uploadDir,
         private readonly int $maxBytes,
+        private readonly int $maxPerProperty,
         private readonly bool $requireHttpUpload = true,
     ) {
     }
@@ -85,8 +85,8 @@ final class PhotoService
         if (@getimagesize($tmp) === false) {
             throw ValidationException::single('foto', 'Dosya geçerli bir resim değil.');
         }
-        if (count($this->photos->findByProperty($propertyId)) >= self::MAX_PER_PROPERTY) {
-            throw ValidationException::single('foto', 'Bir ilana en çok ' . self::MAX_PER_PROPERTY . ' resim yüklenebilir.');
+        if (count($this->photos->findByProperty($propertyId)) >= $this->maxPerProperty) {
+            throw ValidationException::single('foto', 'Bir ilana en çok ' . $this->maxPerProperty . ' resim yüklenebilir.');
         }
 
         $fileName = bin2hex(random_bytes(16)) . '.' . self::ALLOWED[$mime][0];

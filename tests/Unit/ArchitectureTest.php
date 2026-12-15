@@ -69,6 +69,30 @@ final class ArchitectureTest extends TestCase
         }
     }
 
+    public function testServicesDoNoDirectFileOrDatabaseIo(): void
+    {
+        // Servis iş kuralıdır; dosya G/Ç'si App\Support\FileStore, veri erişimi Repository üzerinden yapılır.
+        foreach (self::sources('src/Service') as $file => $code) {
+            self::assertDoesNotMatchRegularExpression('/\b(file_get_contents|file_put_contents|fopen)\s*\(|\bPDO\b/', $code, $file . ': servis doğrudan dosya/PDO kullanmaz');
+        }
+    }
+
+    public function testSqlTextLivesOnlyInTheMySqlLayer(): void
+    {
+        // Büyük harfli SQL deyimi yalnızca src/Repository/MySql/ içinde olabilir (Migrator ve MySqlDatabase da burada).
+        // Tırnak içinde başlayan deyimleri ('SELECT ...', "UPDATE ...") arar; düz Türkçe/İngilizce metinle karışmaz.
+        foreach (self::sources('src') as $file => $code) {
+            if (str_starts_with($file, 'src/Repository/MySql/')) {
+                continue;
+            }
+            self::assertDoesNotMatchRegularExpression(
+                '/[\'"`]\s*(SELECT\s|INSERT\s+INTO\s|UPDATE\s+\w+\s+SET\s|DELETE\s+FROM\s)/',
+                $code,
+                $file . ': SQL yalnızca src/Repository/MySql/ içinde yazılır'
+            );
+        }
+    }
+
     public function testEveryRepositoryInterfaceHasAJsonAndAMySqlImplementation(): void
     {
         $interfaces = glob(self::ROOT . '/src/Repository/*Interface.php') ?: [];

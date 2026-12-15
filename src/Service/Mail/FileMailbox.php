@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Mail;
 
 use App\Service\Dto\MailMessage;
+use App\Support\FileStore;
 use DateTimeImmutable;
 
 /**
@@ -17,8 +18,11 @@ final class FileMailbox
     /** FileMailer'ın dosya adı: yılaygün-saatdakikasaniye-6 onaltılık hane (klasör dışına çıkılamaz) */
     private const ID = '/^\d{8}-\d{6}-[0-9a-f]{6}\z/';
 
-    public function __construct(private readonly string $directory, private readonly bool $enabled)
-    {
+    public function __construct(
+        private readonly string $directory,
+        private readonly bool $enabled,
+        private readonly FileStore $files = new FileStore(),
+    ) {
     }
 
     public function enabled(): bool
@@ -30,7 +34,7 @@ final class FileMailbox
     public function latest(int $limit = 50): array
     {
         $ids = [];
-        foreach (is_dir($this->directory) ? (scandir($this->directory) ?: []) : [] as $name) {
+        foreach ($this->files->names($this->directory) as $name) {
             $id = substr($name, 0, -4);
             if (str_ends_with($name, '.txt') && preg_match(self::ID, $id) === 1) {
                 $ids[] = $id;
@@ -53,9 +57,8 @@ final class FileMailbox
         if (preg_match(self::ID, $id) !== 1) {
             return null;
         }
-        $file = $this->directory . '/' . $id . '.txt';
-        $raw = is_file($file) ? file_get_contents($file) : false;
-        if ($raw === false) {
+        $raw = $this->files->read($this->directory . '/' . $id . '.txt');
+        if ($raw === null) {
             return null;
         }
         [$head, $body] = array_pad(explode("\n\n", str_replace("\r\n", "\n", $raw), 2), 2, '');

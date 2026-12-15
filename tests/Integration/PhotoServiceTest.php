@@ -26,7 +26,7 @@ final class PhotoServiceTest extends AppTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->photos = new PhotoService($this->c->photos(), $this->c->properties(), $this->c->units(), $this->c->tx(), $this->dir . '/uploads', 2 * 1024 * 1024, false);
+        $this->photos = new PhotoService($this->c->photos(), $this->c->properties(), $this->c->units(), $this->c->tx(), $this->dir . '/uploads', 2 * 1024 * 1024, 12, false);
         $this->ownerId = (int) $this->user(Role::IlanSahibi)->id;
         $this->propertyId = (int) $this->property($this->ownerId)->id;
     }

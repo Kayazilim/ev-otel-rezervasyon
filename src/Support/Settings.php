@@ -74,6 +74,16 @@ final class Settings
         public readonly int $logAlertThreshold = 10,
         public readonly string $appUrl = 'http://localhost:8000',
         public readonly int $rateLimitMaxEntries = 10000,
+        public readonly int $alternativeSearchDays = 60,
+        public readonly int $photoMaxPerProperty = 12,
+        public readonly int $seasonMinBp = -9000,
+        public readonly int $percentMaxBp = 30000,
+        public readonly int $priorityMin = 1,
+        public readonly int $priorityMax = 100,
+        public readonly int $longStayNightsMin = 2,
+        public readonly int $longStayNightsMax = 30,
+        public readonly int $longStayDiscountMaxBp = 9000,
+        public readonly int $chargePercentMaxBp = 10000,
     ) {
     }
 
@@ -205,6 +215,16 @@ final class Settings
             logAlertThreshold: max(1, $int('log_uyari_esik', 10)),
             appUrl: self::normalizeOrigin($str('app_url', 'http://localhost:8000'), 'http://localhost:8000'),
             rateLimitMaxEntries: max(1, $int('hiz_siniri_kova_tavan', 10000)),
+            alternativeSearchDays: max(1, $int('alternative_search_days', 60)),
+            photoMaxPerProperty: max(1, $int('photo_max_per_property', 12)),
+            seasonMinBp: $int('fiyat_sezon_en_az_bp', -9000),
+            percentMaxBp: max(1, $int('fiyat_yuzde_en_cok_bp', 30000)),
+            priorityMin: $int('fiyat_oncelik_en_az', 1),
+            priorityMax: $int('fiyat_oncelik_en_cok', 100),
+            longStayNightsMin: max(2, $int('fiyat_uzun_gece_en_az', 2)),
+            longStayNightsMax: max(2, $int('fiyat_uzun_gece_en_cok', 30)),
+            longStayDiscountMaxBp: max(1, $int('fiyat_indirim_en_cok_bp', 9000)),
+            chargePercentMaxBp: max(1, $int('fiyat_ucret_yuzde_en_cok_bp', 10000)),
         );
     }
 }
