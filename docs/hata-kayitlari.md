@@ -26,6 +26,7 @@ Yeni bir hata bulunduğunda aynı biçimde sıradaki numarayla (`H-11`, `H-12`�
 | H-08 | 13.11 | Listede olmayan seçim değeri sessizce varsayılana dönüyordu | Otomatik form taraması | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
 | H-09 | 13.11 | Profilden parola değişince eski sıfırlama bağlantısı geçerli kalıyordu | Kod okuma | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
 | H-10 | 13.11 | Şikâyette seçilen ilan rezervasyonun ilanı olmasa da kayıt açılıyordu | Kod okuma | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
+| H-11 | 15.12 | Sentetik örnek veri aynı gün farklı saatlerde kurulunca farklı çıkıyordu | Temiz klon kurulum denemesi | Bu dal: `readme-kurulum` (PR numarası açılınca eklenecek) |
 
 13.11 denetiminde uygulama, gerçek veriye dokunmadan geçici bir veri klasörüyle çalıştırıldı. Dört rolle (misafir, müşteri, ilan sahibi, yönetici) her sayfa geçersiz tarih, sayı, dizi ve uzun metinle istendi (7332 istek), her form tuhaf alan değerleriyle gönderildi (1351 istek). Başka kullanıcının ilanını, odasını, fiyat kuralını, takvimini ve rezervasyonunu değiştirme denemelerinin (23 deneme) hepsi 403 ile reddedildi; veri dosyaları değişmedi.
 
@@ -151,6 +152,18 @@ Yeni bir hata bulunduğunda aynı biçimde sıradaki numarayla (`H-11`, `H-12`�
 | Düzeltme | İkisi uyuşmazsa "Seçtiğiniz ilan bu rezervasyonun ilanı değil" hatası verilir ve kayıt açılmaz. İlan boşsa rezervasyonun ilanı kullanılır. |
 | Doğrulayan testler | `ComplaintFlowTest::testPropertyMustMatchTheReservation`. |
 | Durum | Düzeltildi: [Kayazilim/ev-otel-rezervasyon](https://github.com/Kayazilim/ev-otel-rezervasyon), dal `hata-kayitlari-gecmis-ve-denetim`, PR [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89). |
+
+## H-11 · Sentetik örnek veri kurulum saatine göre değişiyor
+
+| Alan | İçerik |
+| --- | --- |
+| Bulan, tarih | Temiz klon kurulum denemesi, 15.12.2026 |
+| Belirti | README'deki kurulum adımları temiz klonda öğlen (12:04) izlenince `composer migrate:fresh` 10.319 rezervasyon üretti; aynı gün 04:28'de kurulan veri ve `database/ornek-veri.sql` 10.098 rezervasyondu. README'nin "tekrarlanabilir" iddiası saatle bozuluyordu. |
+| Yeniden üretme | Aynı gün iki farklı saatte `composer migrate:fresh` çalıştırıp sayıları karşılaştırmak; veya `SyntheticDataSeederTest::testSeedResultDoesNotDependOnTheTimeOfDay` (FrozenClock 00:30, 04:28, 12:04, 23:50). |
+| Kök neden | `src/Seed/SyntheticDataSeeder.php` rezervasyon üretiminde `$createdAt >= $this->now` ve `SuresiDoldu && $expires >= $this->now` koşullarının dalında rastgele sayı çekiliyordu. Kurulum saatine göre bu dallara giren kayıt sayısı değişince Mt19937 akışı kayıyor, sonraki tüm veri farklılaşıyordu. |
+| Düzeltme | İki koşul gün sınırına (`$this->today`, gece yarısı) bağlandı; geçerlilik korunur (oluşturma < bugün ≤ şimdi; süresi dolanın `expires` < bugün). Diğer `now` kullanımları tarandı: yalnızca `min(..., now)` zaman damgası kıskacı veya koşulsuz çekim; sorun yok. |
+| Doğrulayan testler | `tests/Integration/SyntheticDataSeederTest.php::testSeedResultDoesNotDependOnTheTimeOfDay` (eski kodla 23:50'de kırıldı: rezervasyon 624 → 578). Tam hacimde 4 saatte parmak izi aynı (20 tablo sayımı, durum dağılımları, tutar toplamları, rezervasyon ve kullanıcı listesi sha1). Mevcut `database/ornek-veri.sql` aynı parmak izini veriyor; yeniden üretilmedi. |
+| Durum | Düzeltildi: [Kayazilim/ev-otel-rezervasyon](https://github.com/Kayazilim/ev-otel-rezervasyon), dal `readme-kurulum`, PR: README kurulum açıklaması ve H-11 PR'ı (numara açılınca eklenecek). |
 
 ## Önceki incelemelerde bulunan hatalar
 

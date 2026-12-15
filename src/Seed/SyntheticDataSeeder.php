@@ -546,13 +546,14 @@ final class SyntheticDataSeeder
         } else {
             $lead = $this->rnd->getInt(2, 45);
             $createdAt = $range->checkIn->modify('-' . $lead . ' days')->setTime($this->rnd->getInt(8, 23), $this->rnd->getInt(0, 59));
-            if ($createdAt >= $this->now) {
+            // Karar gün sınırına bağlı (saate değil): rastgele sayı tüketimi kurulum saatine göre değişirse akış kayar (H-11).
+            if ($createdAt >= $this->today) {
                 $createdAt = $this->now->modify('-' . $this->rnd->getInt(1, 60) . ' days')->setTime($this->rnd->getInt(8, 23), $this->rnd->getInt(0, 59));
             }
         }
         $holdMinutes = $approval ? $this->c->settings->holdHoursApproval * 60 : $this->c->settings->holdMinutesInstant;
         $expires = $createdAt->modify('+' . $holdMinutes . ' minutes');
-        if ($status === ReservationStatus::SuresiDoldu && $expires >= $this->now) {
+        if ($status === ReservationStatus::SuresiDoldu && $expires >= $this->today) {
             // Süresi dolmuş bekletmenin expires_at değeri geçmişte olmalı (lazy expiry ile tutarlı).
             $createdAt = $this->now->modify('-' . $this->rnd->getInt(2, 30) . ' days')->setTime($this->rnd->getInt(8, 23), $this->rnd->getInt(0, 59));
             $expires = $createdAt->modify('+' . $holdMinutes . ' minutes');

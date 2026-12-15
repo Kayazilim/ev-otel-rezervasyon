@@ -25,9 +25,19 @@ GitHub'da her SRS gereksinimi bir issue'dur; aşamalar milestone olarak, iş ak�
 
 ## Kurulum (MySQL, varsayılan)
 
-Gerekenler: PHP 8.2 veya üzeri (`fileinfo`, `mbstring`, `json`, `pdo_mysql` eklentileri), Composer, Git ve MySQL 8 (WAMP'taki MySQL olur). Varsayılan bağlantı: `127.0.0.1:3306`, kullanıcı `root`, parola boş, veritabanı `evotel`. Komutlar Windows (PowerShell veya Git Bash), macOS ve Linux'ta aynıdır.
+### Gereksinimler
 
-1. WAMP'ta MySQL'i başlatın (WAMP simgesi yeşil olmalı).
+| Gereksinim | Sürüm | Not |
+| --- | --- | --- |
+| PHP | 8.2 veya üzeri (`composer.json`: `>=8.2`); denenen: 8.3.28 | Eklentiler: `pdo_mysql`, `fileinfo`, `mbstring`, `json`. Xdebug yalnızca `composer kapsam` için isteğe bağlıdır. |
+| Composer | 2.x; denenen: 2.10.3 | Yalnızca PHPUnit, PHPStan ve PHPCS kurar. |
+| MySQL | 8.0 veya üzeri; denenen: 8.4.7 (WAMP) | Varsayılan veri deposu. |
+| Git | Güncel sürüm | Depoyu indirmek için. |
+| Node / npm | Gerekmez | Bootstrap 5.3.3 `public/assets` içinde yereldir; CDN yok. |
+
+Varsayılan bağlantı: `127.0.0.1:3306`, kullanıcı `root`, parola boş, veritabanı `evotel`. Komutlar Windows (PowerShell veya Git Bash), macOS ve Linux'ta aynıdır.
+
+1. MySQL'i başlatın: WAMP'ta MySQL'i çalıştırın (WAMP simgesi yeşil olmalı) veya kendi MySQL 8 sunucunuzu başlatın.
 
 2. Depoyu indirin ve klasörüne girin:
 
@@ -42,23 +52,51 @@ cd ev-otel-rezervasyon
 composer install
 ```
 
-4. Veritabanını kurun ve örnek veriyi yükleyin. Ya komutla:
+4. Ayar dosyası (isteğe bağlı). WAMP'ta `root` kullanıcısı ve boş parola varsayılan olduğu için **gerekmez**. Başka bir MySQL parolası veya portu kullanıyorsanız örneği kopyalayıp doldurun:
+
+```bash
+cp config/yerel.ornek.php config/yerel.php
+```
+
+PowerShell'de: `Copy-Item config/yerel.ornek.php config/yerel.php`. Dosyadaki `db` bölümüne `host`, `port`, `name`, `user`, `password` yazılır. `config/yerel.php` git'e girmez; parola hiçbir zaman depoya yazılmaz. Dikkat: `config/app.php` bu dosyayı ortam değişkenlerinin **üstüne** yazar; yani `yerel.php` içindeki değer `EVOTEL_DB_*` değişkenlerini geçersiz kılar. Alternatif olarak yalnızca ortam değişkenleri kullanılabilir (varsayılanlar parantez içinde): `EVOTEL_DB_HOST` (127.0.0.1), `EVOTEL_DB_PORT` (3306), `EVOTEL_DB_NAME` (evotel), `EVOTEL_DB_USER` (root), `EVOTEL_DB_PASSWORD` (boş). Veritabanı testleri bu dosyayı okumaz (`EVOTEL_TEST_DB_*` ile `evotel_test` kullanır), `SettingsTest` ise dosyayı hesaba katarak ayarları doğrular. Aynı dosya SMTP (gerçek e-posta) ayarını da yorum içinde örnekler (bkz. "Parola sıfırlama ve e-posta").
+
+5. Şemayı kurun ve örnek veriyi yükleyin. Ya komutla (veritabanı yoksa komut kendisi oluşturur):
 
 ```bash
 composer migrate:fresh
 ```
 
-ya da phpMyAdmin'de `evotel` adlı veritabanını (`utf8mb4`) oluşturup önce `database/schema.sql`, sonra `database/ornek-veri.sql` dosyasını İçe Aktar sekmesinden yükleyin.
+ya da phpMyAdmin'de (veritabanı seçmeden) İçe Aktar sekmesinden önce `database/schema.sql` (`evotel` veritabanını kendisi oluşturur), sonra `database/ornek-veri.sql` dosyasını yükleyin (yaklaşık 11 MB; WAMP phpMyAdmin'i kabul eder). Dosyalar `USE evotel` içerdiği için ad her zaman `evotel`'dir; başka bir ad için `composer migrate:fresh` ile birlikte `EVOTEL_DB_NAME` veya `config/yerel.php` kullanın. Yeniden yüklemek için önce `evotel` veritabanını silin. Komut satırı eşdeğeri (Git Bash, macOS, Linux; `mysql` PATH'te değilse WAMP'ta tam yolu `/c/wamp64/bin/mysql/mysql8.4.7/bin/mysql.exe`):
 
-5. Uygulamayı başlatın:
+```bash
+mysql -u root --default-character-set=utf8mb4 < database/schema.sql
+mysql -u root --default-character-set=utf8mb4 < database/ornek-veri.sql
+```
+
+`composer migrate:fresh` veriyi kurulum gününe göre üretir; aynı gün kaç kez veya hangi saatte çalıştırılırsa çalıştırılsın sayılar ve senaryolar aynıdır (yalnızca zaman damgaları saatle kayar). `database/ornek-veri.sql` ise 15.12.2026'da alınmış sabit bir dökümdür; başka bir gün içe aktarılırsa beklemede ve devam eden senaryolar geçmişte kalabilir. Sunumdan önce `composer migrate:fresh` önerilir. (PowerShell'de `<` yönlendirmesi çalışmaz; orada `cmd /c "C:\wamp64\bin\mysql\mysql8.4.7\bin\mysql.exe -u root --default-character-set=utf8mb4 < database\schema.sql"` biçimini kullanın veya phpMyAdmin'i seçin.)
+
+6. Uygulamayı başlatın:
 
 ```bash
 composer serve
 ```
 
-6. Tarayıcıda `http://localhost:8000` adresini açın ve aşağıdaki demo hesaplarından biriyle giriş yapın. Testleri çalıştırmak için: `composer test` (veya doğrudan `vendor/bin/phpunit`).
+`composer serve` portu 8000'e sabittir. Port doluysa başka bir port ile başlatın: `php -S localhost:8001 -t public public/index.php` (adres `http://localhost:8001` olur).
 
-MySQL çalışmıyorsa veya tablolar kurulmamışsa sayfada "Veri deposuna ulaşılamıyor" ve yapılacak işlem yazar. Bağlantı ayarları ortam değişkenleriyle değiştirilebilir (varsayılanlar parantez içinde): `EVOTEL_DB_HOST` (127.0.0.1), `EVOTEL_DB_PORT` (3306), `EVOTEL_DB_NAME` (evotel), `EVOTEL_DB_USER` (root), `EVOTEL_DB_PASSWORD` (boş). Şema ve indeks gerekçeleri: [docs/veritabani.md](docs/veritabani.md).
+7. Tarayıcıda `http://localhost:8000` adresini açın ve [Demo hesapları](#demo-hesapları) tablosundaki hesaplardan biriyle giriş yapın (ör. `yonetici@evotel.test`).
+
+8. Testleri çalıştırın:
+
+```bash
+composer test        # JSON deposunda, MySQL gerekmez
+composer test:mysql  # MySQL'de, evotel_test veritabanı
+composer analiz      # PHPStan (seviye 6)
+composer stil        # PHPCS (PSR-12)
+```
+
+`composer test:mysql` ayrı bir `evotel_test` veritabanı kullanır (`EVOTEL_TEST_DB_HOST/PORT/NAME/USER/PASSWORD`; varsayılan 127.0.0.1:3306, `root`, boş parola). Veritabanı testleri `config/yerel.php` dosyasını okumaz; bağlantıyı yalnızca bu `EVOTEL_TEST_DB_*` değişkenlerinden alıp `evotel_test` kullanır. `SettingsTest` ise `yerel.php` varsa onu da hesaba katarak ayarları doğrular. Farklı bir port için (bash): `EVOTEL_TEST_DB_PORT=3310 composer test:mysql`; PowerShell: `$env:EVOTEL_TEST_DB_PORT='3310'; composer test:mysql`. Veritabanı yoksa test altyapısı onu kendisi oluşturur; testler tabloları boşalttığı için adı `_test` ile bitmeyen veritabanında çalışmaz, `evotel` verinize dokunulmaz.
+
+MySQL çalışmıyorsa veya tablolar kurulmamışsa sayfada "Veri deposuna ulaşılamıyor" ve yapılacak işlem yazar. Şema ve indeks gerekçeleri: [docs/veritabani.md](docs/veritabani.md).
 
 ## Kurulum (JSON deposu, alternatif)
 
@@ -69,6 +107,8 @@ Veritabanı gerekmez; MySQL ve `pdo_mysql` olmadan da çalışır. Aşama 2'deki
 ```bash
 EVOTEL_STORAGE=json composer seed
 ```
+
+PowerShell'de: `$env:EVOTEL_STORAGE='json'; composer seed`.
 
 2. Uygulamayı başlatın:
 
@@ -90,7 +130,7 @@ JSON'daki veriyi MySQL'e taşımak için: `EVOTEL_STORAGE=json php bin/yedek.php
 
 ### Demo hesapları
 
-Tüm demo hesaplarının parolası: `Demo1234!` (yalnızca yerel demo verisi, `src/Seed/DemoSeeder.php`).
+Tüm demo hesaplarının parolası: `Demo1234!`. Bu parola ve hesaplar yalnızca yerel sahte demo verisidir (`src/Seed/DemoSeeder.php`), gerçek bir kişiye veya hesaba ait değildir (`@evotel.test` adresleri var olmayan alan adıdır).
 
 | Rol | E-posta | Ne denenebilir |
 | --- | --- | --- |
@@ -106,7 +146,7 @@ Tüm demo hesaplarının parolası: `Demo1234!` (yalnızca yerel demo verisi, `s
 
 ### Senaryo rehberi (örnek veride neyi nerede görürsünüz)
 
-Aşağıdakiler `composer migrate:fresh` (veya `schema.sql` + `ornek-veri.sql`) sonrası MySQL'de hazır gelir. Örnek veri sabit tohumla üretilir: aynı gün iki kez kurulduğunda birebir aynı veri çıkar (tarihler kurulum gününe göre kayar). Komut yolu ile SQL dosyası yolu aynı veriyi verir.
+Aşağıdakiler `composer migrate:fresh` (veya `schema.sql` + `ornek-veri.sql`) sonrası MySQL'de hazır gelir. Örnek veri sabit tohumla üretilir: sayılar ve senaryolar aynı kalır, tarihler kurulum gününe göre kayar. `database/ornek-veri.sql` 15.12.2026'da alınmış sabit bir dökümdür; döküm alındığı gün komut yoluyla aynı veriyi verir. Başka bir gün içe aktarılırsa beklemede ve devam eden senaryolar geçmişte kalabilir; sunumdan önce `composer migrate:fresh` önerilir.
 
 | İş akışı / senaryo | Hesap | Nerede |
 | --- | --- | --- |
@@ -147,7 +187,7 @@ Parola sıfırlama bağlantısı (FR-04) 60 dakika geçerli ve tek kullanımlık
 | Kip | Ne olur | Nasıl açılır |
 | --- | --- | --- |
 | Simüle (varsayılan) | E-posta gerçek adrese gitmez. İleti `storage/mail/` klasörüne yazılır ve **Posta kutusu** sayfasında görünür: `http://localhost:8000/posta-kutusu` (bağlantısı giriş sayfasında ve alt bilgide). Sayfa yalnızca bu bilgisayardan açılır. | Ek ayar gerekmez. Bir sunucuya kurulursa `EVOTEL_POSTA_KUTUSU=0` ile kapatın. |
-| Gerçek e-posta (SMTP) | İleti alıcının gelen kutusuna gider (ör. Gmail). | `config/yerel.ornek.php` dosyasını `config/yerel.php` adıyla kopyalayıp doldurun. Bu dosya git'e girmez. |
+| Gerçek e-posta (SMTP) | İleti alıcının gelen kutusuna gider (ör. Gmail). | `config/yerel.ornek.php` dosyasını `config/yerel.php` adıyla kopyalayıp içindeki yorumlu SMTP bölümünü açın ve doldurun. Bu dosya git'e girmez. |
 
 Gmail'de normal parolanız çalışmaz, uygulama şifresi gerekir: Google Hesabı → Güvenlik → 2 Adımlı Doğrulama'yı açın → **Uygulama şifreleri** bölümünden 16 karakterlik bir şifre oluşturup `config/yerel.php` içindeki `password` alanına yazın. Sonra önce bağlantıyı deneyin (ileti göndermez), ardından kendinize bir deneme iletisi gönderin:
 
@@ -172,8 +212,10 @@ php bin/gorev.php
 Windows Görev Zamanlayıcı ile dakikada bir çalıştırmak için:
 
 ```bash
-schtasks /create /sc minute /mo 1 /tn "EvOtel gorev" /tr "php C:\wamp64\www\ev-otel-rezervasyon-kaan\bin\gorev.php"
+schtasks /create /sc minute /mo 1 /tn "EvOtel gorev" /tr "php <proje-klasörü>\bin\gorev.php"
 ```
+
+`<proje-klasörü>` yerine projenin tam yolunu yazın (ör. WAMP'ta `C:\wamp64\www\<klasör-adı>`).
 
 Doğruluk bu göreve bağlı değildir: çakışma kontrolü süresi dolmuş bekletmeleri zaten temizler (lazy expiry). Yönetici panelindeki **Şimdi çalıştır** düğmesi demo içindir. Yedekleri listelemek ve geri yüklemek: `php bin/yedek.php --liste`, `php bin/yedek.php --geri-yukle=<dosya> --evet` ([yedekleme.md](docs/yedekleme.md), geri yükleme denemesi kaydı dahil).
 
@@ -192,7 +234,7 @@ composer test
 
 | Komut | Ne yapar |
 | --- | --- |
-| `composer test` | Tüm PHPUnit testleri, JSON deposunda (254 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
+| `composer test` | Tüm PHPUnit testleri, JSON deposunda (302 test; 50 paralel süreçli eşzamanlılık testleri dahil; testlerin kendi varsayılanı `EVOTEL_TEST_STORAGE=json`, uygulamanın varsayılanından bağımsızdır) |
 | `composer test:mysql` | Aynı testler MySQL'de (`evotel_test` veritabanı; `EVOTEL_TEST_DB_HOST/PORT/USER/PASSWORD`). Testler her seferinde tabloları boşalttığı için adı `_test` ile bitmeyen veritabanında çalışmaz. |
 | `composer test:hizli` | Eşzamanlılık testleri hariç |
 | `composer kapsam` | Satır kapsamı (Xdebug gerekir; HTML rapor `coverage/`) |
@@ -202,7 +244,7 @@ composer test
 | `composer analiz` | PHPStan statik analiz (seviye 6; `src`, `bin`, `config`, `tests`) |
 | `composer stil` / `composer stil:duzelt` | PSR-12 kod stili denetimi / otomatik düzeltme |
 
-Son çalıştırma (13.11.2026): JSON deposunda 254 test / 1855 doğrulama (MySQL'e özel 7 test atlanır), MySQL 8.4'te 254 test / 1909 doğrulama, hepsi geçti. Kural bozma deneyinde 7 kuralın 7'sinde ilgili testler kırıldı. PHPStan ve PHPCS hatasız. NFR-16 satır kapsamı: BookingConflictService %96,4 · ReservationService %99,7 · AvailabilityService %98,4 · PricingService %96,8.
+Son çalıştırma (15.12.2026): `composer test` JSON deposunda 302 test / 1927 doğrulama (50 test MySQL'e özel olduğu için atlanır), `composer test:mysql` MySQL 8.4'te 302 test / 12.920 doğrulama / 1 atlanan, hepsi geçti. PHPStan ve PHPCS hatasız. Kural bozma deneyi ve kapsam (13.11.2026 ölçümü): 7 kuralın 7'sinde ilgili testler kırıldı. NFR-16 satır kapsamı: BookingConflictService %96,4 · ReservationService %99,7 · AvailabilityService %98,4 · PricingService %96,8.
 
 Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group FR-18` (her test doğruladığı gereksinim kodunu `#[Group]` olarak taşır).
 
@@ -245,7 +287,7 @@ Bir gereksinimin testlerini çalıştırmak için: `vendor/bin/phpunit --group F
 | **Eşzamanlılık:** transaction ve satır kilidi | MySQL: `BEGIN … SELECT … FOR UPDATE … COMMIT`, kilit bekleme 5 sn, 2 yeniden deneme; JSON: dosya kilidi; koşullu güncelleme + `UNIQUE(birim, gece)`; 50 süreçli testler |
 | **Güvenlik:** hazırlıklı ifadeler, `password_hash`, XSS kaçışı, CSRF, `session_regenerate_id`, her işlemde yetki | `MySqlDatabase` (`ATTR_EMULATE_PREPARES=false`), `AuthService`, `e()`, `Kernel` (CSRF), `Auth::login` ve parola değişiminde oturum kimliği yenileme, rota yetkisi + servislerde sahiplik denetimi |
 | **Etkileşim:** JSON döndüren AJAX ucu | `GET /api/musaitlik` (`ApiController`), `GET /api/rezervasyon/{no}/durum` (JSON ile kısmi yenileme) + 3 kendiliğinden yenilenen HTML bölümü (`/parca/...`); beklenmeyen yanıtta kullanıcıya uyarı |
-| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (254 test), [docs/izlenebilirlik.md](docs/izlenebilirlik.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
+| **Test:** çekirdek için PHPUnit, izlenebilirlik tablosu | `tests/` (302 test), [docs/izlenebilirlik.md](docs/izlenebilirlik.md), [kural bozma deneyi](docs/kural-bozma-deneyi.md) |
 | **Kod kalitesi:** PHPStan, hatasız çalışma, anlaşılır hata mesajları | `composer analiz` (seviye 6, testler dahil), alan bazlı doğrulama mesajları, JSON uçta JSON hata, depo erişilemezse 503 ve açıklama |
 | **Süreç:** GitHub deposu, anlamlı commit geçmişi, Projects backlog, README | Bu depo; her SRS gereksinimi bir issue, 3 aşama milestone'u, [GitHub Projects panosu](https://github.com/users/Kayazilim/projects/1) (Yapılacak / Yapılıyor / Bitti, SRS önceliği, aşama görünümleri; issue kapanınca veya PR birleşince kart kendiliğinden Bitti'ye geçer), PR ile birleştirme |
 
