@@ -33,6 +33,8 @@ Aşağıdaki örnekler kayıtlardan derlendi. Her birinde yapay zekânın öneri
 | 10.11 | Ekip deposu paketlerinde, ekip deposundaki eski `src/Model/Property.php` dosyasını silme adımı | O dosyanın yerine bizim sürümümüz yazılıyordu; silme adımı yeni dosyayı da silecekti. | Paket betiği çalıştırılmadan önce gözden geçirilirken | Adım kaldırıldı; paketler ekip deposunun kopyasına sırayla uygulanarak denendi. |
 | 16.11 | Form değerlerinin korunması (12.11 PR #87) ve test saat bağımlılığı | PR #87 sonrası yapılan denetimde `views/host/pricing.php` içinde `$old` dizisinin tanımlanıp hiç kullanılmadığı, `photos.php` oda seçimi ile `preview.php` onay kutusunun sıfırlandığı, `report.php` hatalı tarihte girdilerin ezildiği, yönetim satır içi formlarında `durum` alan hatasının basılmadığı ve `_calendar.php` / `_reservations_table.php` parçalarının `FrozenClock` yerine sistem saatini (`date()`, `new DateTimeImmutable('today')`) çağırdığı görüldü. | Aşama 2 ödev maddeleri (Bölüm 1–8) kod tabanında görünüm görünüm taranırken | Tüm eksik formlarda değer/alan hatası korundu; `Kernel` üzerinden `clockNow` paylaşılarak görünümler `ClockInterface`'e bağlandı ve `WebTest` doğrulamaları eklendi. |
 | 15.12 | Sentetik örnek verinin JSON deposunda da (1/6 hacimle) üretilmesi ve bunun için `JsonDatabase` benzersizlik denetimine dizin eklenmesi | Tam hacimde JSON yüklemesi 160 sn sürüp 128 MB bellek sınırını aştı; küçültmek için ek ayar (`demo_ek_json_bolen`) ve JSON çekirdek koduna değişiklik gerekti. Kullanıcı JSON deposunun olduğu gibi kalmasını istedi. | Ölçüm (süre/bellek) ve kullanıcının değerlendirmesi | `JsonDatabase` değişikliği geri alındı, bölen ayarı kaldırıldı; sentetik veri yalnızca MySQL'de üretiliyor, JSON'da 0 olduğu testle doğrulanıyor. |
+| 15.12 | Örnek veride yönetici kısıtlamasının tarihini "hesap açılışı + 30 gün" yapan ilk sürüm | Kısıtlı hesaplar kısıtlamadan aylar sonra rezervasyon, yorum ve şikâyet yapıyor görünüyordu; uygulamada kısıtlı hesap giriş yapamaz. | Bağımsız inceleme iş akışı (doğrulayıcı ajan da gerçek dedi) | Kısıtlama son müşteri işleminden sonraya alındı; teste sıra denetimi eklendi (eski kodla kırıldığı denendi). |
+| 15.12 | Seeder'a yeni metodu metin eşleşmesiyle yerleştiren düzenleme | Eşleşme yanlış yere denk geldi, dosyanın büyük bir bölümü silindi. | `php -l` geçtiği hâlde metot listesi ve diff boyutu kontrol edilirken | Dosya `git checkout` ile geri alındı; değişiklik "tam olarak bir eşleşme" denetimli betikle yeniden uygulandı. |
 
 Reddedilen veya değiştirilen öneriler:
 
@@ -41,6 +43,31 @@ Reddedilen veya değiştirilen öneriler:
 - Bildirim sayacının 15 saniye olan yenileme aralığı, ders kalıbındaki "birkaç saniyede bir" ifadesine göre 5 saniyeye indirildi (PR #85).
 
 ## Kayıtlar
+
+### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5; inceleme iş akışı 4 alt ajan, Claude Opus) · Örnek veri senaryo kapsamı ve tekrarlanabilirlik
+
+| Alan | İçerik |
+| --- | --- |
+| Amaç | Teslim maddesinin ("temel iş akışlarını, kullanıcı rollerini ve projeye özgü senaryoları gösteren örnek veri; kurulum açıklamasından tekrarlanabilir yükleme") karşılandığını ölçmek ve eksikleri tamamlamak. |
+| İstem özeti | "Bu var mı?" |
+| Çıktı | Ölçüm: her rol ve her ENUM değeri için sayım (README kurulum komutuyla iki kez sıfırdan kurulum + `schema.sql`/`ornek-veri.sql` içe aktarma; üçü birebir aynı). Bulunan boşluklar: kaldırılmış ilan yok, başarısız ödeme yok, denetim kaydında yalnızca durum geçişleri. `SyntheticDataSeeder::seedScenarioHistory()` (rastgele sayı tüketmez, önceki veri aynı kalır): yöneticinin hesap kısıtlama / yorum denetimi / şikâyet güncelleme kayıtları (uygulamadaki eylem adlarıyla), şikâyet sahibine bildirim, başarısız ve yeniden denenmiş ödemeler, gerçek `PropertyService::removeByAdmin` ile ilan kaldırma (58 rezervasyon %100 iadeyle iptal). Yeni test `testRolesAndAdminAndPaymentScenariosAreRepresented`; README "Senaryo rehberi"; `ornek-veri.sql` yeniden üretildi. Tarayıcı denemesinde fark edilen eski alt bilgi metni ("Aşama 2 prototip: veriler JSON dosyalarında", MySQL varsayılanken yanıltıcı) `views/layout.php`'den çıkarıldı. |
+| Alt ajan kullanımı | `Workflow` ile 2 inceleyici (doğruluk, test kalitesi) + 2 doğrulayıcı (bulguları çürütmeye çalışan); kod değiştirmediler. |
+| Doğrulama | Yeni test, senaryo adımı kapatılınca ve kısıtlama tarihi eski hâline getirilince kırıldı (iki ayrı mutasyon). Üç kurulumun kapsam sayımları birebir aynı. `composer test`, `composer test:mysql`, PHPStan ve PHPCS sonuçları PR açıklamasında. |
+
+**Kabul edilen (inceleme bulguları, doğrulayıcıların da gerçek dediği)**
+
+- Kısıtlama tarihi, müşterinin son işleminden (rezervasyon, kendi iptali, yorum, şikâyet) sonraya alındı. Gerekçe: kısıtlı hesap giriş yapamaz (`AuthService`); eski hâlde 2025'te kısıtlanan hesap 2026'da rezervasyon yapıyor görünüyordu. Teste sıra denetimi eklendi.
+- Kaldırılacak ilan, bugün girişi olan engelleyen rezervasyonu olmayan ilanlardan seçiliyor. Gerekçe: `cancelFutureReservationsOfProperty` giriş günündeki rezervasyonu da iptal eder; bu BR-17 (giriş günü iptal yok) testini rastlantıya bağlı kırabilirdi.
+- Küçük hacimde de en az bir gizlenmiş yorum ve "Yeni" dışında bir şikâyet garanti edildi; yönetici hesabı yoksa sessizce atlamak yerine hata verilir; test, işlemi yapanın yönetici olduğunu ve başarısız denemenin başarılı ödemeden önce geldiğini denetler.
+
+**Değiştirilerek kabul edilen**
+
+- Kısıtlı müşteri kuralı `i % 40 === 39` → `=== 7`: test hacminde (30 müşteri) de bir kısıtlı hesap olsun. Rastgele sayı sırası değişmez; kısıtlı hesap sayısı 4 → 5.
+
+**Reddedilen**
+
+- Ödeme "beklemede" durumu için örnek kayıt üretmek. Gerekçe: uygulama bu durumu hiç kullanmıyor; üretmek gerçekte oluşmayan veri olurdu.
+- Yeni metodu yerleştirmek için ilk kullanılan metin eşleşmesi yanlış yere denk gelip dosyanın bir bölümünü sildi; fark edilince dosya `git checkout` ile geri alındı ve değişiklik tek eşleşme denetimli betikle yeniden uygulandı (diff +125/−2 olarak kontrol edildi).
 
 ### 15.12.2026 · Kaan Şahin · Claude Code (ana oturum Claude Opus 5.5) · Veritabanı teslim maddesi denetimi ve çalıştırma sırası
 

@@ -52,7 +52,7 @@ Sıra yabancı anahtarlardan gelir: her migration yalnızca önceki dosyalarda o
 
 `database/schema.sql`, `database/migrations/001-004` dosyalarının sırayla birleştirilmiş halidir ve `evotel` veritabanını kendisi oluşturur. Migration'lar `schema_migrations` tablosunda izlenir (bu tablo ER'in parçası değil, kurulum aracının defteridir). Şema değişikliği her zaman yeni bir `00N_*.sql` dosyasıyla yapılır; mevcut migration düzenlenmez.
 
-Not: Örnek veri iki yoldan yüklenir: `composer migrate:fresh` (PHP `DemoSeeder`, tarihler bugüne göre) veya `database/ornek-veri.sql` (aynı seeder'ın 15.12.2026 tarihli `mysqldump` çıktısı, yaklaşık 11 MB: el yapımı demo verisi + `SyntheticDataSeeder`'ın sabit tohumlu sentetik verisi; 215 kullanıcı, 68 ilan, 230 birim, 10.098 rezervasyon, 8.607 gece, 3.900 yorum, 9.513 ödeme; `schema_migrations` hariç). Sentetik veri yalnızca MySQL deposunda üretilir; JSON deposu el yapımı veriyle kalır.
+Not: Örnek veri iki yoldan yüklenir: `composer migrate:fresh` (PHP `DemoSeeder`, tarihler bugüne göre) veya `database/ornek-veri.sql` (aynı seeder'ın 15.12.2026 tarihli `mysqldump` çıktısı, yaklaşık 11 MB: el yapımı demo verisi + `SyntheticDataSeeder`'ın sabit tohumlu sentetik verisi; 215 kullanıcı, 68 ilan, 230 birim, 10.098 rezervasyon, 8.456 gece, 3.900 yorum, 10.230 ödeme, 26.152 denetim kaydı; `schema_migrations` hariç). Senaryo kapsamı README "Senaryo rehberi"ndedir. Sentetik veri yalnızca MySQL deposunda üretilir; JSON deposu el yapımı veriyle kalır.
 
 ## 2. Tablolar ve normalizasyon
 

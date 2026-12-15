@@ -213,7 +213,7 @@ $nav = function (string $path, string $label) use ($view, $currentPath, $menuPat
         </nav>
     </div>
     <div class="container alt-cizgi d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <span>© EvOtel · Aşama 2 prototip: veriler JSON dosyalarında, ödemeler simüledir; kart bilgisi alınmaz.</span>
+        <span>© EvOtel · Ödemeler simüledir; kart bilgisi alınmaz.</span>
         <span>🌍 Türkçe · TL</span>
     </div>
     <?php if ($currentUser !== null): ?>
