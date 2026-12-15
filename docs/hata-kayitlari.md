@@ -17,13 +17,13 @@ Yeni bir hata bulunduğunda aynı biçimde sıradaki numarayla (`H-15`, `H-16`�
 | No | Tarih | Hata | Nasıl bulundu | PR |
 | --- | --- | --- | --- | --- |
 | H-01 | 12.11 | "Müsait değil" yanıtı dolu geceyi söylemiyordu; çıkış günü kuralı bozuk sanıldı | Kaan Şahin elle denerken | [#88](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/88) |
-| H-02 | 12.11 | Parola sıfırlama bağlantısı 60 dakikadan sonra da formu açıyordu | Kaan Şahin elle denerken | [#88](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/88) |
+| H-02 | 12.11 | Parola sıfırlama bağlantısı 60 dakikadan sonra da formu açıyordu | Utku Camuzcu | [#88](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/88) |
 | H-03 | 08.11 | Sıfırlama e-postası görünmüyordu; kayıtlı olmayan adreste de "gönderildi" deniyordu | Kaan Şahin elle denerken | [#81](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/81) |
 | H-04 | 08.11 | Gönderilen şikâyetin nereye düştüğü belli değildi | Kaan Şahin elle denerken | [#83](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/83) |
 | H-05 | 13.11 | Adreste dizi biçimli değer sayfaya PHP uyarısını dosya yoluyla basıyordu | Otomatik tarama | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
-| H-06 | 13.11 | İlan sahibi takviminde geçersiz ay sunucu hatası veriyordu | Otomatik tarama | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
+| H-06 | 13.11 | İlan sahibi takviminde geçersiz ay sunucu hatası veriyordu | İrem Ablak | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
 | H-07 | 13.11 | Aynı vergi ve aynı uzun konaklama eşiği tekrar eklenebiliyordu; vergi iki kez alınıyordu | Otomatik form taraması | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
-| H-08 | 13.11 | Listede olmayan seçim değeri sessizce varsayılana dönüyordu | Otomatik form taraması | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
+| H-08 | 13.11 | Listede olmayan seçim değeri sessizce varsayılana dönüyordu | Onur Akbalık | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
 | H-09 | 13.11 | Profilden parola değişince eski sıfırlama bağlantısı geçerli kalıyordu | Kod okuma | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
 | H-10 | 13.11 | Şikâyette seçilen ilan rezervasyonun ilanı olmasa da kayıt açılıyordu | Kod okuma | [#89](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/89) |
 | H-11 | 15.12 | Sentetik örnek veri aynı gün farklı saatlerde kurulunca farklı çıkıyordu | Temiz klon kurulum denemesi | [#96](https://github.com/Kayazilim/ev-otel-rezervasyon/pull/96) |
